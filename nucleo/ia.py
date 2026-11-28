@@ -1360,15 +1360,16 @@ def _is_local_ai(cfg=None):
 def ask_ai(prompt, route=False):
     """Devuelve ('chat', respuesta) o ('skill', nombre, args)."""
     local = J._is_local_ai()
+    lite = local and J.lite_on()                       # 12.75: modelo pequeño en tu PC: instrucciones cortas
     dynamic = J._notes_ctx() + J._user_ctx(prompt) + J.lessons_ctx() + J.tutor_ctx() + J.study_ctx() + J.persona_ctx() + J.human_ctx(prompt)   # 9.4 y 12.56 (cómo suenas)
     if local:                                          # 12.7: en el equipo, menos texto que leer = respuesta más rápida
-        dynamic = J.motorlocal.trim_context(dynamic, 1500)
-    system = J.system_static() + dynamic + J.c71_facts(prompt)   # 12.71: cuentas, fechas y unidades exactas (nunca se recortan)
+        dynamic = J.motorlocal.trim_context(dynamic, J.ligero.LITE_DYNAMIC if lite else 1500)
+    system = (J.lite_static() if lite else J.system_static()) + dynamic + J.c71_facts(prompt)   # 12.71: cuentas exactas
     if route:
         # Seguridad: la IA solo ve acciones NO destructivas. Apagar, reiniciar, vaciar la
         # papelera, etc. nunca se activan por interpretación: solo con la orden directa exacta.
         # 7.5: solo las acciones y conectores que tienen que ver con la orden (por significado).
-        system += J.ROUTER_PROMPT.format(skills=J.router_catalog(prompt))
+        system += J.lite_router(prompt) if lite else J.ROUTER_PROMPT.format(skills=J.router_catalog(prompt))
     fast = bool(getattr(J._tl, "fast_model", ""))
     if fast:
         system += J.cerebro.FAST_RULE                   # 12.1: si no está seguro, pasa la pregunta al modelo potente
@@ -1376,7 +1377,7 @@ def ask_ai(prompt, route=False):
     keep = J.settings["history_turns"] * 2
     history = J.chat_history[-keep:] if keep else []
     if local:
-        history = history[-6:]                         # 12.7: la IA local recuerda los 3 últimos turnos (lee menos)
+        history = history[-(J.ligero.LITE_HISTORY if lite else 6):]   # 12.7: la IA local recuerda los últimos turnos (lee menos)
     try:
         raw = J.ai_chat([{"role": "system", "content": system}, *history, user_msg], json_mode=route)
     except J.AIError as e:
@@ -1514,7 +1515,9 @@ def answer_question_streaming(prompt):
     if local:
         # 12.20: en tu equipo, el mismo comienzo fijo que las demás órdenes (ya está leído: no se relee) y menos
         # contexto y menos turnos: cada palabra de más son décimas de segundo antes de la primera frase.
-        system = J.system_static() + J.motorlocal.trim_context(dynamic, 1200)
+        lite = J.lite_on(cfg)                          # 12.75: modelo pequeño: instrucciones cortas y menos contexto
+        system = (J.lite_static() + J.motorlocal.trim_context(dynamic, J.ligero.LITE_DYNAMIC) if lite else
+                  J.system_static() + J.motorlocal.trim_context(dynamic, 1200))
     else:
         system = (J.settings["system_prompt"] + J.ACTION_RULE + J.AUTO_RULE + J.VOICE_RULE + J.style_rule()
                   + f" Hoy es {J.fecha_hablada(datetime.date.today())}." + dynamic)
@@ -1523,7 +1526,7 @@ def answer_question_streaming(prompt):
     keep = J.settings["history_turns"] * 2
     history = J.chat_history[-keep:] if keep else []
     if local:
-        history = history[-6:]
+        history = history[-(J.ligero.LITE_HISTORY if J.lite_on(cfg) else 6):]
     if cfg.get("fast"):
         msgs_sys = system + J.cerebro.FAST_RULE        # 12.1: el rápido puede pasar la pregunta al potente
         msgs = [{"role": "system", "content": msgs_sys}, *history, user_msg]

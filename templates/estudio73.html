@@ -95,6 +95,7 @@
         <button class="btn ghost" data-acc="corregir">Corregir</button>
         <button class="btn ghost" data-acc="explicar">Explicar</button>
       </div>
+      <div class="row" style="margin-top:6px"><button class="btn ghost" data-acc="diagrama">Diagrama de flujo</button></div>
       <div id="cd-gen">
         <label for="cd-desc">¿Qué debe hacer el programa?</label>
         <textarea id="cd-desc" rows="5" placeholder="Ej.: pedir 3 notas, sacar el promedio y decir si el estudiante aprobó (nota mínima 3,0)"></textarea>
@@ -251,14 +252,19 @@ document.querySelectorAll("[data-acc]").forEach(b => b.onclick = () => {
   acc = b.dataset.acc;
   document.querySelectorAll("[data-acc]").forEach(x => x.style.borderColor = x === b ? "var(--acc)" : "");
   $("#cd-gen").hidden = acc !== "generar"; $("#cd-rev").hidden = acc === "generar";
-  $("#cd-go").textContent = {generar: "Generar", revisar: "Revisar", corregir: "Corregir", explicar: "Explicar"}[acc];
+  $("#cd-go").textContent = {generar: "Generar", revisar: "Revisar", corregir: "Corregir", explicar: "Explicar", diagrama: "Dibujar el diagrama de flujo"}[acc];
 });
 document.querySelector("[data-acc=generar]").style.borderColor = "var(--acc)";
 $("#cd-go").onclick = async () => {
   const r = await post("codigo", {accion: acc, descripcion: $("#cd-desc").value, lenguaje: $("#cd-lang").value,
                                   codigo: $("#cd-code").value, nombre: $("#cd-name").value});
-  track(r, $("#cd-go"), $("#cd-msg"), acc === "generar" ? "Escribiendo el programa y revisándolo…" : "Revisando… (sin ejecutar nada)", showCode);
+  track(r, $("#cd-go"), $("#cd-msg"), acc === "generar" ? "Escribiendo el programa y revisándolo…" : acc === "diagrama" ? "Dibujando el diagrama de flujo…" : "Revisando… (sin ejecutar nada)", showCode);
 };
+let lastCode = {codigo: "", nombre: ""};
+async function flowOf(code, name) {
+  const r = await post("codigo", {accion: "diagrama", codigo: code, nombre: name});
+  track(r, $("#cd-go"), $("#cd-msg"), "Dibujando el diagrama de flujo…", showCode);
+}
 function codeBlock(title, code) {
   return `<h3>${title} <button class="btn ghost" onclick="navigator.clipboard.writeText(this.parentElement.nextElementSibling.textContent)">Copiar</button></h3><pre>${esc(code)}</pre>`;
 }
@@ -268,12 +274,19 @@ function errList(errs) {
 function showCode(res) {
   say($("#cd-msg"), "Listo (lo hizo " + res.ia + ").", "ok");
   let h = `<span class="tag">${esc(res.lenguaje)}</span><span class="tag">IA: ${esc(res.ia)}</span>`;
+  if (res.accion === "diagrama") {
+    h += `<h3>Diagrama de flujo</h3><p>${esc(res.texto)}</p><a href="${res.imagen}" target="_blank"><img src="${res.imagen}" alt="Diagrama de flujo" style="max-width:100%;background:#fff;border-radius:10px"></a>
+      <p><a class="btn ghost" href="${res.imagen}" download="diagrama de flujo.png">Descargar</a></p>`;
+    $("#cd-out").innerHTML = h;
+    return;
+  }
   if (res.accion === "generar") {
+    lastCode = {codigo: res.codigo, nombre: res.archivo};
     h += `<h3>Qué hace</h3><p>${esc(res.explicacion)}</p>`;
     h += `<h3>Revisión del analizador</h3>` + (res.errores.length ? errList(res.errores) : `<p>Sin errores de sintaxis${res.correcciones ? " (lo corregí " + res.correcciones + " vez)" : ""}.</p>`);
     if (res.como_probarlo.length) h += "<h3>Cómo probarlo</h3><ul>" + res.como_probarlo.map(x => `<li>${esc(x)}</li>`).join("") + "</ul>";
     h += codeBlock(esc(res.archivo), res.codigo);
-    h += '<p class="hint">Quedó guardado en Documentos › Jarvis › Código › Generado.</p>';
+    h += '<p class="hint">Quedó guardado en Documentos › Jarvis › Código › Generado.</p><button class="btn ghost" id="flow-last">Ver su diagrama de flujo</button>';
   } else {
     if (res.resumen) h += `<h3>Qué hace</h3><p>${esc(res.resumen)}</p>`;
     h += "<h3>Errores</h3>" + errList(res.errores);
@@ -282,6 +295,8 @@ function showCode(res) {
     if (res.corregido) h += codeBlock("Código corregido", res.corregido);
   }
   $("#cd-out").innerHTML = h;
+  const fl = $("#flow-last");
+  if (fl) fl.onclick = () => flowOf(lastCode.codigo, lastCode.nombre);
 }
 
 // ---------- video

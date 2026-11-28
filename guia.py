@@ -19,6 +19,7 @@ _RULES = [
     ("casa", r"casa|musica|spotify|audio y musica|radio"),
 ]
 EXTRA = [
+    ("Modo ligero de la IA de tu PC (12.75)", ["¿está activo el modo ligero?"]),
     ("Estudio creativo e IA según el trabajo (12.74)", ["¿qué generadores de imágenes tengo?"]),
     ("Z.ai GLM gratis (12.73)", ["¿qué IA tengo?"]),
     ("Funciones que se encienden solas (12.72)", ["¿qué funciones tengo apagadas?"]),

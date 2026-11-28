@@ -105,10 +105,15 @@ def test_preguntas_a_la_ia_local_con_contexto_corto(jv, monkeypatch):
     monkeypatch.setattr(jv, "save_memory", lambda: None)
     monkeypatch.setattr(jv, "chat_history", [{"role": "user", "content": f"p{i}"} for i in range(30)])
     import nucleo.ia as ia
+    monkeypatch.setitem(jv.settings, "ai_lite", "off")  # 12.75: sin el modo ligero (ese se prueba en test_1275)
     ia.answer_question_streaming("¿qué es un número primo?")       # la de verdad (la de pruebas está sustituida)
     sysmsg = got["msgs"][0]["content"]
     assert sysmsg.startswith(jv.system_static())        # mismo comienzo fijo: la IA local no lo relee
     assert len(sysmsg) < len(jv.system_static()) + 1400 and len(got["msgs"]) <= 8
+    monkeypatch.setitem(jv.settings, "ai_lite", "auto")  # 12.75: qwen3:4b es pequeño: comienzo fijo corto y menos historial
+    ia.answer_question_streaming("¿qué es un número primo?")
+    lite = got["msgs"][0]["content"]
+    assert lite.startswith(jv.lite_static()) and len(lite) < len(sysmsg) / 2 and len(got["msgs"]) <= 6
 
 
 # ---------------------------------------------------------------- al instante

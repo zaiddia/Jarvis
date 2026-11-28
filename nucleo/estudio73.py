@@ -18,7 +18,7 @@ import time
 import imagenes
 from nucleo import J
 
-e73 = {"jobs": {}, "videos": []}
+e73 = {"jobs": {}, "videos": [], "diagramas": []}
 _e73_seq = itertools.count(1)
 _e73_lock = threading.Lock()
 E73_TABS = ("imagenes", "codigo", "video")
@@ -105,6 +105,12 @@ def e73_code(accion, codigo="", nombre="", descripcion="", lenguaje=""):
             return {"accion": "generar", "codigo": g["codigo"], "explicacion": g["explicacion"], "como_probarlo": g["como_probarlo"],
                     "lenguaje": g["lenguaje"], "errores": g["errores"], "archivo": os.path.basename(g["ruta"]),
                     "correcciones": g["correcciones"], "ia": J.c73_status()["codigo"]}
+        if accion == "diagrama":                       # 12.75: diagrama de flujo del código
+            r = J.flow_make(codigo, nombre)
+            e73["diagramas"].append(r["ruta"])
+            del e73["diagramas"][:-20]
+            return {"accion": "diagrama", "imagen": f"/estudio/diagrama/{len(e73['diagramas']) - 1}", "texto": J.flow_text(r),
+                    "lenguaje": r["lenguaje"], "ia": "el analizador de Python (sin IA)" if r["via"] == "analizador" else J.c73_status()["codigo"]}
         r, lang, findings = J.code_review_data(codigo, nombre, accion)
         return {"accion": accion, "lenguaje": lang, "analizador": findings, "ia": J.c73_status()["codigo"], **r}
     return e73_job("codigo", fn)
@@ -164,7 +170,7 @@ def e73_api(accion):
             jid = e73_image_action(int(d.get("i", -1)), act, str(d.get("texto") or "")[:600])
         elif accion == "codigo":
             acc = str(d.get("accion") or "revisar")
-            if acc not in ("generar", "revisar", "explicar", "corregir"):
+            if acc not in ("generar", "revisar", "explicar", "corregir", "diagrama"):
                 raise ValueError("acción desconocida")
             code = str(d.get("codigo") or "")[:48000]
             desc = str(d.get("descripcion") or "").strip()[:2000]
@@ -203,6 +209,15 @@ def e73_file(i):
     return send_file(items[i]["path"])
 
 
+@J.app.route("/estudio/diagrama/<int:i>")
+def e73_flow_file(i):
+    from flask import abort, send_file
+    _e73_local()
+    if not (0 <= i < len(e73["diagramas"])) or not os.path.exists(e73["diagramas"][i]):
+        abort(404)
+    return send_file(e73["diagramas"][i], mimetype="image/png")
+
+
 @J.app.route("/estudio/video/<int:i>")
 def e73_video_file(i):
     from flask import abort, send_file
@@ -231,4 +246,4 @@ def estudio73_voice(text, t):
 
 
 __all__ = ["E73_TABS", "e73", "e73_code", "e73_image", "e73_image_action", "e73_items", "e73_job", "e73_state", "e73_video",
-           "estudio73_voice", "_E73_OPEN", "e73_page", "e73_api_state", "e73_api", "e73_file", "e73_video_file"]
+           "estudio73_voice", "_E73_OPEN", "e73_page", "e73_api_state", "e73_api", "e73_file", "e73_flow_file", "e73_video_file"]

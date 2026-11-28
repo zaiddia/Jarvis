@@ -157,6 +157,19 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Diagramas de flujo desde el código y modo ligero para la IA de tu PC (v12.75)
+
+- **Diagrama de flujo de un programa**: «Jarvis, haz el diagrama de flujo de este código» (pegado o subido), el botón
+  «Diagrama de flujo» en la tarjeta de un archivo de código, o en el Estudio creativo › Código (también para el programa
+  que acabas de generar). Inicio y fin, entradas y salidas, decisiones con Sí/No y ciclos con su flecha de regreso, en una
+  hoja blanca lista para proyectar o imprimir (Documentos › Jarvis › Código › Diagramas).
+  - Python se lee con su analizador: sin IA, sin ejecutar nada y siempre igual al código. Una hoja por cada función.
+  - Otros lenguajes los describe la IA como una estructura que Jarvis revisa antes de dibujar (revísalo antes de clase).
+- **Modo ligero para la IA de tu PC**: con un modelo pequeño (hasta 9 mil millones de parámetros) recibe instrucciones
+  cortas, solo las acciones que tienen que ver con la orden y menos historial: lee mucho menos y contesta antes en un
+  portátil sin tarjeta gráfica. Automático; «activa el modo ligero» lo pone para cualquier IA de tu PC, «desactiva el
+  modo ligero» lo quita. Si cambiaste la personalidad de Jarvis en Ajustes, se respeta la tuya.
+
 ## Estudio creativo, imágenes sin parar y la IA según el trabajo (v12.74)
 
 - **Estudio creativo**: una pantalla para imágenes, código y video. «Jarvis, abre el estudio creativo» (o «abre el estudio de
