@@ -423,6 +423,8 @@ def run_skill(name, args, confirmed=False):
             J.log_terminal(f"Desde el celular no: {name} {json.dumps(args or {}, ensure_ascii=False)}", "AVISO")
             J.reply(why + " Hazlo en el equipo o pídemelo de viva voz.", "TELEGRAM")
             return True
+    if J.esc_gate(name, args, confirmed):              # 12.76: la orden pudo venir de un texto con instrucciones escondidas
+        return True
     if sk.dangerous and not confirmed:
         J.pending.update(skill=name, args=args, expires=time.time() + 25)
         J.reply(sk.confirm_text(args) + " Di «confirmar» o «cancelar».", "PC")

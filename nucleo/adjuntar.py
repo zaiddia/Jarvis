@@ -17,7 +17,7 @@ from nucleo import J
 
 ACTIONS = {"acta": "Acta: resumen y acuerdos", "transcribir": "Solo transcribir", "subtitulos": "Subtítulos (.srt)", "redim:w800": "800 px de ancho", "redim:carne": "Tamaño carné",
            "redim:mitad": "A la mitad", "recibo": "Registrar recibo", "audio": "Convertir en audio", "describir": "¿Qué es?", "resumir": "Resumir", "texto": "Sacar el texto", "tabla": "Tabla a Excel", "revisar": "Revisar trabajo", "procedimiento": "Revisar procedimiento",
-           "preguntas": "Hacer un quiz", "editar": "Editar con IA", "codigo": "Revisar código", "codigo_ej": "Ejercicios con este código", "codigo_flujo": "Diagrama de flujo",
+           "preguntas": "Hacer un quiz", "editar": "Editar con IA", "codigo": "Revisar código", "codigo_ej": "Ejercicios con este código", "codigo_flujo": "Diagrama de flujo", "biblioteca": "Guardar en mi biblioteca",
            "copia": "Detectar copia", "escritura": "Retroalimentar escritura"}
 
 
@@ -70,6 +70,7 @@ def card_of(its):
         acts += ["tabla"] if k in ("imagen", "pdf", "word") else []
         acts += ["revisar", "procedimiento", "editar"] if k == "imagen" else []           # 12.0: paso a paso
         acts += ["revisar"] if k == "pdf" else []                                          # 12.3: un taller en PDF
+        acts += ["biblioteca"] if k in ("pdf", "word", "texto") and len(its) == 1 else []   # 12.76: biblioteca de referencia
         if k == "texto" and its[0]["nombre"].lower().endswith(J.codigo.CODE_EXTS):          # 12.11: Modo Código
             acts = ["codigo", "codigo_ej", "codigo_flujo"]                                  # 12.75: + diagrama de flujo
         else:
@@ -165,6 +166,7 @@ def content_for_ai(it, limit=30000):
     if it["tipo"] == "imagen":
         return "", adjuntos.vision_images(it, tempfile.mkdtemp(prefix="jarvis_v_"), 1)[0]
     text = adjuntos.text_of(it, limit)
+    J.esc_scan(text, f"el archivo «{it.get('nombre', '')}»")       # 12.76: el escudo
     if it["tipo"] == "pdf" and adjuntos.is_scanned(it, text):
         imgs = adjuntos.vision_images(it, tempfile.mkdtemp(prefix="jarvis_v_"), 1)
         return "", (imgs[0] if imgs else None)
@@ -263,6 +265,9 @@ def attach_run(its, action, pregunta=""):
             msg, path = J.copy_check_files(its)
             J.notify(msg, "COPIA")
             return path
+        if action == "biblioteca":                     # 12.76: biblioteca de referencia
+            J.bib_attach(its[0])
+            return None
         if action == "codigo_flujo":                   # 12.75: diagrama de flujo del archivo de código
             J.flow_attach(its[0])
             return None

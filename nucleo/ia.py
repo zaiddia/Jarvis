@@ -91,6 +91,10 @@ def _http(method, url, headers=None, payload=None, timeout=120, stream=False):
     """Petición HTTP con errores traducidos. Nunca incluye la URL completa en los mensajes
     (podría llevar una clave)."""
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    try:
+        J.env_note(method, url, payload)               # 12.76: el registro de lo que se manda a internet (sin el contenido)
+    except Exception:
+        pass
     h = {"Content-Type": "application/json", "User-Agent": f"Jarvis/{J.VERSION}"}
     h.update(headers or {})
     req = urllib.request.Request(url, data=data, method=method, headers=h)
@@ -789,9 +793,11 @@ def heavy_pick(max_tokens, cfg):
 
 
 def ai_chat(messages, json_mode=False, max_tokens=None):
+    messages = J.esc_messages(messages)                # 12.76: si se leyó algo de afuera, la regla del escudo
     cfg = J._ai_cfg()
     if not J._is_local_ai(cfg) and J.net_preflight():  # 12.20: se cayó el internet: cambia ya, sin esperar a la nube
         cfg = J._ai_cfg()
+    cfg = J.bat_cloud(cfg) or cfg                      # 12.76: con batería, la IA de la nube en vez de la del PC
     hv = None if J._is_local_ai(cfg) and cfg.get("offline") else J.heavy_pick(max_tokens, cfg)
     cp = None if hv else J.code_pick(cfg, messages)    # 12.74: para programar, la mejor para código que tengas
     if hv or cp:
@@ -1364,7 +1370,7 @@ def ask_ai(prompt, route=False):
     dynamic = J._notes_ctx() + J._user_ctx(prompt) + J.lessons_ctx() + J.tutor_ctx() + J.study_ctx() + J.persona_ctx() + J.human_ctx(prompt)   # 9.4 y 12.56 (cómo suenas)
     if local:                                          # 12.7: en el equipo, menos texto que leer = respuesta más rápida
         dynamic = J.motorlocal.trim_context(dynamic, J.ligero.LITE_DYNAMIC if lite else 1500)
-    system = (J.lite_static() if lite else J.system_static()) + dynamic + J.c71_facts(prompt)   # 12.71: cuentas exactas
+    system = (J.lite_static() if lite else J.system_static()) + dynamic + J.c71_facts(prompt) + J.bib_ctx(prompt)   # 12.71 · 12.76
     if route:
         # Seguridad: la IA solo ve acciones NO destructivas. Apagar, reiniciar, vaciar la
         # papelera, etc. nunca se activan por interpretación: solo con la orden directa exacta.
@@ -1504,14 +1510,27 @@ def answer_question_streaming(prompt):
     if J.settings.get("privacy_students", True) and J.privacy_names_in(prompt + " " + json.dumps(J.chat_history[-8:], ensure_ascii=False)):
         J.reply(J.ask_ai(prompt, route=False)[1])      # 12.32: con nombres de estudiantes, por la vía que los protege
         return
+    hit = J.rc_get(prompt)                             # 12.76: una pregunta de saber general que ya respondí hoy
+    if hit:
+        J.log_terminal("(respuesta guardada: al instante)", "RAPIDEZ")
+        J.reply(hit)
+        keep = J.settings["history_turns"] * 2
+        J.chat_history.extend([{"role": "user", "content": prompt}, {"role": "assistant", "content": hit}])
+        del J.chat_history[:-max(keep, 2)]
+        J.save_memory()
+        return
     cfg = J._ai_cfg()
     if not J._is_local_ai(cfg) and J.net_preflight():  # 12.20: se cayó el internet: cambia ya a la IA de tu equipo
         cfg = J._ai_cfg()
+    cfg = J.bat_cloud(cfg) or cfg                      # 12.76: con batería, la IA de la nube en vez de la del PC
     if cfg["kind"] == "ollama" and (J.ollama is None or not cfg["model"]):
         J.reply(J.ask_ai(prompt, route=False)[1])
         return
     local = J._is_local_ai(cfg)
     dynamic = J.facts_ctx(prompt) + J._notes_ctx() + J._user_ctx(prompt) + J.lessons_ctx() + J.tutor_ctx() + J.study_ctx() + J.persona_ctx() + J.human_ctx(prompt)   # 9.4 y 12.56 (cómo suenas)
+    bib = J.bib_ctx(prompt)                            # 12.76: lo que dicen los documentos de tu biblioteca
+    if bib:
+        J.rc_skip()
     if local:
         # 12.20: en tu equipo, el mismo comienzo fijo que las demás órdenes (ya está leído: no se relee) y menos
         # contexto y menos turnos: cada palabra de más son décimas de segundo antes de la primera frase.
@@ -1521,7 +1540,7 @@ def answer_question_streaming(prompt):
     else:
         system = (J.settings["system_prompt"] + J.ACTION_RULE + J.AUTO_RULE + J.VOICE_RULE + J.style_rule()
                   + f" Hoy es {J.fecha_hablada(datetime.date.today())}." + dynamic)
-    system += J.c71_facts(prompt)                      # 12.71: cuentas, fechas y unidades exactas (nunca se recortan)
+    system += J.c71_facts(prompt) + bib                # 12.71: cuentas exactas (nunca se recortan) · 12.76: biblioteca
     user_msg = {"role": "user", "content": prompt}
     keep = J.settings["history_turns"] * 2
     history = J.chat_history[-keep:] if keep else []
@@ -1591,6 +1610,7 @@ def answer_question_streaming(prompt):
     full = full.strip() or "No estoy seguro de cómo responder."
     J.log_terminal(full, "JARVIS")
     J.push_chat("jarvis", full, "JARVIS")
+    J.rc_put(prompt, full)                             # 12.76: si es de saber general, la próxima vez va al instante
     J.chat_history.extend([user_msg, {"role": "assistant", "content": full}])
     del J.chat_history[:-max(keep, 2)]
     J.save_memory()

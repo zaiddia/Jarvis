@@ -221,6 +221,9 @@ def im73_order(tema="", own_photo=False):
     cfgs = J.im73_cfgs()
     seq = IL.order(list(cfgs), getattr(J._tl, "img_pref", "") or J.settings.get("image_provider", "auto"), J.settings.get("ai_provider", ""), tema, own_photo,
                    offline=bool(J.net.get("offline")), private=bool(J.settings.get("img_private")), cool=im73["cool"])
+    if "local" in seq and len(seq) > 1 and not J.net.get("offline") and not J.settings.get("img_private") \
+            and J.settings.get("battery_smart", True) and J.bat_on_battery():
+        seq = [n for n in seq if n != "local"]         # 12.76: con batería, el generador del PC no (gasta mucho)
     return [(n, cfgs[n]) for n in seq]
 
 

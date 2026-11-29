@@ -49,13 +49,13 @@ def _get_public(url, timeout=12):
     if not confianza.public_url(url, resolve=not fake):
         raise ValueError("ese enlace apunta a tu red local o a este equipo; por seguridad no lo abro")
     if fake:
-        return J._get_text(url, timeout=timeout)
+        return J.esc_page(J._get_text(url, timeout=timeout), url)
     req = urllib.request.Request(url, headers={"User-Agent": f"Mozilla/5.0 (Jarvis/{J.VERSION})",
                                                "Accept-Language": "es-CO,es;q=0.9"})
     opener = urllib.request.build_opener(_PublicRedirects(), confianza.PinnedHTTPHandler(),   # 12.51: se conecta a la
                                          confianza.PinnedHTTPSHandler())                    # dirección que revisó
     with opener.open(req, timeout=timeout) as r:
-        return r.read(3_000_000).decode("utf-8", "replace")
+        return J.esc_page(r.read(3_000_000).decode("utf-8", "replace"), url)     # 12.76: el escudo
 
 
 def _geo(city):
@@ -207,6 +207,7 @@ def web_search(query):
         fuentes = buscar.sources(results)
         if fuentes:
             J.log_terminal("Fuentes: " + " · ".join(f"{s['titulo']} ({s['fuente']})" for s in fuentes), "INTERNET")
+            J.show_sources(fuentes)                    # 12.76: también a la vista en el HUD
     J.start_job("Buscando en la web", work, "buscar")
 
 

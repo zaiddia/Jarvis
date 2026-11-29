@@ -116,6 +116,8 @@ def _modo_docente(request, monkeypatch):
         # 12.74: un generador de imágenes o una IA que «descansa» en una prueba no se cuela en la siguiente
         monkeypatch.setitem(jarvis.im73, "cool", {})
         monkeypatch.setitem(jarvis.c73, "down", {})
+        jarvis.rc76.clear()                            # 12.76: las respuestas guardadas no pasan de una prueba a otra
+        monkeypatch.setitem(jarvis.bib76, "docs", [])  # 12.76: la biblioteca empieza vacía
 
 
 @pytest.fixture

@@ -49,7 +49,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.75"
+VERSION = "12.76"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -892,6 +892,8 @@ DEFAULT_SETTINGS = {
     "zai_coding": False,           # 12.73: la clave de Z.ai es del «GLM Coding Plan» (usa su otra dirección)
     "img_local_backend": "gpu",    # 12.74: el generador de imágenes de tu PC: "gpu" (Vulkan) o "cpu" (el más rápido en la prueba)
     "img_private": False,          # 12.74: las fotos que subes se editan solo en tu PC (nunca salen a internet)
+    "answer_cache": True,          # 12.76: las preguntas de saber general que repites salen al instante (solo en memoria)
+    "battery_smart": True,         # 12.76: con el portátil desconectado, la IA de la nube en vez de la del PC
     "ai_lite": "auto",             # 12.75: modo ligero para la IA de tu PC: "auto" (modelos pequeños), "on" u "off"
     "ai_code_provider": "auto",    # 12.74: la IA para generar y revisar código: "auto" (la mejor que tengas), "off" o un proveedor
     "fish_paid": False,            # 12.68: si se acaba lo gratis, usar el modelo de pago
@@ -1755,6 +1757,7 @@ def process_command(text):
     _tl.cmd_text = text                               # 7.4: para aprender tus costumbres
     if not getattr(_tl, "nl_pass", False):
         c71_note("total")                             # 12.71: para el autoexamen semanal
+        esc_reset()                                   # 12.76: el escudo empieza limpio en cada orden
     if not getattr(_tl, "nl_pass", False):
         _tl.nl_tried = ""                             # 12.29: la comprensión, una vez por frase
         _tl.nl_verdict = ""
@@ -1809,6 +1812,8 @@ def process_command(text):
     if colegio53_voice(text, t):                       # 12.53: convivencia (Ley 1620), reglas, documentos del colegio, portafolio
         return
     if imagen73_voice(text, t) or estudio73_voice(text, t) or ligero74_voice(text, t) or diagrama75_voice(text, t):   # 12.74/12.75
+        return
+    if seguro76_voice(text, t) or rapido76_voice(text, t) or biblio76_voice(text, t) or guia76_voice(text, t):   # 12.76
         return
     if auto72_early(text, t) or listo71_voice(text, t):   # 12.72 · 12.71                         # 12.71: autoexamen
         return
@@ -2747,6 +2752,10 @@ from nucleo.cerebro73 import *  # noqa: F401,F403,E402
 from nucleo.estudio73 import *  # noqa: F401,F403,E402
 from nucleo.ligero74 import *  # noqa: F401,F403,E402
 from nucleo.diagrama75 import *  # noqa: F401,F403,E402
+from nucleo.seguro76 import *  # noqa: F401,F403,E402
+from nucleo.rapido76 import *  # noqa: F401,F403,E402
+from nucleo.biblio76 import *  # noqa: F401,F403,E402
+from nucleo.guia76 import *  # noqa: F401,F403,E402
 
 # ── 12.0: turno de noche (prepara las clases de mañana, califica y redacta; todo queda por aprobar)
 # → nucleo/turnonoche.py (lógica en nocturno.py)

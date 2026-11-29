@@ -111,6 +111,7 @@ def test_preguntas_a_la_ia_local_con_contexto_corto(jv, monkeypatch):
     assert sysmsg.startswith(jv.system_static())        # mismo comienzo fijo: la IA local no lo relee
     assert len(sysmsg) < len(jv.system_static()) + 1400 and len(got["msgs"]) <= 8
     monkeypatch.setitem(jv.settings, "ai_lite", "auto")  # 12.75: qwen3:4b es pequeño: comienzo fijo corto y menos historial
+    jv.rc76.clear()                                     # 12.76: (si no, la misma pregunta sale al instante de lo guardado)
     ia.answer_question_streaming("¿qué es un número primo?")
     lite = got["msgs"][0]["content"]
     assert lite.startswith(jv.lite_static()) and len(lite) < len(sysmsg) / 2 and len(got["msgs"]) <= 6

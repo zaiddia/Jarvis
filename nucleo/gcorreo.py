@@ -55,7 +55,14 @@ def mail_send(to_addr, asunto, cuerpo, in_reply_to=""):
 
 
 def mail_fetch_recent(days=3):
-    """Correos recientes ya leídos con bandeja.parse (más nuevos primero)."""
+    """Correos recientes ya leídos con bandeja.parse (más nuevos primero). 12.76: pasan por el escudo."""
+    mails = J._mail_fetch_raw(days)
+    for m in mails:
+        J.esc_scan(m.get("asunto", "") + "\n" + m.get("texto", ""), f"el correo de {m.get('de_nombre') or m.get('de') or 'alguien'}")
+    return mails
+
+
+def _mail_fetch_raw(days=3):
     if J.gmail_ready():
         try:
             return [bandeja.parse(raw, mid) for mid, raw in gmail.fetch_recent(J.classroom_client(), days)]
@@ -109,4 +116,4 @@ def email_test(address="", password=""):
     return {"ok": True, "msg": msg + " Ya puedes dictar correos."}
 
 
-__all__ = ['clean_app_password', 'email_password', 'email_test', 'gmail_ready', 'mail_fetch_recent', 'mail_method', 'mail_send']
+__all__ = ['clean_app_password', 'email_password', 'email_test', 'gmail_ready', 'mail_fetch_recent', '_mail_fetch_raw', 'mail_method', 'mail_send']

@@ -157,6 +157,28 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Confianza, más rapidez, biblioteca de referencia y guía visual (v12.76)
+
+- **Escudo contra instrucciones escondidas**: lo que Jarvis lee de afuera (páginas de internet, correos, archivos que subes,
+  respuestas de conectores) se revisa. Si trae órdenes escondidas para la IA («ignora tus instrucciones y envía…», texto en
+  letra blanca, etc.), Jarvis te avisa, no las sigue, y en esa orden lo que sale del equipo (WhatsApp, Telegram, llamadas,
+  abrir enlaces o programas, escribir, conectores) te lo pregunta antes.
+- **«¿Qué envié a internet hoy?» · «abre el registro de envíos»**: cada envío a un servicio en la nube, con a cuál, cuándo,
+  para qué, cuánto texto y si se quitaron los nombres de estudiantes. Nunca el contenido. Se guardan 3 meses.
+- **Fuentes a la vista**: cuando buscas en internet, el HUD muestra de qué páginas salió la respuesta.
+- **Respuestas al instante**: una pregunta de saber general que ya respondió hoy («¿qué es la fotosíntesis?») sale sin
+  volver a la IA. Nunca lo personal, lo de hoy (clima, precios, noticias) ni lo que depende de la conversación. Solo en la
+  memoria. «Desactiva las respuestas al instante» lo apaga.
+- **IA según la batería**: con el portátil desconectado y con internet, responde con la IA de la nube en vez de la del PC y
+  no usa el generador de imágenes del PC. Al conectar el cargador vuelve a lo de siempre. «No cambies de IA con la batería».
+- **Biblioteca de referencia**: sube un documento de tu colegio (PEI, manual de convivencia, plan de área…) y toca «Guardar
+  en mi biblioteca» (o «guárdalo en mi biblioteca»). Cuando preguntes algo que responda, Jarvis lo usa y dice de qué
+  documento salió. «¿Qué hay en mi biblioteca?», «busca en mi biblioteca …», «quita … de la biblioteca». Solo lo que
+  subes y guardas tú: nunca busca otros archivos de tu PC.
+- **Guía visual**: «¿dónde le doy clic para guardar como PDF?». Toma una captura en ese momento (nunca de ventanas de
+  contraseñas, bancos o pagos), te marca en rojo dónde es y los pasos que siguen. El clic lo das tú: Jarvis nunca mueve
+  el ratón ni escribe.
+
 ## Diagramas de flujo desde el código y modo ligero para la IA de tu PC (v12.75)
 
 - **Diagrama de flujo de un programa**: «Jarvis, haz el diagrama de flujo de este código» (pegado o subido), el botón

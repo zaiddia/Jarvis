@@ -450,7 +450,7 @@ def run_mcp(tid, args, prompt="", confirmed=False):
     if getattr(J._tl, "remote", False) and not J.mcp_trusted(tid):
         J.reply(f"Desde el celular solo uso los conectores marcados como de confianza, y «{server}» no lo está.", "MCP")
         return
-    if not confirmed and not J.mcp_trusted(tid):
+    if not confirmed and (not J.mcp_trusted(tid) or getattr(J._tl, "esc_risk", "")):   # 12.76: + el escudo
         J.mcp_approval(tid, args, prompt)              # 7.7: lo decide el centro de aprobaciones
         return
     box = {}
@@ -470,6 +470,7 @@ def run_mcp(tid, args, prompt="", confirmed=False):
         J.reply(f"El conector {server} falló: {box['err']}", "MCP")
         return
     text, is_err = box["out"]
+    J.esc_scan(text, f"la respuesta del conector «{server}»")      # 12.76: el escudo
     diario.log("orden", f"conector {server}: {tool}")
     try:
         answer = J.ai_chat([{"role": "system", "content": J.settings["system_prompt"] + J.VOICE_RULE + J._user_ctx(prompt)},
