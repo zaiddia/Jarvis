@@ -329,6 +329,12 @@ _AC_EASY = re.compile(r"\b(?:hazme|haz|crea|creame|prepara|preparame|genera|dame
 
 
 def excelencia77_voice(text, t):
+    if J.current_mode() == "general" and J._CAL_NEXT.search(t):       # 12.78: los festivos no son solo del colegio
+        import festivos
+        today = datetime.date.today()
+        nxt = festivos.next_holidays(today, 3)
+        J.reply("Próximos festivos: " + "; ".join(f"{name}, {festivos.spoken(d, today)}" for d, name in nxt) + ".", "CALENDARIO")
+        return True
     if _AC_CHECK.search(t):
         its = [x for x in adjuntos.recent(3600) if x["nombre"].lower().endswith(".docx")]
         if not its:

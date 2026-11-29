@@ -410,7 +410,12 @@ def study_voice(text, t):
         d = cp_load()
         key, c = _find(d, m.group(1) or t)
         if not c:
-            return False
+            if not re.match(r"^(?:jarvis )?(?:repasa|repasemos|haz el repaso de)\s+\w", t):
+                return False
+            tema = (m.group(1) or "").strip()            # 12.78: «repasa inglés» sin curso: decirlo (antes iba a la IA)
+            J.reply(f"Aún no tengo tarjetas de {tema or 'ese tema'} para repasar. Di «quiero aprender {tema or 'inglés'}» y "
+                    "preparo las lecciones; lo que aprendas vuelve en repasos espaciados.", CP_ORIGIN)
+            return True
         study_review(key, c)
         return True
     return False

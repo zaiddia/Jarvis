@@ -157,6 +157,19 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Habilidades afinadas (v12.78)
+
+- **Auditoría de todas las habilidades**: se pasaron los 481 ejemplos de la guía por el motor real (en modo docente y
+  general, y dichos de cuatro formas). Lo que encontré y quedó arreglado:
+  - **La cortesía ya no confunde**: «Jarvis, baja el brillo por favor», «por favor, pon música», «¿Jarvis, qué hora es?»
+    son la orden de siempre. Antes 84 órdenes dichas con «Jarvis,» al principio o «por favor» al final se iban a la IA
+    (más lentas y a veces mal entendidas); ahora van directo. Lo de en medio se respeta («dile a Juan por favor que…»).
+  - «¿Qué ventanas hay?», «voz de mujer» / «voz de hombre» (sin «pon») y «repasa inglés» sin tarjetas (ahora te dice
+    cómo empezar) ya no pasan por la IA.
+  - Fuera de Windows, «plan de energía alto rendimiento» lo dice y ya (antes además seguía hasta la IA).
+  - En modo general, «¿cuándo es el próximo festivo?» también responde (los festivos no son solo del colegio).
+- Una prueba nueva vuelve a revisar la guía entera con «Jarvis, … por favor» en cada versión, para que no se dañe nada.
+
 ## Excelencia: control de calidad, truco del día, choques de agenda, 👍/👎 y accesibilidad (v12.77)
 
 - **Control de calidad del material** (quiz, preguntas tipo Saber, simulacros, quizzes para Forms y talleres), antes de

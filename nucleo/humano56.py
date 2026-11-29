@@ -68,7 +68,7 @@ _HU_EMO_ON = re.compile(r"^(?:jarvis )?(?:usa|pon|activa|quiero|cambia a) (?:la 
                         r"^(?:habla|hablame) (?:con (?:mas )?emocion|mas natural|como una persona|mas humano)$")
 _HU_EMO_OFF = re.compile(r"^(?:jarvis )?(?:vuelve a|usa|pon) (?:la )?voz (?:normal|de siempre|anterior|rapida|sin emocion)$|^quita la voz con emocion$")
 _HU_CO = re.compile(r"^(?:jarvis )?(?:pon|usa|cambia a|quiero) (?:la |una )?voz (?:colombiana|de colombia|paisa|rola|costena)$|^habla (?:como|en) colombiano$")
-_HU_GENDER = re.compile(r"^(?:jarvis )?(?:pon|usa|cambia a|quiero) (?:la |una )?voz (?:de )?(mujer|femenina|hombre|masculina)$")
+_HU_GENDER = re.compile(r"^(?:jarvis )?(?:(?:pon|ponme|usa|cambia a|quiero|dame) (?:la |una )?)?voz (?:de )?(mujer|femenina|hombre|masculina)$")   # 12.78: también «voz de mujer»
 
 
 def _hu_voice_name():

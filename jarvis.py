@@ -49,7 +49,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.77"
+VERSION = "12.78"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -421,6 +421,7 @@ import notas
 import revision
 import rutinas
 import calendario
+import cortesia
 import actualizar
 import respaldo
 import envivo
@@ -1755,6 +1756,8 @@ def process_command(text):
     t = normalize(text)
     if not t:
         return
+    if not dictation_on.is_set():
+        t, text = cortesia.strip(t, text)             # 12.78: «Jarvis, baja el brillo por favor» = «baja el brillo»
     rapidez.mark("orden")
     note_user_activity()                              # 12.39: estás hablando con Jarvis (las horas de silencio no te callan)
     _tl.cmd_text = text                               # 7.4: para aprender tus costumbres

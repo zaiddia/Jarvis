@@ -270,7 +270,7 @@ def make_backup(kind="manual", include_secrets=None, upload=True):
 
 
 def _backup_summary(res):
-    c = res.get("counts", {})
+    c = (res or {}).get("counts", {})
 
     def n(k, one, many):
         v = c.get(k) or 0

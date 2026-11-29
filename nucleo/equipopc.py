@@ -522,9 +522,10 @@ def pc_voice(text, t):
                                on_no=lambda: None, ttl=300, say=f"¿Quito {x['nombre']} del inicio de Windows? Di «sí» o «no».")
         return True
     m = _PLAN.search(t)
-    if m and _need_win():
-        w = m.group(1)
-        _power_plan("alto" if "rendimiento" in w else "ahorro" if w in ("economizador", "ahorro de energia") else "equilibrado")
+    if m:                                             # 12.78: fuera de Windows lo dice y ya (antes seguía hasta la IA)
+        if _need_win():
+            w = m.group(1)
+            _power_plan("alto" if "rendimiento" in w else "ahorro" if w in ("economizador", "ahorro de energia") else "equilibrado")
         return True
     m = _SAVER.match(t)
     if m:

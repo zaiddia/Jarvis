@@ -1881,7 +1881,8 @@ def parse(text):
                  r"como esta (?:el )?(?:pc|equipo|sistema)|nivel de bateria|cuanta bateria|cuanta (?:memoria|ram|memoria ram) (?:estoy usando|uso|tengo|queda|hay)|"
                  r"cuanto (?:procesador|cpu) (?:estoy usando|uso))\b", t):
         return "estado_sistema", {}
-    if re.search(r"\bque (?:ventanas|aplicaciones|programas|apps) (?:tengo |hay |estan )?abiert[oa]s\b", t):
+    if re.search(r"\bque (?:ventanas|aplicaciones|programas|apps) (?:tengo |hay |estan )?abiert[oa]s\b|"
+                 r"^(?:jarvis )?que ventanas (?:hay|tengo)$", t):                # 12.78: «¿qué ventanas hay?»
         return "ventanas_abiertas", {}
 
     # Aula: presentaciones y proyector
