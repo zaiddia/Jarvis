@@ -164,11 +164,13 @@ def generate_material(request, kind=None, count=None, grade="", topic=""):
                 "" if general else J.lessons_ctx() + J.book_ctx(topic or request, aula.data.get("activo") or ""))  # 11.5: el libro guía
             if kind == "plan":                                 # 9.6: lo que ya funcionó en este tema
                 prompt += J.clasevivo.worked_ctx(topic or request)
-            m, last_err = None, None
+            m, last_err, qn = None, None, None
             for _ in range(2):                         # un reintento si la IA devuelve algo mal formado
                 try:
                     raw = J.ai_chat([{"role": "user", "content": prompt}], json_mode=True, max_tokens=8000)
                     m = aula.validate(kind, J._extract_json(raw), request)
+                    if kind in ("quiz", "saber", "taller"):
+                        m, qn = J.qc_material(kind, m)     # 12.77: la clave y el texto, revisados antes de entregar
                     J.last_material.update(m=m, kind=kind, curso=aula.data.get("activo") or "")   # 11.3: para el solucionario
                     if kind == "plan":                         # 9.6: para la clase en vivo
                         J.clasevivo.remember_plan(m, aula.data.get("activo") or "")
@@ -185,6 +187,7 @@ def generate_material(request, kind=None, count=None, grade="", topic=""):
             path = aula.build_docx(kind, m, J.settings["output_dir"], J.Document, "" if general else J.settings["aula_docente"],
                                    "" if general else J.settings["aula_institucion"], "" if general else aula.data["activo"])
             J.generated_files.add(path)
+            an = J.ac_check_docx(path, grade or J.ac_grade(), fix=True)      # 12.77: accesibilidad (arregla letra y colores)
             J.log_terminal(f"Material guardado en: {path}", org)
             J.aula_emit({"type": "material", "status": "done", "label": label, "title": m["titulo"],
                        "path": path, "name": os.path.basename(path)})
@@ -194,7 +197,9 @@ def generate_material(request, kind=None, count=None, grade="", topic=""):
                 except OSError:
                     pass
             J.reply(f"Listo {lo}: «{m['titulo']}». Lo guardé en la carpeta Material de clase"
-                  + (" y lo abrí." if J.IS_WIN and J.settings["aula_open_docs"] else "."), org)
+                  + (" y lo abrí." if J.IS_WIN and J.settings["aula_open_docs"] else ".")
+                  + (J.qc_text(qn) if qn is not None and J.settings.get("quality_check", True) else "")
+                  + (" Accesibilidad: " + "; ".join(an) + "." if an else ""), org)
         except J.AIError as e:
             J.aula_emit({"type": "material", "status": "error", "label": label, "error": e.why})
             J.reply(J.ai_error_reply(e), org)

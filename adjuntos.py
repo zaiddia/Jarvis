@@ -171,7 +171,8 @@ def text_of(it, limit=60000):
                         out.append(" | ".join("" if v is None else str(v) for v in row))
             return "\n".join(out)[:limit]
         if k == "csv":
-            raw = open(p, "rb").read().decode("utf-8-sig", "replace")
+            with open(p, "rb") as f:                      # 12.77: cerrado
+                raw = f.read().decode("utf-8-sig", "replace")
             return raw[:limit]
         if k == "powerpoint":
             from pptx import Presentation
@@ -181,7 +182,8 @@ def text_of(it, limit=60000):
                 out.append(f"[Diapositiva {i}]\n" + "\n".join(txt))
             return "\n\n".join(out)[:limit]
         if k == "texto":
-            return open(p, "rb").read().decode("utf-8", "replace")[:limit]
+            with open(p, "rb") as f:                      # 12.77: cerrado (en Windows un archivo abierto no se deja borrar)
+                return f.read().decode("utf-8", "replace")[:limit]
     except Exception as e:
         return f"(No pude leer el contenido: {str(e)[:100]})"
     return ""
@@ -240,7 +242,8 @@ def describe(it):
 def table_rows(it, limit=2000):
     """Las filas de una hoja de cálculo o CSV (para convertir)."""
     if it["tipo"] == "csv":
-        raw = open(it["ruta"], "rb").read().decode("utf-8-sig", "replace")
+        with open(it["ruta"], "rb") as f:                 # 12.77: cerrado
+            raw = f.read().decode("utf-8-sig", "replace")
         dialect = csv.Sniffer().sniff(raw[:4000], delimiters=",;\t") if raw.strip() else csv.excel
         return [r for r in csv.reader(io.StringIO(raw), dialect)][:limit]
     from openpyxl import load_workbook

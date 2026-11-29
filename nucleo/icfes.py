@@ -44,6 +44,7 @@ def make_simulacro(course, n, level, tema=""):
             continue
     if not m:
         raise ValueError("la IA no devolvió el simulacro bien")
+    m, _qn = J.qc_material("saber", m)                 # 12.77: la clave revisada antes de imprimir
     for q in m["preguntas"]:
         q["competencia"] = saber.canonical(q.get("competencia", ""), level)
     m["titulo"] = m.get("titulo") or f"Simulacro Saber {level}"

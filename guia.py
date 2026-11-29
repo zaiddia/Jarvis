@@ -19,6 +19,7 @@ _RULES = [
     ("casa", r"casa|musica|spotify|audio y musica|radio"),
 ]
 EXTRA = [
+    ("Calidad y accesibilidad (12.77)", ["revisa la accesibilidad de este documento", "hazme la versión de lectura fácil"]),
     ("Confianza, biblioteca y guía visual (12.76)", ["¿qué hay en mi biblioteca?"]),
     ("Modo ligero de la IA de tu PC (12.75)", ["¿está activo el modo ligero?"]),
     ("Estudio creativo e IA según el trabajo (12.74)", ["¿qué generadores de imágenes tengo?"]),
@@ -226,6 +227,38 @@ def daily_pick(guide, seen=(), general=False, day=0):
         return None
     g = fresh[day % len(fresh)]
     return g["nombre"], [e["t"] for e in g["ejemplos"] if e["probar"]][:2]
+
+
+def smart_pick(guide, used, seen=(), general=False, day=0):
+    """12.77: el truco del día con criterio: un grupo cuyas frases NO has usado, de los temas que más usas.
+    used: tus órdenes (normalizadas). → (grupo, ejemplo) o None."""
+    used_w = [_words(u) for u in used if u]
+    groups = []
+    for c in guide:
+        for g in c["grupos"]:
+            exs = [e["t"] for e in g["ejemplos"] if e["probar"]]
+            if not exs:
+                continue
+            blob = norm(g["nombre"] + " " + " ".join(exs))
+            if general and (c["id"] == "colegio" or _SCHOOL.search(blob)):
+                continue
+            ws = [_words(e) for e in exs]
+            if any(len(w & u) >= max(2, min(3, len(w))) for w in ws for u in used_w if w):
+                continue                               # ya lo usas
+            groups.append((c["id"], g["nombre"], exs[0]))
+    if not groups:
+        return None
+    cat_hits = {}
+    for c in guide:
+        vocab = set()
+        for g in c["grupos"]:
+            vocab |= _words(g["nombre"] + " " + " ".join(e["t"] for e in g["ejemplos"]))
+        cat_hits[c["id"]] = sum(1 for u in used_w if len(u & vocab) >= 2)
+    fresh = [x for x in groups if x[1] not in set(seen)] or groups
+    fresh.sort(key=lambda x: (-cat_hits.get(x[0], 0), x[1]))
+    top = fresh[:max(3, len(fresh) // 4)]
+    cid, name, ex = top[day % len(top)]
+    return name, ex
 
 
 def count(guide):

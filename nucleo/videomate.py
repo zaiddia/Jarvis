@@ -234,7 +234,8 @@ def video_vtt(code):
     srt = os.path.splitext(v["mp4"])[0] + ".srt" if v else ""
     if not v or not os.path.exists(srt):
         abort(404)
-    body = open(srt, encoding="utf-8").read()
+    with open(srt, encoding="utf-8") as f:              # 12.77: cerrado
+        body = f.read()
     body = "WEBVTT\n\n" + re.sub(r"(\d\d:\d\d:\d\d),(\d\d\d)", r"\1.\2", body)
     return Response(body, mimetype="text/vtt")
 

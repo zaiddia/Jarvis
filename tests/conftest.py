@@ -118,6 +118,7 @@ def _modo_docente(request, monkeypatch):
         monkeypatch.setitem(jarvis.c73, "down", {})
         jarvis.rc76.clear()                            # 12.76: las respuestas guardadas no pasan de una prueba a otra
         monkeypatch.setitem(jarvis.bib76, "docs", [])  # 12.76: la biblioteca empieza vacía
+        monkeypatch.setitem(jarvis.ex77, "uso", [])    # 12.77: lo que «ya usas» no pasa de una prueba a otra
 
 
 @pytest.fixture

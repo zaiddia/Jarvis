@@ -167,6 +167,7 @@ def forms_voice(text, t):
                                                               flags=re.I), n, "", tema)
                     q = aula.validate("quiz", J._extract_json(J.ai_chat([{"role": "user", "content": prompt}], json_mode=True,
                                                                          max_tokens=8000)), text)
+                    q, _qn = J.qc_material("quiz", q)  # 12.77: la clave revisada antes de subirla a Forms
                     banco.add_quiz(q)
                 remember_quiz(q)
             course = _course_hint(t)

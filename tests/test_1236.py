@@ -111,6 +111,7 @@ def test_en_modo_general_el_material_no_es_de_clase(jv, monkeypatch):
 
 def test_material_general_sin_membrete_ni_banco(jv, quiet, curso, monkeypatch, tmp_path):
     monkeypatch.setitem(jv.settings, "assistant_mode", "general")
+    monkeypatch.setitem(jv.settings, "quality_second", False)    # 12.77: (la segunda opinión de la clave se prueba en test_1277)
     monkeypatch.setitem(jv.settings, "output_dir", str(tmp_path))
     monkeypatch.setitem(jv.settings, "aula_docente", "Profe Pérez")
     monkeypatch.setitem(jv.settings, "aula_institucion", "IE San José")

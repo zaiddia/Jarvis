@@ -1454,7 +1454,8 @@ def youtube(consulta):
         q = urllib.parse.quote_plus(consulta)
         req = urllib.request.Request("https://www.youtube.com/results?search_query=" + q,
                                      headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "es"})
-        html = urllib.request.urlopen(req, timeout=6).read().decode("utf-8", "ignore")
+        with urllib.request.urlopen(req, timeout=6) as r:     # 12.77: cerrada
+            html = r.read().decode("utf-8", "ignore")
         vid = re.search(r'"videoId":"([\w-]{11})"', html).group(1)
         open_url(f"https://www.youtube.com/watch?v={vid}")
         return f"Reproduciendo «{consulta}» en YouTube."

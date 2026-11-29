@@ -123,10 +123,12 @@ def skill_of_day(now=None):
         return ""
     now = now or datetime.datetime.now()
     seen = list(J.settings.get("skill_day_seen") or [])
-    pick = guia.daily_pick(J.guide(), seen, J.current_mode() == "general", now.timetuple().tm_yday)
+    smart = J.tip_pick(now)                            # 12.77: algo que NO usas, de los temas que más usas
+    pick = (smart[0], [smart[1]]) if smart else guia.daily_pick(J.guide(), seen, J.current_mode() == "general", now.timetuple().tm_yday)
     if not pick:
         return ""
     name, exs = pick
+    J.settings["tip_day_last"] = now.date().isoformat()     # 12.77: ya se dijo hoy (no se repite en el HUD)
     J.settings["skill_day_seen"] = (seen + [name])[-300:]
     try:
         J.save_settings_file()

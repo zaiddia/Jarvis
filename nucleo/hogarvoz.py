@@ -343,7 +343,7 @@ def cita_voice(text, t):
     que = _orig(text, que)
     c = H.cita_add(("Cita " if not H.norm(que).startswith(("cita", "control", "examen", "vacuna")) else "") + que, d, H.parse_time(body), lugar.strip(), _persona(body))
     J.reply(f"Anotada: {c['que']} {H.spoken_date(d)}" + (f" a las {H.hour_spoken(c['hora'])}" if c.get("hora") else "")
-            + ". Te aviso la víspera y el mismo día.", "CITAS")
+            + ". Te aviso la víspera y el mismo día." + J.clash_warning(d, c.get("hora"), 60, ignore_title=c["que"]), "CITAS")   # 12.77
     return True
 
 

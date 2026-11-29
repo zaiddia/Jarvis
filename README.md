@@ -157,6 +157,28 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Excelencia: control de calidad, truco del día, choques de agenda, 👍/👎 y accesibilidad (v12.77)
+
+- **Control de calidad del material** (quiz, preguntas tipo Saber, simulacros, quizzes para Forms y talleres), antes de
+  entregarlo:
+  - cada pregunta de cálculo se resuelve otra vez con aritmética exacta (fracciones, decimales, ecuaciones de primer grado),
+    sin IA; si la clave marca otra opción se corrige, y si ninguna opción es correcta te avisa;
+  - las demás las resuelve una segunda IA sin ver la clave; si no coinciden, decide un juez (y si duda, te lo marca);
+  - preguntas u opciones repetidas, todas las respuestas en la misma letra (se reparten), espacios dobles, «¿» sin «?».
+  Al terminar te dice qué corrigió. Ajustes: «quality_check» y «quality_second».
+- **El truco del día, con criterio**: una función que NO has usado, de los temas que más usas. En el resumen de la mañana
+  o, si no lo ves, en el HUD en un momento tranquilo (nunca en clase ni en horas de silencio).
+- **Choques de agenda**: al agendar un evento o una cita con hora, si se cruza con una clase o con otro evento, te avisa
+  y te dice la primera hora libre de ese día.
+- **👍 / 👎 debajo de cada respuesta del HUD** («incorrecta», «muy larga», «muy corta»), además de «No era eso». Va al
+  autoexamen del domingo; si marcas tres como muy largas en una semana, Jarvis pasa a modo breve («modo normal» para volver).
+- **Accesibilidad del material**: al crear material, y con «revisa la accesibilidad de este documento» o el botón
+  «Revisar accesibilidad» de un Word subido: letra menor de 10 puntos, colores claros que se pierden en fotocopia, frases
+  largas para el grado e imágenes sin descripción. Arregla la letra y los colores en una copia (el original no se toca).
+  «Hazme la versión de lectura fácil» (de un documento subido o del último material): frases cortas, letra de 14 y una idea
+  por línea, para estudiantes con PIAR.
+- **Pulido**: archivos que quedaban abiertos al leerlos (en Windows impedían borrarlos) ahora se cierran siempre.
+
 ## Confianza, más rapidez, biblioteca de referencia y guía visual (v12.76)
 
 - **Escudo contra instrucciones escondidas**: lo que Jarvis lee de afuera (páginas de internet, correos, archivos que subes,

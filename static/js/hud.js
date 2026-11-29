@@ -308,6 +308,25 @@
           nb.textContent = "✓ Anotado"; nb.disabled = true;
         });
         meta.append(nb);
+        /* 12.77: 👍 / 👎 (incorrecta, muy larga, muy corta): al autoexamen del domingo; solo en tu equipo */
+        const said0 = () => { let p = m.previousElementSibling; while (p && !(p.classList.contains("msg") && p.classList.contains("user"))) p = p.previousElementSibling; return p ? ($(".msg-body", p)?.textContent || "") : ""; };
+        const rate = (kind, btn, label) => { socket.emit("rate_answer", { kind, said: said0(), reply: item.text, origin: item.source || "" }, () => {}); $$(".rate", meta).forEach((x) => (x.disabled = true)); btn.textContent = "✓ " + label; };
+        const up = document.createElement("button");
+        up.type = "button"; up.className = "copy noera rate"; up.title = "Buena respuesta"; up.textContent = "👍";
+        up.addEventListener("click", () => rate("up", up, "Gracias"));
+        const down = document.createElement("button");
+        down.type = "button"; down.className = "copy noera rate"; down.title = "Mala respuesta: dime por qué"; down.textContent = "👎";
+        down.addEventListener("click", () => {
+          if (meta.querySelector(".why")) return;
+          const box = document.createElement("span"); box.className = "why";
+          [["wrong", "Incorrecta"], ["long", "Muy larga"], ["short", "Muy corta"]].forEach(([k, lab]) => {
+            const b = document.createElement("button"); b.type = "button"; b.className = "copy noera rate"; b.textContent = lab;
+            b.addEventListener("click", () => { rate(k, b, lab); });
+            box.append(b);
+          });
+          meta.append(box);
+        });
+        meta.append(up, down);
       }
     }
     $(".msg.typing", el.chat)?.remove();

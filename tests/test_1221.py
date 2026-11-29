@@ -69,7 +69,7 @@ def test_qr(jv, tmp_path, monkeypatch):
     assert jv.qr_payload("crea un QR de https://colegio.edu.co/circular") == ("https://colegio.edu.co/circular", "https://colegio.edu.co/circular")
     assert jv.qr_payload("hazme un QR de colegio.edu.co")[0] == "https://colegio.edu.co"
     c, label = jv.qr_payload("crea un QR del wifi Casa Pérez con clave Abc;123")
-    assert c == "WIFI:T:WPA;S:Casa Pérez;P:Abc\;123;;" and "Abc" not in label          # la clave no se repite en voz alta
+    assert c == r"WIFI:T:WPA;S:Casa Pérez;P:Abc\;123;;" and "Abc" not in label          # la clave no se repite en voz alta
     assert jv.qr_payload("genera un código QR") is None
     monkeypatch.setitem(jv.settings, "output_dir", str(tmp_path))
     path = jv.make_qr("https://colegio.edu.co", "colegio")

@@ -203,7 +203,8 @@ def event_voice(text, t):
         return True
     J.request_approval("evento", f"Agendar {eventos.spoken(ev)}", eventos.dumps(ev), on_ok=lambda: J.event_create(ev),
                        on_no=lambda: J.reply("Vale, no lo agendo.", "CALENDARIO"),
-                       say=f"Agendo {eventos.spoken(ev)}.{J.date_warning(_ev_date(ev))} ¿Está bien? Di «sí» o «no».")
+                       say=f"Agendo {eventos.spoken(ev)}.{J.date_warning(_ev_date(ev))}"
+                           f"{J.clash_warning(_ev_date(ev), ev.get('hora'), ev.get('duracion_min', 60))} ¿Está bien? Di «sí» o «no».")   # 12.77
     return True
 
 

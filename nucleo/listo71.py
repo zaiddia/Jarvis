@@ -256,7 +256,7 @@ def _c71_run_exam(say=True):
         return
     finally:
         c71_job["busy"] = False
-    J.notify(txt, "AUTOEXAMEN")
+    J.notify(txt + J.rt_week_text(), "AUTOEXAMEN")     # 12.77: + lo que calificaste con 👍/👎
     if fixes:
         def save():
             for frase, orden in fixes:
