@@ -29,6 +29,7 @@ def test_toda_la_guia_con_cortesia(jv, ask, monkeypatch):
                 if not e["probar"]:
                     continue
                 _reset()
+                jv.dictation_on.clear()                       # (en Windows el dictado queda encendido entre frases)
                 try:
                     w, _ = ask(e["t"])
                 except Exception:                             # (lo que la prueba sustituye, como la copia de seguridad)
@@ -39,10 +40,12 @@ def test_toda_la_guia_con_cortesia(jv, ask, monkeypatch):
                     continue
                 n += 1
                 _reset()
+                jv.dictation_on.clear()
                 w2, _ = ask("Jarvis, " + e["t"].rstrip("?.!") + " por favor")
                 if jv._rec.ai or w2 == "nada":
                     bad.append(e["t"])
                 _settle(jv, t0)
+    jv.dictation_on.clear()
     assert n > 350
     assert len(bad) <= 2, bad                                     # («ya compré leche» depende de lo que haya en tus listas)
 

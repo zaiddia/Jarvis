@@ -360,6 +360,7 @@ def dictation_control(t, text):
 
 def handle_dictation(text):
     t = J.normalize(text)
+    t = J.cortesia.strip(t, text)[0]                 # 12.78: «Jarvis, terminar dictado por favor» también es una orden
     if re.search(J.DICTATION_STOP_RE, t):
         J._set_dictation(False)
         J.reply("Dictado finalizado.", "PC")
