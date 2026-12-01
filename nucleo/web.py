@@ -640,6 +640,9 @@ def handle_get_settings():
 
 @J.socketio.on("save_settings")
 def handle_save_settings(data):
+    data = {k: v for k, v in (data or {}).items() if k not in ("lock_active", "lock_pin_hash")}   # 12.79: el candado, solo con el PIN
+    if J.lk_locked() and set(data) & (set(J.SECRET_FIELDS) | {"lock_on_projector"}):
+        return {"ok": False, "errors": ["Jarvis está bloqueado: desbloquéalo con tu PIN para cambiar eso."], "settings": J.public_settings()}
     errors = J.apply_settings(data)
     pub = J.public_settings()
     J.socketio.emit("settings_updated", pub)

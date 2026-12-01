@@ -19,6 +19,7 @@ _RULES = [
     ("casa", r"casa|musica|spotify|audio y musica|radio"),
 ]
 EXTRA = [
+    ("Modo salón, paneles, fotos de referencia y música (12.79)", ["¿qué paneles tengo?", "¿qué listas de música tengo?"]),
     ("Habilidades afinadas (12.78)", ["Jarvis, ¿qué ventanas hay? por favor", "voz de mujer"]),
     ("Calidad y accesibilidad (12.77)", ["revisa la accesibilidad de este documento", "hazme la versión de lectura fácil"]),
     ("Confianza, biblioteca y guía visual (12.76)", ["¿qué hay en mi biblioteca?"]),

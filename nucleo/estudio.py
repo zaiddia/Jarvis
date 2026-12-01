@@ -199,6 +199,11 @@ def _sn_fetch(url, limit=25 * 1024 * 1024):
 
 def studio_generate(tema, estilo="", formato="", n=1, folder=None, src=None, instruccion=""):
     """Crea (o edita, con «src») n imágenes. → [rutas]. Lanza RuntimeError con un mensaje claro."""
+    ref = None if src or not tema else J.rf_find(tema)  # 12.79: «… con el logo del colegio» (una foto de referencia guardada)
+    if ref:
+        src, instruccion = ref["ruta"], (f"{tema}. La imagen adjunta es «{ref['nombre']}»: úsala tal como se ve (mismos colores, "
+                                         "forma y detalles) dentro de la imagen nueva.")
+        J.log_terminal(f"Uso la foto de referencia «{ref['nombre']}».", "IMAGEN")
     own_photo = bool(src) and not any(x["path"] == src for x in studio["items"])     # una foto tuya, no una creada aquí
     backends, msg = J.image_backends(allow_cn=not own_photo, tema=tema or instruccion)
     if not backends:

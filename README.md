@@ -157,6 +157,25 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Modo salón con PIN, paneles fijos, fotos de referencia y listas de música (v12.79)
+
+- **Candado con PIN (modo salón)**: «ponle un PIN a Jarvis» abre una ventanita para crearlo (de 4 a 8 números; se escribe,
+  nunca se dice en voz alta, y se guarda como huella, no el PIN). «Bloquea Jarvis» (o solo, al abrir el proyector): lo
+  privado pide el PIN — notas, observador, asistencia, datos de estudiantes (si la orden nombra a uno), correo, mensajes,
+  dinero, salud, diario, Ajustes y las páginas del aula. Lo de la clase sigue igual (música, temporizador, pizarra,
+  quiz…). «Desbloquea Jarvis» abre la ventana del PIN. Cinco intentos fallidos: 5 minutos de espera. Ni el HUD ni los
+  Ajustes pueden quitar el candado sin el PIN.
+- **Paneles fijos hechos con palabras**: «hazme un panel con mi horario de hoy, el clima y los pendientes» abre una
+  ventanita siempre visible que se actualiza sola. Bloques: hora y fecha, clase de ahora y la siguiente, horario de hoy,
+  eventos de hoy y mañana, tareas programadas, clima, próximo festivo y cuenta regresiva («… cuántos días faltan para
+  las vacaciones»). «Abre mi panel», «¿qué paneles tengo?», «borra el panel».
+- **Fotos de referencia**: sube una foto y di «guarda esta foto como el logo del colegio»; luego «haz un afiche del día
+  del idioma con el logo del colegio» la usa tal cual. Para objetos, mascotas, logos y lugares (no fotos de estudiantes);
+  solo en tu PC. «¿Qué fotos de referencia tengo?», «borra la foto de referencia …».
+- **Listas de música descritas**: «ponme música para que los niños trabajen concentrados» → la IA escoge 12 canciones
+  (aptas para el salón en modo docente) y suenan seguidas en YouTube. «Guarda esta lista como concentración», «pon la
+  lista concentración», «¿qué listas de música tengo?». «Pon música de Shakira» sigue siendo poner a Shakira.
+
 ## Habilidades afinadas (v12.78)
 
 - **Auditoría de todas las habilidades**: se pasaron los 481 ejemplos de la guía por el motor real (en modo docente y

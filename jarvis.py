@@ -49,7 +49,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.78"
+VERSION = "12.79"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -893,6 +893,12 @@ DEFAULT_SETTINGS = {
     "zai_coding": False,           # 12.73: la clave de Z.ai es del «GLM Coding Plan» (usa su otra dirección)
     "img_local_backend": "gpu",    # 12.74: el generador de imágenes de tu PC: "gpu" (Vulkan) o "cpu" (el más rápido en la prueba)
     "img_private": False,          # 12.74: las fotos que subes se editan solo en tu PC (nunca salen a internet)
+    "lock_active": False,          # 12.79: Jarvis bloqueado (lo privado pide el PIN)
+    "lock_pin_hash": "",           # 12.79: la huella del PIN (PBKDF2), nunca el PIN
+    "lock_on_projector": True,     # 12.79: al abrir el proyector, bloquear solo (si hay PIN)
+    "panels": [],                  # 12.79: los paneles fijos [{id, nombre, bloques}]
+    "image_refs": [],              # 12.79: fotos de referencia [{nombre, ruta, fecha}]
+    "music_lists": {},             # 12.79: listas de música guardadas
     "quality_check": True,         # 12.77: control de calidad del material (clave con cálculo exacto, texto, letras repartidas)
     "quality_second": True,        # 12.77: y una segunda IA resuelve las preguntas sin ver la clave
     "tip_day_last": "",            # 12.77: el día en que se mostró el truco del día
@@ -1052,7 +1058,7 @@ for _pid, _sp in PROVIDERS.items():
 API_KEY_FIELDS = tuple(k for k in DEFAULT_SETTINGS if k.endswith("_api_key"))
 # Nunca salen hacia las páginas (solo «guardado sí/no»): claves y el enlace secreto del calendario
 SECRET_FIELDS = API_KEY_FIELDS + ("calendar_urls", "telegram_token", "email_app_password", "mobile_token",
-                                   "classroom_client_secret", "classroom_refresh", "whatsapp_apikey", "data_key", "cloud_pass", "ha_token") + (
+                                   "classroom_client_secret", "classroom_refresh", "whatsapp_apikey", "data_key", "cloud_pass", "ha_token", "lock_pin_hash") + (
     ("spotify_client_secret",) if "spotify_client_secret" in DEFAULT_SETTINGS else ())
 AI_SETTING_KEYS = ({"ai_provider", "ollama_host", "ollama_model", "openai_base_url", "zai_coding"}
                    | set(API_KEY_FIELDS) | {f"{p}_model" for p in PROVIDERS})
@@ -1765,6 +1771,8 @@ def process_command(text):
         c71_note("total")                             # 12.71: para el autoexamen semanal
         esc_reset()                                   # 12.76: el escudo empieza limpio en cada orden
         tip_note(t)                                   # 12.77: qué funciones usas (para el truco del día; solo en tu equipo)
+        if salon79_voice(text, t):                    # 12.79: candado (va primero: lo privado pide el PIN), paneles, fotos, música
+            return
     if not getattr(_tl, "nl_pass", False):
         _tl.nl_tried = ""                             # 12.29: la comprensión, una vez por frase
         _tl.nl_verdict = ""
@@ -2766,6 +2774,7 @@ from nucleo.rapido76 import *  # noqa: F401,F403,E402
 from nucleo.biblio76 import *  # noqa: F401,F403,E402
 from nucleo.guia76 import *  # noqa: F401,F403,E402
 from nucleo.excelencia77 import *  # noqa: F401,F403,E402
+from nucleo.salon79 import *  # noqa: F401,F403,E402
 
 # ── 12.0: turno de noche (prepara las clases de mañana, califica y redacta; todo queda por aprobar)
 # → nucleo/turnonoche.py (lógica en nocturno.py)

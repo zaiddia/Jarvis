@@ -430,6 +430,7 @@ def projector_voice(text, t):
 
 def _open_projector():
     """En una ventana propia (que puedes llevar al televisor) o, si no hay ventanas propias, en el navegador."""
+    J.lk_auto("proyector")                             # 12.79: al proyectar, lo privado queda con candado
     url = f"{J.URL}/proyector"
     w = J.hud.get("proj_win")
     if w is not None:
