@@ -207,9 +207,11 @@ def test_clase_de_manana_agrupa_y_no_repite(jv, ask, cole, monkeypatch):
 
 def test_semana_lista_marca_lo_preparado(jv, cole):
     plan = {"pasos": [{"tipo": "plan", "cursos": ["7A", "7B"]}]}
-    jv.mark_week_prepared(plan, datetime.date(2026, 11, 16))
+    today = datetime.date.today()                      # (lo de hace más de 14 días se borra: la fecha va relativa a hoy)
+    mon = today - datetime.timedelta(days=today.weekday())
+    jv.mark_week_prepared(plan, mon)
     p = jv.prepared()
-    assert p["2026-11-16"] == ["7A", "7B"] and p["2026-11-18"] == ["7A"]
+    assert p[mon.isoformat()] == ["7A", "7B"] and p[(mon + datetime.timedelta(days=2)).isoformat()] == ["7A"]
 
 
 def test_reloj_viernes_y_noche(jv, cole, monkeypatch):

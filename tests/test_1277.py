@@ -119,7 +119,7 @@ def test_choques_puros():
 def test_choque_al_agendar_cita(jv, ask, monkeypatch):
     monkeypatch.setattr(jv.horario, "items", CLASSES)
     monkeypatch.setattr(jv.hogar, "save", lambda: None)
-    who, said = ask("tengo cita con el odontólogo el lunes 30 de noviembre a las 10:30")
+    who, said = ask("tengo cita con el odontólogo el próximo lunes a las 10:30")
     assert "Anotada" in said and "clase con 9A" in said
 
 
