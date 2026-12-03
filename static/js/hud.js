@@ -294,7 +294,7 @@
     if (!isUser) {                                          // 9.0: copiar la respuesta
       const cp = document.createElement("button");
       cp.type = "button"; cp.className = "copy"; cp.title = "Copiar"; cp.textContent = "Copiar";
-      cp.addEventListener("click", () => navigator.clipboard.writeText(item.text).then(() => { cp.textContent = "✓ Copiado"; setTimeout(() => (cp.textContent = "Copiar"), 1400); }, () => {}));
+      cp.addEventListener("click", () => navigator.clipboard.writeText(String(item.text).replace(/```visual[\s\S]*?(```|$)/gi, "").trim()).then(() => { cp.textContent = "✓ Copiado"; setTimeout(() => (cp.textContent = "Copiar"), 1400); }, () => {}));
       meta.append(cp);
       if (live && item.text && item.text.length > 2) {          // 12.26: «No era eso» → queda anotado en tu equipo para corregirlo
         const nb = document.createElement("button");

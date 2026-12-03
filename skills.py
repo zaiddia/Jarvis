@@ -1317,7 +1317,7 @@ def dictation_type(text):
     _need_gui()
     if not text:
         return
-    piece = text + " "
+    piece = text if text.endswith("\n") else text + " "     # 12.81: tras «punto y aparte», sin espacio al empezar
     if pyperclip:
         try:
             old = pyperclip.paste()

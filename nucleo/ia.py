@@ -12,6 +12,7 @@ import threading
 import time
 import urllib.request
 
+import visual as VIS
 from nucleo import J
 
 
@@ -1354,7 +1355,8 @@ def _extract_json(text):
 def system_static():
     """12.7: la parte FIJA de las instrucciones va primero (igual en cada pregunta del día): así la IA local (y la de la
     nube) reusa lo ya leído y responde antes. Lo que cambia con cada orden va después."""
-    return (J.settings["system_prompt"] + J.ACTION_RULE + J.AUTO_RULE + J.VOICE_RULE + J.MATH_RULE + J.mode_rule() + J.style_rule() +
+    return (J.settings["system_prompt"] + J.ACTION_RULE + J.AUTO_RULE + J.VOICE_RULE + J.MATH_RULE +
+            (VIS.RULE if J.settings.get("visual_answers", True) else "") + J.mode_rule() + J.style_rule() +
             f" Hoy es {J.fecha_hablada(datetime.date.today())}.")
 
 
@@ -1399,6 +1401,8 @@ def ask_ai(prompt, route=False):
             data = {"accion": "chat", "respuesta": raw}
         if not isinstance(data, dict):
             data = {"accion": "chat", "respuesta": str(data)}
+        if "accion" not in data and "respuesta" not in data and VIS.FENCE.search(str(raw)):
+            data = {"accion": "chat", "respuesta": str(raw).strip()}   # 12.81: respondió en texto con un dibujo
         action = str(data.get("accion") or "chat").strip()
         args = data.get("args") if isinstance(data.get("args"), dict) else {}
         if J.mcp_hub.find(action):
@@ -1558,6 +1562,7 @@ def answer_question_streaming(prompt):
     full, buf = "", ""
     escalate = False
     spoke = False
+    fence = {}                                         # 12.81: desde un ``` (dibujo o código) no se lee en voz alta
     try:
         for chunk in J._stream_chunks(cfg, msgs):
             full += chunk
@@ -1575,6 +1580,7 @@ def answer_question_streaming(prompt):
             while m:                                  # habla cada frase completa al instante
                 sent = buf[:m.end()].strip()
                 buf = buf[m.end():]
+                sent = VIS.speakable(sent, fence)
                 if len(sent) > 1:
                     ack.done()
                     spoke = True
@@ -1605,6 +1611,7 @@ def answer_question_streaming(prompt):
         J._tl.fast_model = ""
         return answer_question_streaming(prompt)
     ack.done()
+    buf = VIS.speakable(buf, fence)
     if buf.strip():
         J.speak(J._clean_for_speech(buf))
     full = full.strip() or "No estoy seguro de cómo responder."

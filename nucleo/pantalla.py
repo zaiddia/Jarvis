@@ -373,14 +373,21 @@ def handle_dictation(text):
         J.dictation_math.clear()
         J.reply("Dictado de texto normal.", "PC")
         return
+    msg = J.dl_toggle(t)                               # 12.81: «dictado tal cual» / «dictado limpio»
+    if msg:
+        J.reply(msg, "DICTADO")
+        return
     if re.fullmatch(r"(?:nueva linea|salto de linea|nuevo renglon|enter)", t):
         J._key("enter")
+        J.dl_new_paragraph()
         return
     # Navegación de formularios HTML por voz (incluye controles especiales)
     if J.dictation_control(t, text):
         return
     try:
-        out = skills.transcribe_math(text) if J.dictation_math.is_set() else text
+        out = skills.transcribe_math(text) if J.dictation_math.is_set() else J.dl_text(text)   # 12.81: dictado limpio
+        if not out:
+            return                                     # solo muletillas: no se escribe nada
         skills.dictation_type(out)
         J.log_terminal(f"Dictado: {out}", "DICTADO")
     except skills.SkillError as e:

@@ -44,12 +44,13 @@ import urllib.parse
 import urllib.request
 from collections import deque
 
+import visual  # noqa: E402  (12.81: respuestas con dibujo)
 import nucleo  # noqa: E402  (las partes de Jarvis: nucleo/*.py)
 nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.80"
+VERSION = "12.81"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -899,6 +900,8 @@ DEFAULT_SETTINGS = {
     "panels": [],                  # 12.79: los paneles fijos [{id, nombre, bloques}]
     "image_refs": [],              # 12.79: fotos de referencia [{nombre, ruta, fecha}]
     "music_lists": {},             # 12.79: listas de música guardadas
+    "visual_answers": True,        # 12.81: respuestas con dibujo (barras, línea de tiempo, pasos)
+    "dictation_clean": True,       # 12.81: dictado limpio (sin muletillas, con «coma» y «punto»)
     "quality_check": True,         # 12.77: control de calidad del material (clave con cálculo exacto, texto, letras repartidas)
     "quality_second": True,        # 12.77: y una segunda IA resuelve las preguntas sin ver la clave
     "tip_day_last": "",            # 12.77: el día en que se mostró el truco del día
@@ -1347,7 +1350,7 @@ def push_chat(role, text, source=""):
     item = {"role": role, "text": text, "source": source, "time": now.strftime("%H:%M"), "date": now.date().isoformat()}
     chat_buffer.append(item)
     recuerdos.log(role, text)                         # 7.4: historial buscable (sin claves ni contraseñas)
-    orb_feed.update(seq=orb_feed["seq"] + 1, msg=str(text)[:400], role=role)
+    orb_feed.update(seq=orb_feed["seq"] + 1, msg=visual.strip(str(text))[:400], role=role)
     socketio.emit("chat", item)
     try:
         tutor_relay(item)                              # 9.4: en modo tutor, también al proyector
@@ -1624,6 +1627,7 @@ DICTATION_START_RE = (r"(?:inicia(?:r)?|empieza|comienza|activa(?:r)?|abre|pon) 
 
 def _set_dictation(on):
     (dictation_on.set if on else dictation_on.clear)()
+    dl81["start"] = True                               # 12.81: lo primero que se dicte va con mayúscula
     if not on:
         dictation_math.clear()
     set_state(mode=state["mode"])          # fuerza refresco del indicador en el HUD
@@ -1772,6 +1776,8 @@ def process_command(text):
         esc_reset()                                   # 12.76: el escudo empieza limpio en cada orden
         tip_note(t)                                   # 12.77: qué funciones usas (para el truco del día; solo en tu equipo)
         if salon79_voice(text, t):                    # 12.79: candado (va primero: lo privado pide el PIN), paneles, fotos, música
+            return
+        if claro81_voice(text, t):                    # 12.81: respuestas con dibujo y dictado limpio (encender / apagar)
             return
     if not getattr(_tl, "nl_pass", False):
         _tl.nl_tried = ""                             # 12.29: la comprensión, una vez por frase
@@ -2775,6 +2781,7 @@ from nucleo.biblio76 import *  # noqa: F401,F403,E402
 from nucleo.guia76 import *  # noqa: F401,F403,E402
 from nucleo.excelencia77 import *  # noqa: F401,F403,E402
 from nucleo.salon79 import *  # noqa: F401,F403,E402
+from nucleo.claro81 import *  # noqa: F401,F403,E402
 
 # ── 12.0: turno de noche (prepara las clases de mañana, califica y redacta; todo queda por aprobar)
 # → nucleo/turnonoche.py (lógica en nocturno.py)

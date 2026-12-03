@@ -12,6 +12,7 @@ import queue
 import rapidez
 import re
 import tempfile
+import visual as VIS
 import threading
 import time
 import uuid
@@ -486,7 +487,7 @@ def reply(text, origin="JARVIS"):
     J.log_terminal(text, origin)
     cap = getattr(J._tl, "capture", None)
     if cap is not None:                     # orden pedida en la conversación en vivo: la dice Gemini
-        cap.append(str(text))
+        cap.append(VIS.strip(str(text), readable=True))   # 12.81: al celular o en vivo, el dibujo como texto
         return
     J.push_chat("jarvis", text, origin)
     J._auto_card(text, origin)

@@ -157,6 +157,18 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Respuestas con dibujo y dictado limpio (v12.81)
+
+- **Respuestas con dibujo**: cuando la respuesta compara cantidades, recorre fechas o explica pasos, el HUD y el
+  proyector la muestran también con **barras**, una **línea de tiempo** o **tarjetas numeradas** («¿cuáles son los ríos
+  más largos de Colombia?», «línea de tiempo de la independencia», «pasos para resolver una ecuación»). La IA solo
+  manda los datos y Jarvis dibuja con su propia plantilla: no se ejecuta nada de la IA. La voz no lee los datos del
+  dibujo; al celular y a la conversación en vivo llegan como lista. «Respuestas sin dibujos» / «respuestas con dibujos».
+- **Dictado limpio**: al dictar, Jarvis quita «eh», «em», «este…» y las palabras repetidas por la duda («que que»), y
+  entiende «coma», «punto» (al final), «punto y seguido», «punto y aparte», «punto y coma» y «signo de pregunta»; pone
+  mayúscula al empezar cada frase. Sin IA, al instante. El dictado de matemáticas no cambia. «Dictado tal cual» lo
+  escribe exactamente como lo dices; «dictado limpio» lo vuelve a activar.
+
 ## Herramientas a tu medida: cambiarlas, verlas y borrarlas (v12.80)
 
 - Las herramientas que Jarvis construye («créame una herramienta para llevar el préstamo de calculadoras», desde la 12.52)

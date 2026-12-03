@@ -23,7 +23,7 @@ def _last_turn():
     user, jarvis = "", ""
     for item in reversed(list(J.chat_buffer)[:-1] if J.chat_buffer and J.chat_buffer[-1].get("role") == "user" else list(J.chat_buffer)):
         if not jarvis and item.get("role") != "user":
-            jarvis = item["text"]
+            jarvis = J.visual.strip(item["text"], readable=True)   # 12.81
         elif jarvis and item.get("role") == "user":
             user = item["text"]
             break
