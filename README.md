@@ -157,6 +157,14 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Herramientas a tu medida: cambiarlas, verlas y borrarlas (v12.80)
+
+- Las herramientas que Jarvis construye («créame una herramienta para llevar el préstamo de calculadoras», desde la 12.52)
+  ahora se pueden **cambiar con palabras**: «agrégale a la herramienta de calculadoras una columna de curso», «cambia la
+  herramienta de equipos para que sume de a 5 puntos». Es el mismo archivo, así que lo que ya escribiste se conserva, y
+  sigue sin poder conectarse a internet. La versión anterior queda en *Mis herramientas › anteriores*.
+- «¿Qué herramientas tengo?» las nombra; «borra la herramienta de …» la quita (queda una copia en *anteriores*).
+
 ## Modo salón con PIN, paneles fijos, fotos de referencia y listas de música (v12.79)
 
 - **Candado con PIN (modo salón)**: «ponle un PIN a Jarvis» abre una ventanita para crearlo (de 4 a 8 números; se escribe,

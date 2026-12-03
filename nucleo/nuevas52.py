@@ -17,6 +17,7 @@ import datetime
 import glob
 import os
 import re
+import shutil
 import time
 
 import adjuntos
@@ -376,6 +377,94 @@ def make_tool(pedido):
     return path, title
 
 
+def _tool_files():
+    return sorted(glob.glob(os.path.join(J.tools_dir(), "*.html")), key=os.path.getmtime)
+
+
+def _tool_find(want):
+    files = _tool_files()
+    i = MH.best_match([os.path.basename(f)[:-5] for f in files], want)
+    return files[i] if i >= 0 else None
+
+
+def edit_tool(path, cambio):
+    """12.80: la IA cambia la herramienta. La versión anterior queda en «Mis herramientas/anteriores»."""
+    with open(path, encoding="utf-8") as f:
+        page = f.read()
+    raw = J.ai_chat([{"role": "user", "content": MH.edit_prompt(page, cambio)}], max_tokens=12000)
+    new = MH.harden(MH.extract_html(raw))
+    old_dir = os.path.join(J.tools_dir(), "anteriores")
+    os.makedirs(old_dir, exist_ok=True)
+    name = os.path.basename(path)[:-5]
+    shutil.copy2(path, os.path.join(old_dir, f"{name} {time.strftime('%Y-%m-%d %H%M%S')}.html"))
+    with open(path, "w", encoding="utf-8") as f:       # mismo archivo: los datos guardados siguen ahí
+        f.write(new)
+    return path, name
+
+
+_MH_EDIT = re.compile(r"^(?:jarvis\s+)?(?:cambia|cambiale|modifica|modificale|mejora|mejorale|arregla|arreglale|edita|agrega|agregale|"
+                      r"anade|anadele|ponle|quita|quitale)\b.{0,80}?\b(?:a\s+)?(?:la|mi)\s+herramienta\s+(?:de|del|para)\s+(.{3,})$")
+_MH_LIST = re.compile(r"\bque herramientas (?:tengo|he hecho|me has hecho)\b|\bcuales son mis herramientas\b|\blista (?:de )?mis herramientas\b")
+_MH_DEL = re.compile(r"^(?:jarvis\s+)?(?:borra|elimina|quita)\s+(?:la|mi)\s+herramienta\s+(?:de|del|para)\s+(.{3,})$")
+
+
+def tools_more_voice(text, t):
+    """12.80: «¿qué herramientas tengo?», «agrégale a la herramienta de calculadoras una columna de curso»,
+    «borra la herramienta de calculadoras»."""
+    if _MH_LIST.search(t):
+        names = [os.path.basename(f)[:-5] for f in _tool_files()]
+        J.reply(("Tus herramientas: " + ", ".join(f"«{n}»" for n in names[-12:]) +
+                 ". «Abre la herramienta de …» para usar una, o pídele cambios: «agrégale a la herramienta de … una columna de …».")
+                if names else "Aún no tienes herramientas. Di, por ejemplo, «créame una herramienta para llevar el préstamo de calculadoras».",
+                "HERRAMIENTAS")
+        return True
+    m = _MH_DEL.match(t)
+    if m:
+        path = J._tool_find(m.group(1))
+        if not path:
+            if not _tool_files():
+                return False                           # sin herramientas propias: «quita la herramienta de recortes» es otra cosa
+            J.reply("No encuentro esa herramienta. Di «¿qué herramientas tengo?» para ver los nombres.", "HERRAMIENTAS")
+            return True
+        bin_dir = os.path.join(J.tools_dir(), "anteriores")
+        os.makedirs(bin_dir, exist_ok=True)
+        name = os.path.basename(path)[:-5]
+        shutil.move(path, os.path.join(bin_dir, f"{name} (borrada {time.strftime('%Y-%m-%d %H%M%S')}).html"))
+        J.reply(f"Quité «{name}» de tus herramientas. Por si acaso, quedó una copia en Mis herramientas, carpeta «anteriores».", "HERRAMIENTAS")
+        return True
+    m = _MH_EDIT.match(t)
+    if not m or _MH_NEW.match(t):
+        return False
+    path = J._tool_find(m.group(1))
+    if not path:
+        if not _tool_files():
+            return False                           # sin herramientas propias: «quita la herramienta de recortes» es otra cosa
+        J.reply("No encuentro esa herramienta. Di «¿qué herramientas tengo?» para ver los nombres.", "HERRAMIENTAS")
+        return True
+    if J.state.get("ai") != "ok":
+        J.reply("Para cambiar la herramienta necesito la IA conectada.", "HERRAMIENTAS")
+        return True
+    name = os.path.basename(path)[:-5]
+    J.reply(f"Le hago el cambio a «{name}». Lo que ya tiene escrito se conserva. Te aviso.", "HERRAMIENTAS")
+    cambio = text.strip()
+
+    def work():
+        try:
+            J.edit_tool(path, cambio)
+        except J.AIError as e:
+            J.notify(J.ai_error_reply(e), "HERRAMIENTAS")
+            return
+        except Exception as e:
+            J.notify(f"No pude cambiar la herramienta: {str(getattr(e, 'why', e))[:160]}", "HERRAMIENTAS")
+            return
+        J.generated_files.add(path)
+        J._open_doc(path)
+        J.notify(f"Listo el cambio en «{name}». Si no te gusta, la versión anterior quedó en Mis herramientas, carpeta «anteriores».",
+                 "HERRAMIENTAS")
+    J.start_job("Cambiando tu herramienta", work, "herramienta")
+    return True
+
+
 _MH_NEW = re.compile(r"^(?:jarvis\s+)?(?:crea|creame|haz|hazme|construye|construyeme|programa|programame|disena|disename|arma|armame)\s+"
                      r"(?:una|un)\s+(?:herramienta|mini ?app|miniaplicacion|aplicacion|app|aplicativo)\s+(?:para|que|de|donde|con la que)\s+(.{6,})$")
 _MH_OPEN = re.compile(r"\babre\s+(?:mis herramientas|la carpeta de (?:mis )?herramientas)\b|"
@@ -383,6 +472,8 @@ _MH_OPEN = re.compile(r"\babre\s+(?:mis herramientas|la carpeta de (?:mis )?herr
 
 
 def tools_voice(text, t):
+    if tools_more_voice(text, t):
+        return True
     m = _MH_OPEN.search(t)
     if m:
         want = (m.group(1) or "").strip()
@@ -449,4 +540,5 @@ __all__ = ["priv", "PRIV_IDLE", "private_on", "private_set", "private_voice", "p
            "wf_state", "_upload_batch", "_text_of_item", "writing_feedback", "_wf_docx", "writing_voice", "_writing_start", "_WF", "_WF_CONS",
            "make_infographic", "infographic_voice", "_IG", "_IG_DOC",
            "tools_dir", "make_tool", "tools_voice", "_MH_NEW", "_MH_OPEN",
+           "_tool_files", "_tool_find", "edit_tool", "tools_more_voice", "_MH_EDIT", "_MH_LIST", "_MH_DEL",
            "nuevas52_voice", "nuevas52_tick"]

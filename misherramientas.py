@@ -6,6 +6,7 @@ datos a ninguna parte ni cargar código de afuera). Funciones puras.
 """
 import html
 import re
+import unicodedata
 
 CSP = ("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; "
        "style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; "
@@ -68,3 +69,39 @@ def title_of(page, pedido):
 def safe_name(text):
     s = re.sub(r"[^\w áéíóúñÁÉÍÓÚÑ-]", "", str(text or "")).strip()
     return re.sub(r"\s+", " ", s)[:60] or "Herramienta"
+
+
+# ---------------------------------------------------------------- 12.80: cambiar, listar y borrar
+def edit_prompt(page, cambio):
+    return (
+        f"Esta es una mini-aplicación web de un docente colombiano. Aplícale este cambio: «{str(cambio)[:600]}».\n"
+        "Reglas obligatorias:\n"
+        "- Conserva la MISMA clave de localStorage y el mismo formato de los datos guardados: lo que el docente ya "
+        "escribió debe seguir apareciendo. Si agregas un campo, los registros viejos lo muestran vacío.\n"
+        "- Cambia solo lo que pidió; lo demás queda igual (incluidos exportar a CSV y borrar todo con confirmación).\n"
+        "- Sigue siendo un solo archivo HTML con <style> y <script> adentro, sin nada externo (ni CDN, ni fuentes, ni "
+        "imágenes de internet, ni fetch/XMLHttpRequest/WebSocket). En español, letra grande y botones grandes.\n"
+        "Responde SOLO con el HTML completo, empezando por <!DOCTYPE html>.\n\n"
+        "HTML actual:\n" + str(page)[:MAX_HTML])
+
+
+def _norm(s):
+    s = unicodedata.normalize("NFD", str(s or "").lower())
+    s = "".join(c for c in s if unicodedata.category(c) != "Mn")
+    return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", s)).strip()
+
+
+_STOP = {"para", "llevar", "herramienta", "control", "registro", "lista", "salon", "clase", "esta", "este", "todos", "todas"}
+
+
+def best_match(names, want):
+    """El índice del nombre que mejor coincide con lo que se dijo (palabras de 4+ letras), o -1."""
+    words = [w for w in re.findall(r"\w{4,}", _norm(want)) if w not in _STOP] or re.findall(r"\w{4,}", _norm(want))
+    best, score = -1, 0
+    for i, n in enumerate(names):
+        nn = _norm(n)
+        sc = sum(1 for w in words if w in nn or (len(w) > 5 and w[:-1] in nn))
+        if sc > score or (sc == score and sc and i > best):
+            best, score = i, sc
+    return best if score else -1
+
