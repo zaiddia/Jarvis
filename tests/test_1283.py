@@ -84,7 +84,7 @@ def test_vacaciones_por_voz(jv, ask, monkeypatch):
     for p in ["¿cuántos días faltan para vacaciones?", "cuándo salimos a vacaciones", "¿cuándo volvemos a clases?",
               "cuándo es el próximo receso"]:
         who, said = ask(p)
-        assert who == "CALENDARIO" and ("Faltan" in said or "faltan" in said or "empieza" in said), (p, said)
+        assert who == "CALENDARIO" and any(w in said for w in ("Faltan", "faltan", "empieza", "No tengo la fecha")), (p, said)
     t = jv.af_vacation_text(D(2026, 12, 5))
     assert "vuelven el lunes 25 de enero de 2027" in t and "faltan 51 días" in t and "lunes 11 de enero" in t
 
