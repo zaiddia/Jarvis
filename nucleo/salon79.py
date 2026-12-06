@@ -322,6 +322,8 @@ def salon79_panels(text, t):
         p = next((x for x in ps if want and (want in PN.norm(x["nombre"]) or PN.norm(x["nombre"]) in want)), None)
         if want and not p:
             return False                               # «abre el panel de salud / en el navegador» es otra cosa
+        if not want and not re.match(r"^(?:jarvis\s+)?\S+\s+mis?\s", t):
+            return False                               # 12.82: «muestra el panel» es el panel de Jarvis, no uno fijo
         if not ps:
             J.reply("Todavía no tienes paneles. Di «hazme un panel con mi horario de hoy, el clima y los pendientes».", "PANEL")
             return True

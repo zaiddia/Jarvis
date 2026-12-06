@@ -157,6 +157,11 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Arreglo: «muestra el panel» (v12.82)
+
+- «Muestra el panel» y «abre el panel» vuelven a mostrar el panel de Jarvis, como antes de la 12.79. Los paneles fijos
+  se abren con «abre mi panel» o por su nombre («abre el panel de la mañana»).
+
 ## Respuestas con dibujo y dictado limpio (v12.81)
 
 - **Respuestas con dibujo**: cuando la respuesta compara cantidades, recorre fechas o explica pasos, el HUD y el
