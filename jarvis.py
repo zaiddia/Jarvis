@@ -22,6 +22,7 @@ nombres de aquí como J.<nombre>, así que todo sigue siendo un mismo programa.
 import os
 import re
 import sys
+import ast
 import json
 import time
 import uuid
@@ -50,7 +51,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.83"
+VERSION = "12.84"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1094,6 +1095,22 @@ def normalize(text):
     return re.sub(r"\s+", " ", t).strip()
 
 
+def _validate_struct(value, kind):
+    """Una lista o un diccionario guardado. Antes de la 12.84 se guardaban como texto (str de Python): se recuperan."""
+    if isinstance(value, str):
+        txt = value.strip()
+        try:
+            value = json.loads(txt) if txt else kind()
+        except ValueError:
+            try:
+                value = ast.literal_eval(txt)       # «[{'nombre': 'logo', …}]»: lo que dejó la 12.79
+            except (ValueError, SyntaxError, MemoryError, RecursionError):
+                value = kind()
+    if not isinstance(value, kind):
+        raise ValueError("formato inválido")
+    return json.loads(json.dumps(value, ensure_ascii=False))
+
+
 def _validate(key, value):
     default = DEFAULT_SETTINGS[key]
     if isinstance(default, bool):
@@ -1108,6 +1125,8 @@ def _validate(key, value):
         v = float(value)
         lo, hi = RANGES.get(key, (v, v))
         return round(max(lo, min(hi, v)), 2)
+    if isinstance(default, (list, dict)):          # 12.84: listas y diccionarios (paneles, fotos de referencia, música…)
+        return _validate_struct(value, type(default))
 
     v = str(value).strip()[:6000]
     if key in ("zeti_since", "period_end", "year_start") and v:                     # 8.7: una fecha AAAA-MM-DD

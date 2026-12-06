@@ -157,6 +157,12 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Arreglo: crear imágenes y videos (v12.84)
+
+- Desde la 12.79, al reiniciar Jarvis las fotos de referencia, los paneles fijos y las listas de música se leían como
+  texto, y crear imágenes o videos fallaba con «string indices must be integers». Ahora se leen bien, y lo que había
+  quedado guardado se recupera solo. (También el «truco del día», que repetía trucos ya vistos.)
+
 ## Jarvis entiende mejor (v12.83)
 
 - **Preguntas de concepto**: «¿qué es el clima organizacional?», «¿cómo afecta el clima a los cultivos?», «¿para qué sirve

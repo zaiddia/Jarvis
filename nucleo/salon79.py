@@ -161,7 +161,8 @@ def lk_api(accion):
 
 # ============================================================================ 2. PANELES FIJOS
 def pn_list():
-    return list(J.settings.get("panels") or [])
+    v = J.settings.get("panels")
+    return [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
 
 
 def pn_save(panels):
@@ -351,7 +352,13 @@ def _rf_dir():
 
 
 def rf_list():
-    return list(J.settings.get("image_refs") or [])
+    v = J.settings.get("image_refs")
+    return [x for x in v if isinstance(x, dict) and x.get("ruta") and x.get("nombre")] if isinstance(v, list) else []
+
+
+def _mx_lists():
+    v = J.settings.get("music_lists")
+    return {k: x for k, x in v.items() if isinstance(x, dict)} if isinstance(v, dict) else {}
 
 
 def rf_add(it, name):
@@ -497,7 +504,7 @@ def salon79_music(text, t):
         if not mx79["last"]:
             J.reply("Primero pídeme una lista, por ejemplo «ponme música para concentrarse».", "MÚSICA")
             return True
-        lists = {k: v for k, v in (J.settings.get("music_lists") or {}).items()}
+        lists = {k: v for k, v in _mx_lists().items()}
         orig = re.search(r"\bcomo\s+(.+)$", text.strip(), re.I)
         name = (orig.group(1) if orig else m.group(1)).strip(" .!?¿¡«»\"'")[:40]
         lists[name] = {k: mx79["last"][k] for k in ("nombre", "ids", "url", "pedido")}
@@ -510,7 +517,7 @@ def salon79_music(text, t):
         return True
     m = _MX_PLAY.match(t)
     if m:
-        lists = J.settings.get("music_lists") or {}
+        lists = _mx_lists()
         want = m.group(1).strip()
         k = next((k for k in lists if PN.norm(k) == PN.norm(want)), None) or next((k for k in lists if PN.norm(want) in PN.norm(k)), None)
         if not k:
@@ -519,7 +526,7 @@ def salon79_music(text, t):
         J.reply(f"Pongo tu lista «{k}».", "MÚSICA")
         return True
     if _MX_LIST.search(t):
-        lists = J.settings.get("music_lists") or {}
+        lists = _mx_lists()
         J.reply(("Tus listas: " + ", ".join(f"«{k}»" for k in lists) + ".") if lists else
                 "No tienes listas guardadas. Pide una («ponme música para trabajar concentrados») y di «guarda esta lista como …».", "MÚSICA")
         return True
