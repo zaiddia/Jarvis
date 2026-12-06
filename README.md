@@ -157,6 +157,19 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Jarvis entiende mejor (v12.83)
+
+- **Preguntas de concepto**: «¿qué es el clima organizacional?», «¿cómo afecta el clima a los cultivos?», «¿para qué sirve
+  el correo electrónico?», «¿qué es la agenda 2030?» se responden. Antes las tomaba el módulo del clima, del correo, de los
+  recordatorios o del calendario por una palabra suelta (16 de cada 90 preguntas así). «¿Cómo está el clima hoy en Cali?»
+  sigue dando el clima.
+- **Menos activaciones por error**: hablar *de* Jarvis («le preguntaron a Jarvis por la tarea», «la voz de Jarvis») o decir
+  «el asistente de coordinación» ya no lo despierta. Si igual se activa, «no te hablaba a ti» lo calla; si una palabra lo
+  despierta por error varias veces, te propone quitarla («quita la palabra asistente»).
+- **Vacaciones**: «¿cuántos días faltan para vacaciones?», «¿cuándo volvemos a clases?», «¿cuándo es el próximo receso?» con
+  tu calendario escolar; si no tiene recesos, con el oficial de Cali (2026 y 2027).
+- **Pantalla**: «¿qué hay en mi pantalla?» y «lee lo que está en la pantalla» la miran (antes solo «en la pantalla»).
+
 ## Arreglo: «muestra el panel» (v12.82)
 
 - «Muestra el panel» y «abre el panel» vuelven a mostrar el panel de Jarvis, como antes de la 12.79. Los paneles fijos

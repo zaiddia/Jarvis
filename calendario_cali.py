@@ -39,6 +39,26 @@ def events(year):
     return out
 
 
+# 12.83: los recesos estudiantiles de 2026 (Resolución No. 4143.0.21.0.06508 de 2025; el de mitad de año quedó del 26 de
+# junio al 20 de julio según la Secretaría de Educación, cali.gov.co, 25 de junio de 2026).
+RECESOS_2026 = [(D(2026, 3, 30), D(2026, 4, 5), "Receso de Semana Santa"),
+                (D(2026, 6, 26), D(2026, 7, 20), "Vacaciones de mitad de año"),
+                (D(2026, 10, 5), D(2026, 10, 11), "Receso de octubre"),
+                (D(2026, 11, 30), D(2027, 1, 24), "Vacaciones de fin de año")]
+
+
+def student_breaks(year):
+    """Los recesos de los estudiantes de ese año: [(desde, hasta, título)]."""
+    if year == 2026:
+        return list(RECESOS_2026)
+    c = CALI.get(year)
+    if not c:
+        return []
+    names = {1: "Receso de inicio de año", 3: "Receso de Semana Santa", 6: "Vacaciones de mitad de año",
+             10: "Receso de octubre", 12: "Vacaciones de fin de año"}
+    return [(a, b, names.get(a.month, "Receso estudiantil")) for a, b in c["receso"]]
+
+
 def return_date(today):
     """El próximo regreso de los docentes después de unas vacaciones que ya empezaron o están por empezar."""
     for y in sorted(CALI):
@@ -50,4 +70,4 @@ def return_date(today):
     return None
 
 
-__all__ = ["CALI", "events", "return_date"]
+__all__ = ["CALI", "RECESOS_2026", "events", "student_breaks", "return_date"]

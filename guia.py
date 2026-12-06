@@ -19,6 +19,7 @@ _RULES = [
     ("casa", r"casa|musica|spotify|audio y musica|radio"),
 ]
 EXTRA = [
+    ("Jarvis entiende mejor (12.83)", ["¿cuántos días faltan para vacaciones?", "¿qué es el clima organizacional?"]),
     ("Respuestas con dibujo y dictado limpio (12.81)", ["respuestas con dibujos", "dictado limpio"]),
     ("Herramientas a tu medida: cambiarlas con palabras (12.80)", ["¿qué herramientas tengo?"]),
     ("Modo salón, paneles, fotos de referencia y música (12.79)", ["¿qué paneles tengo?", "¿qué listas de música tengo?"]),

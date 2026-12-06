@@ -7,6 +7,7 @@ import importlib.util
 import json
 import os
 import queue
+import afinar
 import rapidez
 import re
 import skills
@@ -131,6 +132,9 @@ def _match_wake(text):
             ok = cand == " ".join(ww) or (len(cand) >= 4 and len(" ".join(ww)) >= 5 and
                                           difflib.SequenceMatcher(None, cand, " ".join(ww)).ratio() >= 0.8)
             if ok and all(x in J._WAKE_FILLERS for x in words[:start]):
+                if afinar.about_not_to(words, start, " ".join(ww)):
+                    continue                           # 12.83: «el asistente de…», «a jarvis no le gusta…»: hablan de él
+                J.af_wake_hit(" ".join(ww))
                 rest = orig[start + n:] if len(orig) == len(words) else words[start + n:]
                 return " ".join(rest).strip(" ,.:;")
     # «abre Word, Jarvis» / «oye, abre Word Jarvis»: el nombre exacto en cualquier lugar
@@ -141,6 +145,10 @@ def _match_wake(text):
             continue
         for i in range(len(words)):
             if words[i] == ww[0]:
+                after = " ".join(words[i + 1:])
+                if (i > 0 and afinar.about_not_to(words, i, ww[0])) or (0 < i < len(words) - 1 and not J._looks_like_command(after)):
+                    continue                           # 12.83: «le preguntaron a jarvis por la tarea»: hablan DE él
+                J.af_wake_hit(ww[0])
                 src = orig if len(orig) == len(words) else words
                 rest = [x for j, x in enumerate(src) if j != i]
                 return " ".join(rest).strip(" ,.:;¿?¡!")

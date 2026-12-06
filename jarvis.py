@@ -50,7 +50,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.82"
+VERSION = "12.83"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1779,12 +1779,16 @@ def process_command(text):
             return
         if claro81_voice(text, t):                    # 12.81: respuestas con dibujo y dictado limpio (encender / apagar)
             return
+        if afina83_voice(text, t):                    # 12.83: «no te hablaba a ti», vacaciones, quitar una palabra de activación
+            return
     if not getattr(_tl, "nl_pass", False):
         _tl.nl_tried = ""                             # 12.29: la comprensión, una vez por frase
         _tl.nl_verdict = ""
     if session_answer(text, t):                       # 12.40: en una lección o un repaso, lo que dices es tu respuesta
         return
     if _st["convo"] and (study_voice(text, t) or convo_answer(text, t)):   # 12.40: práctica de conversación en otro idioma
+        return
+    if af_concept(text, t):                           # 12.83: «¿qué es el clima organizacional?» se responde, no es el clima
         return
     if not getattr(_tl, "polite", False):
         order = polite_to_order(t)
@@ -2254,7 +2258,8 @@ def process_command(text):
         return
 
     # Visión de pantalla: «¿qué hay en la pantalla?», «describe la pantalla», «qué ves»
-    if re.search(r"\b(?:que hay en (?:la )?pantalla|describe (?:la |mi )?pantalla|mira (?:la )?pantalla|"
+    if re.search(r"\b(?:que (?:hay|tengo|sale|aparece) en (?:la |mi |esta )?pantalla|lee lo que (?:hay|esta|sale|aparece) en (?:la |mi )?pantalla|"
+                 r"describe (?:la |mi )?pantalla|mira (?:la )?pantalla|"
                  r"analiza (?:la )?pantalla|lee (?:la )?pantalla|que (?:ves|se ve)(?: en (?:la )?pantalla)?|"
                  r"que estoy viendo|describe lo que ves)\b", t):
         m = re.search(r"\b(?:pantalla|ves|viendo)\b\s+(.+)$", t)
@@ -2782,6 +2787,7 @@ from nucleo.guia76 import *  # noqa: F401,F403,E402
 from nucleo.excelencia77 import *  # noqa: F401,F403,E402
 from nucleo.salon79 import *  # noqa: F401,F403,E402
 from nucleo.claro81 import *  # noqa: F401,F403,E402
+from nucleo.afina83 import *  # noqa: F401,F403,E402
 
 # ── 12.0: turno de noche (prepara las clases de mañana, califica y redacta; todo queda por aprobar)
 # → nucleo/turnonoche.py (lógica en nocturno.py)
