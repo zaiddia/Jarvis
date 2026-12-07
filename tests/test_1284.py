@@ -36,3 +36,22 @@ def test_crear_imagen_no_falla_con_datos_raros(jv, monkeypatch):
     monkeypatch.setitem(jv.settings, "panels", "[]")
     monkeypatch.setitem(jv.settings, "music_lists", "{}")
     assert jv.pn_list() == [] and __import__("nucleo.salon79", fromlist=["x"])._mx_lists() == {}
+
+
+def test_todo_ajuste_lista_o_diccionario_sobrevive_al_reinicio(jv, monkeypatch):
+    """Cualquier ajuste nuevo de tipo lista o diccionario queda cubierto (así no se repite lo de la 12.79)."""
+    sample = {}
+    for k, d in jv.DEFAULT_SETTINGS.items():
+        if isinstance(d, list):
+            sample[k] = [{"nombre": "ñandú", "n": 1}, "texto"]
+        elif isinstance(d, dict):
+            sample[k] = {"clave": {"lista": [1, 2]}, "otra": "valor"}
+    assert sample, "no hay ajustes de tipo lista o diccionario"
+    for k, v in sample.items():
+        monkeypatch.setitem(jv.settings, k, v)
+    jv.save_settings_file()
+    for k, d in sample.items():
+        jv.settings[k] = type(d)()
+    jv.load_settings()
+    for k, v in sample.items():
+        assert jv.settings[k] == v, k
