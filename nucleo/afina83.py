@@ -35,6 +35,31 @@ def af_concept(text, t):
     except Exception:
         pass
     J.log_terminal(f"Pregunta de concepto: «{text.strip()}»", "COMPRENSIÓN")
+    J.af_answer(text)
+    return True
+
+
+_TEXT_OP = re.compile(r"^(?:jarvis\s+)?(?:traduce(?:lo|la|me)?|traducelo|resume(?:lo|la|me)?|resumelo|sintetiza(?:lo)?|parafrasea(?:lo)?|"
+                      r"explica(?:me)?)(?:\s+(?:esto|este texto|el texto|este parrafo|este mensaje|lo siguiente))?"
+                      r"(?:\s+(?:al|en)\s+\w+)?$")
+
+
+def af_text_op(text, t):
+    """12.85: «traduce esto al inglés: …», «resume este texto: …»: lo pegado después de «:» no es una orden
+    (antes «resume este texto: mañana no hay clase…» lo contestaba el calendario)."""
+    head = J.normalize(text.split(":", 1)[0])
+    if ":" not in text or "http" in text or not _TEXT_OP.match(head) or any(getattr(J._tl, k, False) for k in ("remote", "live", "nl_pass")):
+        return False
+    tr = J._tr_parse(text, t)
+    if tr and len(tr[0]) <= 300:
+        J._tr_job(*tr)                                 # el traductor rápido de siempre
+        return True
+    J.af_answer(text)
+    return True
+
+
+def af_answer(text):
+    """Responder con la IA (el mismo camino que una pregunta)."""
     level = J.c71_prepare(text)
     J._tl.fast_model = "" if level == "dificil" else J.brain_for(text)
     try:
@@ -47,7 +72,6 @@ def af_concept(text, t):
     finally:
         J._tl.fast_model = ""
         J.c71_clear()
-    return True
 
 
 # ---------------------------------------------------------------- 2. activaciones por error
@@ -143,4 +167,4 @@ def afina83_voice(text, t):
     return False
 
 
-__all__ = ["af83", "af_concept", "af_wake_hit", "af_false_alarm", "af_remove_wake", "af_vacation_text", "afina83_voice"]
+__all__ = ["af83", "af_concept", "af_text_op", "af_answer", "_TEXT_OP", "af_wake_hit", "af_false_alarm", "af_remove_wake", "af_vacation_text", "afina83_voice"]

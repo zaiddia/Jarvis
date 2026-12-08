@@ -61,7 +61,7 @@ def test_estilo_al_escribir(jv, limpio, monkeypatch):
     jv.process_command("¿cómo escribo?")
     assert "Así escribes" in jv._rec.said()
     jv.process_command("olvida mi estilo")
-    assert estilo.data["perfil"] == "" and jv.style_ctx() == ""
+    assert estilo.data["perfil"] == "" and "Cordial saludo" not in jv.style_ctx()
 
 
 def test_estilo_va_en_los_correos():

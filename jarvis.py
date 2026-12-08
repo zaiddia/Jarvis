@@ -51,7 +51,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.84"
+VERSION = "12.85"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1799,6 +1799,10 @@ def process_command(text):
         if claro81_voice(text, t):                    # 12.81: respuestas con dibujo y dictado limpio (encender / apagar)
             return
         if afina83_voice(text, t):                    # 12.83: «no te hablaba a ti», vacaciones, quitar una palabra de activación
+            return
+        if hz_voice(text, t) or af_text_op(text, t):  # 12.85: «humaniza / traduce / resume este texto: …» (antes que nada mire el contenido)
+            return
+        if _TFB_RE.match(t) and ":" in text and text_feedback_voice(text, t):   # 12.85: «corrige este texto: …» igual
             return
     if not getattr(_tl, "nl_pass", False):
         _tl.nl_tried = ""                             # 12.29: la comprensión, una vez por frase

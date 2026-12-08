@@ -11,6 +11,7 @@ import aula
 import compromisos
 import estilo
 import horario
+import humanizar
 import seguimiento
 from nucleo import J
 
@@ -108,7 +109,54 @@ def handle_style_info(data=None):
 
 
 def style_ctx():
-    return estilo.context() if J.settings["style_learn"] else ""
+    """Tu estilo (si Jarvis ya lo aprendió) y, desde la 12.85, las reglas para escribir sin relleno."""
+    return (estilo.context() if J.settings["style_learn"] else "") + humanizar.WRITE_RULES
+
+
+def hz_rewrite(texto):
+    """12.85: «humaniza este texto: …». Lo deja en el chat y en el portapapeles, con los cambios y lo que hay que verificar."""
+    if J.state.get("ai") != "ok":
+        J.reply("Para reescribir textos necesito la IA conectada (Ajustes › Inteligencia artificial).", "ESTILO")
+        return
+    voz = estilo.data["perfil"] if J.settings["style_learn"] else ""
+    J.reply("Lo reescribo con tu voz…" if voz else "Lo reescribo en español claro y cercano…", "ESTILO")
+
+    def work():
+        try:
+            raw = J.ai_chat([{"role": "user", "content": humanizar.prompt(texto, voz)}], max_tokens=3000)
+        except J.AIError as e:
+            J.notify(J.ai_error_reply(e), "ESTILO")
+            return
+        body, changes, check = humanizar.parse(raw)
+        try:
+            import pyperclip
+            pyperclip.copy(body)
+            copied = True
+        except Exception:
+            copied = False
+        msg = body
+        if changes:
+            msg += "\n\nCambios:\n" + "\n".join("• " + c for c in changes)
+        if check:
+            msg += "\n\nAntes de enviarlo, confirma:\n" + "\n".join("• " + c for c in check)
+        if not voz:
+            msg += "\n\n(Para que suene más a ti: «aprende mi estilo con este texto: …» con 3 mensajes tuyos.)"
+        J.show(("Ya está en el portapapeles, pégalo con Ctrl+V.\n\n" if copied else "") + msg, "ESTILO")
+        J.speak("Listo, te dejé el texto en el chat" + (" y en el portapapeles." if copied else ".") +
+                (" Revisa lo que te marqué para confirmar." if check else ""))
+    threading.Thread(target=work, daemon=True).start()
+
+
+def hz_voice(text, t):
+    """12.85: «humaniza este texto: …», «hazlo más natural: …», «quítale el relleno: …», «mejora este texto: …»."""
+    if not humanizar.is_cmd(t, text):
+        return False
+    texto = humanizar.payload(text)
+    if len(texto) < 10:
+        J.reply("Pégame el texto después de los dos puntos, por ejemplo: «humaniza este texto: …».", "ESTILO")
+        return True
+    J.hz_rewrite(texto)
+    return True
 
 
 _ST_LEARN = re.compile(r"^(?:aprende|copia|imita)\s+mi\s+(?:estilo|forma de escribir)(?:\s+(?:con|de))?\s+(?:este|estos)\s+(?:texto|correo|mensaje|"
@@ -310,6 +358,7 @@ def polish_start():
 
 
 __all__ = [
+    'hz_rewrite', 'hz_voice',
     '_TFB_RE', '_MV_RE', '_ST_FORGET', '_ST_LEARN', '_ST_SHOW', '_text_fb_docx', 'text_fb_prompt', 'text_fb_validate', 'learn_style',
     'handle_style_info', 'morning_brief_text', 'morning_voice', 'polish_start', 'send_morning_voice', 'style_ctx', 'style_voice', 'text_feedback_voice', 'fix_prompt', 'text_fix',
 ]

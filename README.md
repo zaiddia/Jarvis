@@ -157,6 +157,18 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Humaniza tus textos (v12.85)
+
+- **«Humaniza este texto: …»** (también «hazlo más natural: …», «quítale el relleno: …», «que no suene a IA: …»,
+  «mejora este texto: …», «reescríbelo con mis palabras: …»): Jarvis lo reescribe con tu voz (el estilo que aprendió de
+  tus correos), quita el relleno y conserva los hechos, las fechas, las horas y las condiciones. No inventa cifras ni
+  testimonios ni convierte un «puede» en una garantía. Te lo deja en el chat y en el portapapeles, con los cambios
+  principales y lo que conviene confirmar antes de enviarlo. No promete engañar a los detectores de IA.
+- Los comunicados, circulares y correos que Jarvis redacta siguen las mismas reglas: sin «por medio de la presente».
+- Arreglo: lo que pegas después de «:» ya no lo toma otra función. Antes «mejora este texto: mañana no hay clase…» o
+  «resume este texto: …» los contestaba el calendario.
+- Los criterios vienen de la skill «Humaniza tu IA» de Manuel de León (github.com/m4nueldeleon/skills, licencia MIT).
+
 ## Arreglo: crear imágenes y videos (v12.84)
 
 - Desde la 12.79, al reiniciar Jarvis las fotos de referencia, los paneles fijos y las listas de música se leían como
