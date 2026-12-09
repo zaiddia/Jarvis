@@ -157,6 +157,22 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Orbe flotante (v12.89)
+
+- **«Jarvis, modo orbe»** (o «activa el orbe flotante») cambia el HUD por una esfera de luz que flota encima de las
+  ventanas. Brilla suave cuando espera, se ilumina con ondas cuando escucha, gira cuando piensa y late al ritmo de las
+  sílabas cuando habla. Destella en ámbar con los avisos.
+- **La respuesta en un panel pequeño** al lado del orbe (sale al lado donde quepa), con lo que usted pidió encima. Se
+  cierra solo poco después de que Jarvis termina de hablar; 📌 lo deja abierto y ⤢ abre el panel completo.
+- **Cómo se mueve**: «sígueme» (le acompaña a una distancia corta: si el puntero se aleja, va detrás; si se acerca,
+  se queda quieto para que le pueda hacer clic), «orbe quieto» (donde usted lo arrastre) u «orbe al borde» (asomado
+  en el borde derecho; sale del todo cuando escucha o habla). Jarvis solo mira dónde está el puntero: nunca lo mueve.
+- **Tocarlo**: manténgalo presionado para hablarle (como el botón de hablar del HUD), tóquelo para ver la última
+  respuesta (o para callarlo si está hablando), arrástrelo para moverlo y doble clic para abrir el panel completo.
+- **Colores**: «orbe violeta», «pon el orbe verde», «orbe dorado»… (aurora, violeta, esmeralda, fuego, rosa, dorado).
+- «Quita el orbe» vuelve al HUD de siempre. También en Ajustes → HUD. Necesita la ventana de Jarvis (no funciona con
+  Jarvis abierto en el navegador).
+
 ## Mapa de Jarvis en vivo (v12.88)
 
 - **«Muéstrame el mapa en vivo»** (o «abre el mapa de Jarvis», «¿cómo funcionas por dentro?», «muéstrame tus nodos

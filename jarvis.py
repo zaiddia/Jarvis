@@ -46,12 +46,13 @@ import urllib.request
 from collections import deque
 
 import visual  # noqa: E402  (12.81: respuestas con dibujo)
+import orbeflot  # noqa: E402  (12.89: el orbe flotante)
 import nucleo  # noqa: E402  (las partes de Jarvis: nucleo/*.py)
 nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.88"
+VERSION = "12.89"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -972,6 +973,10 @@ DEFAULT_SETTINGS = {
     "hud_expanded": "amplio",      # 9.1: tamaño del HUD expandido (estrecho, amplio o grande)
     "hud_favorites": "",           # 9.2: órdenes favoritas (una por línea), como botones en el HUD
     "hud_auto_hide": True,         # 12.13: el HUD se esconde como píldora en el borde derecho
+    "orb_float": False,            # 12.89: el orbe flotante (en vez del HUD)
+    "orb_mode": "sigue",           # 12.89: sigue (te acompaña), fijo (quieto) o borde (asomado a la derecha)
+    "orb_color": "aurora",         # 12.89: aurora, violeta, esmeralda, fuego, rosa o dorado
+    "orb_pos": "",                 # 12.89: dónde lo dejaste («x,y», píxeles de Windows)
     "hud_hide_secs": 5,            # 12.13: segundos sin usarlo antes de esconderse
     "dnd_auto": True,              # 12.16: no molestar solo en clase y en videollamadas
     "drive_auto": False,           # 8.7: subir a tu Drive cada material que Jarvis cree
@@ -1166,6 +1171,7 @@ def _validate(key, value):
                "img_local_backend": ("gpu", "cpu"),
                "ai_lite": ("auto", "on", "off"),
                "hud_text_size": ("normal", "grande", "proyector"),
+               "orb_mode": orbeflot.MODES, "orb_color": tuple(orbeflot.COLORS),
                "openai_live_voice": tuple(v for v, _ in envivo.OPENAI_VOICES),
                "deepgram_voice": tuple(v for v, _ in envivo.DEEPGRAM_VOICES),
                "whisper_model": {k: 1 for k, _ in WHISPER_SIZES}}
@@ -1811,6 +1817,8 @@ def process_command(text):
         if interprete87_voice(text, t):               # 12.87: con el intérprete encendido, lo que digas se traduce
             return
         if mapavivo88_voice(text, t):                 # 12.88: el mapa de Jarvis en vivo
+            return
+        if orbe89_voice(text, t):                     # 12.89: el orbe flotante (encender, modos y color)
             return
         if claro81_voice(text, t):                    # 12.81: respuestas con dibujo y dictado limpio (encender / apagar)
             return
@@ -2832,6 +2840,7 @@ from nucleo.afina83 import *  # noqa: F401,F403,E402
 from nucleo.afina86 import *  # noqa: F401,F403,E402
 from nucleo.interprete87 import *  # noqa: F401,F403,E402
 from nucleo.mapavivo88 import *  # noqa: F401,F403,E402
+from nucleo.orbe89 import *  # noqa: F401,F403,E402
 
 # ── 12.0: turno de noche (prepara las clases de mañana, califica y redacta; todo queda por aprobar)
 # → nucleo/turnonoche.py (lógica en nocturno.py)
@@ -3100,6 +3109,7 @@ def main():
         mobile_apply()                                       # panel del celular (si está activado)
         threading.Timer(20.0, prewarm_voice).start()         # frases frecuentes listas para sonar al instante
         threading.Timer(35.0, mates.preload).start()         # 8.4: SymPy se carga después, sin frenar el arranque
+        threading.Timer(6.0, of_boot).start()                # 12.89: el orbe flotante, si está encendido
         if not start_hidden:
             threading.Timer(2.5, welcome_at_start).start()   # la primera vez: la bienvenida
 

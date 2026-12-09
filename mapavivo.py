@@ -36,7 +36,7 @@ AREAS = [
     ("pc", "Computador y seguridad", r"^(equipo.*|pcsalud|medicopc|windows_shell|ventanaactiva|misapps|aplicaciones|atajos|actualizar|respaldo|"
      r"copia|sincronizar|diagnostico|proteccion|candado|datos|empaquetar_version|descargar_modelo|consumo|servicios|integracion|autonomia|"
      r"skills|rapidez|selector|versiones|dominio|equipopc)$"),
-    ("hud", "Pantalla (HUD y páginas)", r"^(web|hudplus|hudpro|panel|paneles|pildora|rostro|animado|pantalla|guiavisual|guia76|ventanas.*|guia|"
+    ("hud", "Pantalla (HUD y páginas)", r"^(web|hudplus|hudpro|panel|paneles|pildora|orbe\d*|orbeflot|rostro|animado|pantalla|guiavisual|guia76|ventanas.*|guia|"
      r"ayudante|catalogo|salonplus)$"),
 ]
 

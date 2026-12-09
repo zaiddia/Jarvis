@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}">
+<head>
+<meta charset="UTF-8">
+<title>Jarvis · Orbe</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; user-select: none; -webkit-user-select: none;
+               font: 13.5px/1.45 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; color: #eaf6ff; }
+  html, body, html[data-look] body:not(.hud-body) { background: {{ '#04090f' if solid else 'transparent' }} !important; }
+  #orb { position: absolute; top: {{ (win_h - orb) / 2 }}px; width: {{ orb }}px; height: {{ orb }}px; cursor: pointer; touch-action: none; }
+  body.der #orb { left: 0; } body.izq #orb { left: {{ panel_w + gap }}px; }
+  #panel { position: absolute; top: 50%; transform: translateY(-50%) scale(.96); width: {{ panel_w }}px; max-height: {{ win_h }}px;
+           display: flex; flex-direction: column; padding: 11px 14px 12px; border-radius: 18px; opacity: 0; pointer-events: none;
+           background: linear-gradient(160deg, rgba(20, 30, 54, .97), rgba(8, 12, 24, .97));
+           box-shadow: inset 0 0 0 1px var(--rim, rgba(94, 242, 255, .35)), inset 0 0 26px rgba(120, 140, 255, .10);
+           transition: opacity .18s ease, transform .18s ease; }
+  #panel.on { opacity: 1; transform: translateY(-50%) scale(1); pointer-events: auto; }
+  body.der #panel { left: {{ orb + gap }}px; } body.izq #panel { left: 0; }
+  .top { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; font-size: 11px; letter-spacing: .12em; color: #9fb4cf; }
+  .top b { color: #eaf6ff; font-weight: 650; letter-spacing: .16em; }
+  .top i { width: 7px; height: 7px; border-radius: 50%; background: var(--c1); box-shadow: 0 0 8px var(--c1); }
+  .top .st { text-transform: uppercase; }
+  .top .btns { margin-left: auto; display: flex; gap: 2px; }
+  .top button { background: none; border: 0; color: #9fb4cf; width: 22px; height: 22px; border-radius: 7px; cursor: pointer; font-size: 13px; line-height: 22px; }
+  .top button:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+  .top button.on { color: var(--c1); }
+  #ask { color: #8ea3bf; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px; }
+  #ask:empty { display: none; }
+  #txt { overflow-y: auto; max-height: {{ win_h - 62 }}px; font-size: 14px; word-break: break-word; user-select: text; -webkit-user-select: text; padding-right: 3px; }
+  #txt::-webkit-scrollbar { width: 5px; } #txt::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .15); border-radius: 5px; }
+</style>
+</head>
+<body class="{{ side }}">
+<canvas id="orb" title="Manténgame presionado para hablar · toque para ver la respuesta · doble clic: panel completo"></canvas>
+<div id="panel" role="status" aria-live="polite">
+  <div class="top"><i></i><b>JARVIS</b><span class="st" id="st"></span>
+    <span class="btns"><button id="bPin" title="Dejar abierto">📌</button><button id="bHud" title="Abrir el panel completo">⤢</button><button id="bX" title="Cerrar">✕</button></span>
+  </div>
+  <div id="ask"></div>
+  <div id="txt"></div>
+</div>
+<script src="{{ url_for('static', filename='vendor/socket.io.min.js', v=asset_v) }}"></script>
+<script>
+(() => {
+  "use strict";
+  const COLORS = {{ colors|tojson }}, SOLID = {{ 'true' if solid else 'false' }}, BG = "#04090f";
+  let pal = COLORS[{{ color|tojson }}] || COLORS.aurora;
+  const $ = (id) => document.getElementById(id);
+  const cv = $("orb"), ctx = cv.getContext("2d"), panel = $("panel");
+  const SIZE = {{ orb }};
+  let DPR = 1;
+  function fitCanvas() { DPR = Math.min(window.devicePixelRatio || 1, 3); cv.width = SIZE * DPR; cv.height = SIZE * DPR; }
+  fitCanvas(); addEventListener("resize", fitCanvas);
+  function applyPal() { document.body.style.setProperty("--c1", pal[0]); document.body.style.setProperty("--rim", hexA(pal[0], .4)); }
+  const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+  applyPal();
+
+  // ── estado de Jarvis
+  let mode = "idle", level = 0, energy = .3, flash = 0, flashCol = "#ffd36e", speech = null, ripples = [];
+  const ST = { idle: "", awaiting: "Te escucho", listening: "Escuchando", thinking: "Pensando", speaking: "Hablando" };
+  function setMode(m) { mode = m || "idle"; $("st").textContent = ST[mode] ? "· " + ST[mode] : ""; if (mode === "speaking" && !pinned) clearTimeout(hideT); if (mode === "idle") scheduleHide(); }
+
+  // envolvente de la voz: un pulso por sílaba y silencios en comas y puntos (late al ritmo de lo que dice)
+  function speechEnv(text) {
+    const parts = [], words = String(text).toLowerCase().split(/(\s+|[,.;:!?¿¡])/);
+    let t = 0;
+    for (const w of words) {
+      if (!w || /^\s+$/.test(w)) { t += .03; continue; }
+      if (/[.!?]/.test(w)) { t += .38; continue; }
+      if (/[,;:]/.test(w)) { t += .2; continue; }
+      const syl = Math.max(1, (w.match(/[aeiouáéíóúü]+/g) || []).length);
+      for (let i = 0; i < syl; i++) { parts.push([t, .13 + Math.random() * .06, .55 + Math.random() * .45]); t += .17 + Math.random() * .05; }
+    }
+    return { start: performance.now() / 1000, parts, end: t };
+  }
+  function envAt(now) {
+    if (!speech) return mode === "speaking" ? .45 + .35 * Math.abs(Math.sin(now * 9.1) * Math.sin(now * 3.7)) : 0;
+    const t = now - speech.start; if (t > speech.end + .6) { speech = null; return 0; }
+    let v = 0;
+    for (const [s, d, a] of speech.parts) { if (t < s - .02) break; const x = (t - s) / d; if (x >= 0 && x <= 1) v = Math.max(v, a * Math.sin(Math.PI * x)); }
+    return v;
+  }
+
+  // ── la esfera
+  const parts = Array.from({ length: 22 }, (_, i) => ({ a: Math.random() * 6.283, r: .33 + Math.random() * .13, sp: (.25 + Math.random() * .5) * (i % 2 ? 1 : -1), z: Math.random() }));
+  const blobs = [0, 1, 2, 3].map((i) => ({ ph: i * 1.7, sp: .35 + i * .13, d: .35 + (i % 2) * .2, col: i % 3 }));
+  function draw(tms) {
+    const now = tms / 1000, W = SIZE, c = W / 2, R = W * .27;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (SOLID) { ctx.fillStyle = BG; ctx.fillRect(0, 0, W, W); } else ctx.clearRect(0, 0, W, W);
+    const env = envAt(now);
+    let target = { idle: .28 + .08 * Math.sin(now * 1.3), awaiting: .55, listening: .5 + level * .7, thinking: .62, speaking: .45 + env * .7 }[mode] ?? .3;
+    energy += (target - energy) * .12; flash *= .94;
+    const e = Math.min(1.3, energy + flash * .8), spin = mode === "thinking" ? 2.6 : mode === "speaking" ? 1.3 : .6;
+    const rr = R * (1 + (mode === "speaking" ? env * .07 : mode === "listening" ? level * .08 : .015 * Math.sin(now * 1.3)));
+
+    let g = ctx.createRadialGradient(c, c, rr * .7, c, c, W / 2);                          // halo
+    g.addColorStop(0, hexA(flash > .05 ? flashCol : pal[1], .55 * e)); g.addColorStop(.55, hexA(pal[2], .16 * e)); g.addColorStop(1, hexA(pal[2], 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c, c, W / 2, 0, 6.283); ctx.fill();
+
+    for (const r of ripples) {                                                            // ondas al escuchar
+      const p = (now - r.t) / 1.1; if (p > 1) continue;
+      ctx.strokeStyle = hexA(pal[0], .6 * (1 - p)); ctx.lineWidth = 1.6 * (1 - p) + .4;
+      ctx.beginPath(); ctx.arc(c, c, rr * (1.05 + p * .75), 0, 6.283); ctx.stroke();
+    }
+    ripples = ripples.filter((r) => now - r.t < 1.1);
+
+    ctx.save(); ctx.beginPath(); ctx.arc(c, c, rr, 0, 6.283); ctx.clip();               // plasma dentro de la esfera
+    g = ctx.createRadialGradient(c - rr * .3, c - rr * .3, rr * .1, c, c, rr);
+    g.addColorStop(0, hexA(pal[1], .9)); g.addColorStop(1, "#070a1c"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, W);
+    ctx.globalCompositeOperation = "lighter";
+    for (const b of blobs) {
+      const a = now * b.sp * spin + b.ph, x = c + Math.cos(a) * rr * b.d, y = c + Math.sin(a * 1.21) * rr * b.d;
+      const bg2 = ctx.createRadialGradient(x, y, 0, x, y, rr * (.75 + .15 * Math.sin(now + b.ph)));
+      bg2.addColorStop(0, hexA(pal[b.col], .55 * Math.min(1, e + .2))); bg2.addColorStop(1, hexA(pal[b.col], 0));
+      ctx.fillStyle = bg2; ctx.fillRect(0, 0, W, W);
+    }
+    g = ctx.createRadialGradient(c, c, 0, c, c, rr * .55);                                // corazón
+    g.addColorStop(0, `rgba(255,255,255,${.2 + e * .35})`); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, W);
+    ctx.restore();
+
+    ctx.lineWidth = 1.3; ctx.strokeStyle = hexA(pal[0], .45 + e * .4);                    // borde de cristal
+    ctx.beginPath(); ctx.arc(c, c, rr, 0, 6.283); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,.22)"; ctx.beginPath(); ctx.ellipse(c - rr * .32, c - rr * .5, rr * .38, rr * .16, -.55, 0, 6.283); ctx.fill();
+
+    const a0 = now * .8 * spin;                                                           // anillos que giran
+    ctx.lineCap = "round";
+    ctx.strokeStyle = hexA(pal[0], .35 + e * .45); ctx.lineWidth = 1.6 + (mode === "speaking" ? env * 2.2 : 0);
+    ctx.beginPath(); ctx.arc(c, c, rr * 1.2, a0, a0 + 1.9); ctx.stroke();
+    ctx.beginPath(); ctx.arc(c, c, rr * 1.2, a0 + 3.14, a0 + 4.3); ctx.stroke();
+    ctx.strokeStyle = hexA(pal[2], .3 + e * .35); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(c, c, rr * 1.38, -a0 * .7, -a0 * .7 + 2.6); ctx.stroke();
+
+    for (const p of parts) {                                                              // partículas en órbita
+      p.a += p.sp * .012 * spin;
+      const x = c + Math.cos(p.a) * W * p.r, y = c + Math.sin(p.a) * W * p.r * .92;
+      ctx.fillStyle = hexA(p.z > .5 ? pal[0] : pal[2], (.25 + .55 * p.z) * Math.min(1, e + .15));
+      ctx.beginPath(); ctx.arc(x, y, .7 + p.z * 1.2, 0, 6.283); ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+
+  // ── el panel
+  let pinned = false, hideT = 0, lastText = {{ last|tojson }}, lastAsk = "";
+  const clean = (t) => String(t || "").replace(/```[\s\S]*?(```|$)/g, " ").replace(/[*_`#>]+/g, "").replace(/\s+/g, " ").trim();
+  function report() { socket.emit("orb_panel", { show: panel.classList.contains("on"), h: panel.offsetHeight }); }
+  function showPanel(text, ask) {
+    if (text != null) { $("txt").textContent = text; $("txt").scrollTop = 0; }
+    if (ask != null) $("ask").textContent = ask ? "› " + ask : "";
+    const was = panel.classList.contains("on");
+    panel.classList.add("on");
+    if (!was) report(); else requestAnimationFrame(report);
+  }
+  function hidePanel() { if (pinned) return; panel.classList.remove("on"); clearTimeout(hideT); report(); }
+  function scheduleHide(extra) {
+    clearTimeout(hideT);
+    if (pinned || !panel.classList.contains("on") || mode === "speaking") return;
+    const len = $("txt").textContent.length;
+    hideT = setTimeout(hidePanel, extra != null ? extra : 2500 + Math.min(9000, len * 32));
+  }
+  new ResizeObserver(() => { if (panel.classList.contains("on")) report(); }).observe(panel);
+  $("bX").onclick = () => { pinned = false; $("bPin").classList.remove("on"); hidePanel(); };
+  $("bPin").onclick = () => { pinned = !pinned; $("bPin").classList.toggle("on", pinned); if (!pinned) scheduleHide(); };
+  $("bHud").onclick = () => socket.emit("orb_do", { op: "hud" });
+  panel.addEventListener("pointerenter", () => clearTimeout(hideT));
+  panel.addEventListener("pointerleave", () => scheduleHide(2500));
+
+  // ── tocar, mantener, arrastrar
+  let press = null, pttT = 0, ptt = false, n = 0;
+  const dragSend = (phase, e) => socket.emit("orb_drag", { phase, x: e.screenX, y: e.screenY, dpr: window.devicePixelRatio || 1, n: ++n });
+  cv.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    try { cv.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ }
+    press = { sx: e.screenX, sy: e.screenY, moving: false, t: Date.now() };
+    pttT = setTimeout(() => { if (press && !press.moving) { ptt = true; socket.emit("ptt", { down: true }); ripples.push({ t: performance.now() / 1000 }); flash = .5; flashCol = pal[0]; } }, 320);
+  });
+  cv.addEventListener("pointermove", (e) => {
+    if (!press || ptt) return;
+    if (!press.moving && Math.abs(e.screenX - press.sx) + Math.abs(e.screenY - press.sy) > 4) { press.moving = true; clearTimeout(pttT); dragSend("start", { screenX: press.sx, screenY: press.sy }); }
+    if (press.moving) dragSend("move", e);
+  });
+  const up = (e) => {
+    clearTimeout(pttT);
+    if (!press) return;
+    if (ptt) { ptt = false; socket.emit("ptt", { down: false }); }
+    else if (press.moving) dragSend("end", e);
+    else if (Date.now() - press.t < 320) {
+      if (mode === "speaking") socket.emit("stop_voice");
+      else if (panel.classList.contains("on")) { pinned = false; $("bPin").classList.remove("on"); hidePanel(); }
+      else socket.emit("orb_do", { op: "text" }, (r) => { const t = (r && r.text) || lastText; showPanel(t || "Aún no le he respondido nada hoy.", lastAsk); scheduleHide(); });
+    }
+    press = null;
+  };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  cv.addEventListener("dblclick", () => { hidePanel(); socket.emit("orb_do", { op: "hud" }); });
+  cv.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  // ── conexión con Jarvis
+  const socket = io();
+  socket.on("state", (s) => setMode(s.mode));
+  socket.on("mic_level", ({ v }) => { const was = level; level = Math.max(0, Math.min(1, +v || 0)); if (level - was > .25 && (mode === "listening" || mode === "awaiting")) ripples.push({ t: performance.now() / 1000 }); });
+  socket.on("tts_now", (d) => { speech = d && d.text ? speechEnv(d.text) : null; });
+  socket.on("chat", (m) => {
+    if (m.role === "user") { lastAsk = clean(m.text).slice(0, 120); return; }
+    const t = clean(m.text); if (!t) return;
+    lastText = t; flash = 1; flashCol = pal[0];
+    showPanel(t, lastAsk); scheduleHide();
+  });
+  socket.on("chat_partial", (d) => { if (d && d.text) showPanel(clean(d.text), lastAsk); });
+  socket.on("notice", () => { flash = 1; flashCol = "#ffd36e"; });
+  socket.on("orb_side", ({ side }) => { document.body.className = side === "izq" ? "izq" : "der"; });
+  socket.on("settings_updated", (s) => { if (s && COLORS[s.orb_color]) { pal = COLORS[s.orb_color]; applyPal(); } });
+  socket.on("connect", () => report());
+})();
+</script>
+</body>
+</html>

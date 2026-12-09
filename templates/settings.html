@@ -219,6 +219,29 @@
         <label class="switch"><input type="checkbox" id="f-pill" data-key="hud_auto_hide"><span></span></label>
       </div>
       <div class="field">
+        <div class="ft"><label for="f-orbf">Orbe flotante</label><p>En lugar del HUD, una esfera de luz encima de las ventanas que brilla cuando escucho, pienso y hablo, y muestra mi respuesta en un panel pequeño a su lado. Manténgala presionada para hablarme; doble clic abre el panel completo. Jarvis solo mira dónde está el puntero: nunca lo mueve. Por voz: «modo orbe», «quita el orbe».</p></div>
+        <label class="switch"><input type="checkbox" id="f-orbf" data-key="orb_float"><span></span></label>
+      </div>
+      <div class="field">
+        <div class="ft"><label for="f-orbm">Cómo se mueve el orbe</label><p>Por voz: «sígueme», «orbe quieto», «orbe al borde».</p></div>
+        <select id="f-orbm" class="inp" data-key="orb_mode">
+          <option value="sigue">Me sigue (a una distancia corta)</option>
+          <option value="fijo">Quieto donde lo deje</option>
+          <option value="borde">Asomado en el borde derecho</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="ft"><label for="f-orbc">Color del orbe</label><p>Por voz: «orbe violeta», «pon el orbe verde».</p></div>
+        <select id="f-orbc" class="inp" data-key="orb_color">
+          <option value="aurora">Aurora (cian y violeta)</option>
+          <option value="violeta">Violeta</option>
+          <option value="esmeralda">Esmeralda</option>
+          <option value="fuego">Fuego</option>
+          <option value="rosa">Rosa</option>
+          <option value="dorado">Dorado</option>
+        </select>
+      </div>
+      <div class="field">
         <div class="ft"><label for="f-dnd">No molestar en clase y en videollamadas</label><p>En tu horario de clase, con la clase en vivo o en Zoom, Meet o Teams, los avisos no se dicen en voz alta: se guardan y te los cuento al terminar. Medicamentos, citas y alarmas llegan en silencio al HUD y al celular. Por voz: «no me molestes por una hora», «¿qué me perdí?».</p></div>
         <label class="switch"><input type="checkbox" id="f-dnd" data-key="dnd_auto"><span></span></label>
       </div>
