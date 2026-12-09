@@ -157,6 +157,17 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Modo intérprete y «mira esto con la cámara» (v12.87)
+
+- **Modo intérprete**: «sé mi intérprete al inglés» (o al portugués, francés, italiano, alemán…), «traduce todo lo que diga
+  al inglés». Desde ahí, cada cosa que digas Jarvis la dice en ese idioma, con voz de ese idioma, y la muestra en el chat y
+  el proyector, sin que tengas que decir «Jarvis» antes. «Intérprete entre español e inglés» va en las dos direcciones
+  (lo que se diga en inglés lo pasa al español; depende de que tu reconocimiento de voz entienda el otro idioma).
+  «Para el intérprete» lo termina; se apaga solo tras 15 minutos sin hablar. Usa la escucha de siempre (no graba nada
+  aparte) y necesita la IA conectada.
+- **«Mira esto con la cámara»**, «¿qué ves por la cámara?», «léeme esta hoja con la cámara»: toma una foto y te dice lo
+  que ve (antes miraba la pantalla). La foto se borra al terminar.
+
 ## Jarvis entiende mejor 2 (v12.86)
 
 Salió de probar unas 150 frases del día a día; 17 iban al lugar equivocado.

@@ -51,7 +51,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.86"
+VERSION = "12.87"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1807,13 +1807,15 @@ def process_command(text):
         tip_note(t)                                   # 12.77: qué funciones usas (para el truco del día; solo en tu equipo)
         if salon79_voice(text, t):                    # 12.79: candado (va primero: lo privado pide el PIN), paneles, fotos, música
             return
+        if interprete87_voice(text, t):               # 12.87: con el intérprete encendido, lo que digas se traduce
+            return
         if claro81_voice(text, t):                    # 12.81: respuestas con dibujo y dictado limpio (encender / apagar)
             return
         if afina83_voice(text, t):                    # 12.83: «no te hablaba a ti», vacaciones, quitar una palabra de activación
             return
         if hz_voice(text, t) or af_text_op(text, t):  # 12.85: «humaniza / traduce / resume este texto: …» (antes que nada mire el contenido)
             return
-        if afina86_voice(text, t):                    # 12.86: frases del día a día (horario, cursos, alarmas, cronómetro, moneda…)
+        if afina86_voice(text, t) or camara87_voice(text, t):   # 12.86 / 12.87: frases del día a día; «mira esto con la cámara»
             return
         if _TFB_RE.match(t) and ":" in text and text_feedback_voice(text, t):   # 12.85: «corrige este texto: …» igual
             return
@@ -2825,6 +2827,7 @@ from nucleo.salon79 import *  # noqa: F401,F403,E402
 from nucleo.claro81 import *  # noqa: F401,F403,E402
 from nucleo.afina83 import *  # noqa: F401,F403,E402
 from nucleo.afina86 import *  # noqa: F401,F403,E402
+from nucleo.interprete87 import *  # noqa: F401,F403,E402
 
 # ── 12.0: turno de noche (prepara las clases de mañana, califica y redacta; todo queda por aprobar)
 # → nucleo/turnonoche.py (lógica en nocturno.py)

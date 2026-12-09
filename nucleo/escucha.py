@@ -295,8 +295,9 @@ def handle_voice(text, raw=None, started=None):
     in_wake = t0 < J.wake_until
     asked = ((J.pending["skill"] and t0 < J.pending["expires"])
              or (J.followup["skill"] and t0 < J.followup["expires"]))
-    window_open = in_wake or asked
-    via_followup = in_wake and J.convo["kind"] == "followup" and not asked
+    interp = bool(getattr(J, "ip87", {}).get("on"))   # 12.87: con el intérprete encendido todo lo que se dice es para traducir
+    window_open = in_wake or asked or interp
+    via_followup = in_wake and J.convo["kind"] == "followup" and not asked and not interp
     wake_rest = None
     if J.settings["require_hotkey"]:                     # solo tras Ctrl+Alt+Espacio
         if time.time() >= J.wake_until:
