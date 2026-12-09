@@ -422,6 +422,7 @@ def remote_blocked(name, args=None):
 
 
 def run_skill(name, args, confirmed=False):
+    J.mv_pulse("accion", name)                            # 12.88: el mapa en vivo
     sk = skills.REGISTRY.get(name)
     if not sk:
         return False

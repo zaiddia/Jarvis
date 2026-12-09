@@ -157,6 +157,19 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Mapa de Jarvis en vivo (v12.88)
+
+- **«Muéstrame el mapa en vivo»** (o «abre el mapa de Jarvis», «¿cómo funcionas por dentro?», «muéstrame tus nodos
+  funcionando») abre una ventana con todas las piezas de Jarvis como burbujas de cristal, agrupadas por área (voz, IA,
+  aula, crear, vida diaria, comunicación, computador, pantalla) alrededor del núcleo.
+- **Mientras está abierta**, cada cosa que le pidas (por voz, escrita o desde el celular) enciende las piezas que trabajan
+  en ella, una tras otra, con un haz de luz que muestra el camino: la orden, la IA, internet, una acción en el PC y la
+  respuesta. A la derecha queda la lista de lo que pasó; tocar una orden la repite en el mapa.
+- **Interactivo**: arrastra para moverte, rueda o pellizco para acercar, toca una burbuja para ver qué es, cuántas
+  funciones tiene, cuántas veces trabajó y con qué otras piezas se conecta. Filtros por área, buscador, «solo lo activo»,
+  «conexiones», pausa y «repetir última».
+- Con la ventana cerrada no se registra nada. Todo queda en tu equipo (la página no responde desde otros equipos).
+
 ## Modo intérprete y «mira esto con la cámara» (v12.87)
 
 - **Modo intérprete**: «sé mi intérprete al inglés» (o al portugués, francés, italiano, alemán…), «traduce todo lo que diga

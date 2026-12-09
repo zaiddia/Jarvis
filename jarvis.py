@@ -51,7 +51,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.87"
+VERSION = "12.88"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1799,6 +1799,7 @@ def process_command(text):
     if not dictation_on.is_set():
         t, text = cortesia.strip(t, text)             # 12.78: «Jarvis, baja el brillo por favor» = «baja el brillo»
     rapidez.mark("orden")
+    mv_pulse("orden", text)                           # 12.88: el mapa en vivo (si está abierto)
     note_user_activity()                              # 12.39: estás hablando con Jarvis (las horas de silencio no te callan)
     _tl.cmd_text = text                               # 7.4: para aprender tus costumbres
     if not getattr(_tl, "nl_pass", False):
@@ -1808,6 +1809,8 @@ def process_command(text):
         if salon79_voice(text, t):                    # 12.79: candado (va primero: lo privado pide el PIN), paneles, fotos, música
             return
         if interprete87_voice(text, t):               # 12.87: con el intérprete encendido, lo que digas se traduce
+            return
+        if mapavivo88_voice(text, t):                 # 12.88: el mapa de Jarvis en vivo
             return
         if claro81_voice(text, t):                    # 12.81: respuestas con dibujo y dictado limpio (encender / apagar)
             return
@@ -2828,6 +2831,7 @@ from nucleo.claro81 import *  # noqa: F401,F403,E402
 from nucleo.afina83 import *  # noqa: F401,F403,E402
 from nucleo.afina86 import *  # noqa: F401,F403,E402
 from nucleo.interprete87 import *  # noqa: F401,F403,E402
+from nucleo.mapavivo88 import *  # noqa: F401,F403,E402
 
 # ── 12.0: turno de noche (prepara las clases de mañana, califica y redacta; todo queda por aprobar)
 # → nucleo/turnonoche.py (lógica en nocturno.py)

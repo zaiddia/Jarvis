@@ -91,6 +91,7 @@ def _host(url):
 def _http(method, url, headers=None, payload=None, timeout=120, stream=False):
     """Petición HTTP con errores traducidos. Nunca incluye la URL completa en los mensajes
     (podría llevar una clave)."""
+    J.mv_pulse("internet")                                # 12.88: el mapa en vivo
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     try:
         J.env_note(method, url, payload)               # 12.76: el registro de lo que se manda a internet (sin el contenido)
@@ -1511,6 +1512,7 @@ def _skip_think(chunks):
 
 def answer_question_streaming(prompt):
     """Responde una pregunta hablando por frases a medida que el modelo las genera."""
+    J.mv_pulse("ia", prompt)                              # 12.88: el mapa en vivo
     if J.settings.get("privacy_students", True) and J.privacy_names_in(prompt + " " + json.dumps(J.chat_history[-8:], ensure_ascii=False)):
         J.reply(J.ask_ai(prompt, route=False)[1])      # 12.32: con nombres de estudiantes, por la vía que los protege
         return

@@ -485,6 +485,7 @@ _tl = threading.local()                 # _tl.quiet: este hilo ejecuta una rutin
 def reply(text, origin="JARVIS"):
     text = humano.vary(text)                             # 12.56: «Hecho.» no siempre igual
     J.log_terminal(text, origin)
+    J.mv_pulse("respuesta", text)                        # 12.88: el mapa en vivo
     cap = getattr(J._tl, "capture", None)
     if cap is not None:                     # orden pedida en la conversación en vivo: la dice Gemini
         cap.append(VIS.strip(str(text), readable=True))   # 12.81: al celular o en vivo, el dibujo como texto

@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa en vivo · Jarvis</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --bg: #03060c; --glass: rgba(12, 20, 34, .72); --line: rgba(120, 220, 255, .16); --txt: #e8f3ff; --dim: #8aa0bb; --acc: #5ef2ff; --hot: #ffd36e; }
+  html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--txt); font: 14px/1.45 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  canvas.drag { cursor: grabbing; }
+  .glass { background: var(--glass); border: 1px solid var(--line); border-radius: 16px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+           box-shadow: 0 10px 40px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .05); }
+  header { position: fixed; top: 14px; left: 14px; right: 14px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; z-index: 5; flex-wrap: wrap; }
+  header h1 { font-size: 16px; font-weight: 650; letter-spacing: .04em; white-space: nowrap; }
+  header h1 b { color: var(--acc); font-weight: 650; }
+  #stats { color: var(--dim); font-size: 12.5px; white-space: nowrap; }
+  #live { margin-left: auto; display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--dim); white-space: nowrap; }
+  #live i { width: 9px; height: 9px; border-radius: 50%; background: #5a6b80; box-shadow: 0 0 0 0 rgba(94, 242, 255, .6); }
+  #live.on i { background: var(--acc); animation: ping 1.6s infinite; }
+  #live.off i { background: #ff6b7a; }
+  @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(94, 242, 255, .6); } 100% { box-shadow: 0 0 0 10px rgba(94, 242, 255, 0); } }
+  .tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  button, input { font: inherit; color: var(--txt); }
+  .chip { background: rgba(255, 255, 255, .04); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; cursor: pointer; font-size: 12.5px; white-space: nowrap; transition: .15s; }
+  .chip:hover { border-color: rgba(94, 242, 255, .5); }
+  .chip.on { background: rgba(94, 242, 255, .14); border-color: var(--acc); color: #dffcff; }
+  .chip .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+  #q { background: rgba(0, 0, 0, .35); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; width: 170px; font-size: 12.5px; outline: none; }
+  #q:focus { border-color: var(--acc); }
+  #areas { position: fixed; left: 14px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 420px); padding: 10px; z-index: 4; }
+  #side { position: fixed; right: 14px; top: 84px; bottom: 14px; width: 360px; display: flex; flex-direction: column; gap: 12px; z-index: 4; }
+  #info { padding: 14px 16px; display: none; }
+  #info.on { display: block; }
+  #info h2 { font-size: 17px; display: flex; align-items: center; gap: 8px; }
+  #info .area { color: var(--dim); font-size: 12.5px; margin: 2px 0 10px; }
+  #info .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  #info .nums div { background: rgba(255, 255, 255, .035); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; }
+  #info .nums b { display: block; font-size: 17px; }
+  #info .nums span { color: var(--dim); font-size: 11.5px; }
+  #info h3 { font-size: 12px; color: var(--dim); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; margin: 8px 0 5px; }
+  .links { display: flex; flex-wrap: wrap; gap: 5px; }
+  .links .chip { padding: 3px 9px; font-size: 12px; }
+  #info .x { margin-left: auto; background: none; border: 0; color: var(--dim); cursor: pointer; font-size: 18px; line-height: 1; }
+  #log { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 0 6px; }
+  #log h2 { font-size: 13px; color: var(--dim); font-weight: 600; text-transform: uppercase; letter-spacing: .1em; padding: 0 16px 8px; display: flex; gap: 8px; align-items: center; }
+  #log h2 .tools { margin-left: auto; }
+  #feed { overflow-y: auto; padding: 0 12px 8px; display: flex; flex-direction: column; gap: 8px; }
+  .ord { border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; background: rgba(255, 255, 255, .025); animation: in .35s ease-out; cursor: pointer; }
+  .ord:hover { border-color: rgba(94, 242, 255, .45); }
+  .ord .when { color: var(--dim); font-size: 11.5px; float: right; }
+  .ord .txt { font-weight: 600; margin-bottom: 6px; word-break: break-word; }
+  .ord .steps { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 11.5px; }
+  .step { border-radius: 999px; padding: 2px 8px; border: 1px solid; }
+  .kind { color: var(--dim); margin-right: 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+  .arrow { color: #4b6178; }
+  @keyframes in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  .empty { color: var(--dim); padding: 14px 6px; font-size: 13px; }
+  .empty b { color: var(--txt); }
+  #tip { position: fixed; pointer-events: none; z-index: 9; padding: 8px 11px; font-size: 12.5px; display: none; max-width: 260px; }
+  #tip b { font-size: 13.5px; }
+  #tip span { color: var(--dim); }
+  #help { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); color: var(--dim); font-size: 12px; z-index: 3; pointer-events: none; white-space: nowrap; }
+  @media (max-width: 900px) {
+    header { top: 8px; left: 8px; right: 8px; padding: 8px 10px; gap: 8px; }
+    #stats { display: none; }
+    #side { left: 8px; right: 8px; bottom: 8px; width: auto; top: auto; height: 32%; }
+    #info.on + #log { display: none; }
+    #info { overflow-y: auto; }
+    #areas { left: 8px; right: 8px; bottom: calc(32% + 16px); max-width: none; flex-wrap: nowrap; overflow-x: auto; padding: 7px; }
+    #help { display: none; }
+    #q { width: 110px; }
+    .chip { padding: 4px 9px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<header id="header" class="glass">
+  <h1>JARVIS · <b>mapa en vivo</b></h1>
+  <span id="stats">cargando…</span>
+  <div class="tools">
+    <input id="q" placeholder="Buscar pieza…" list="mods" aria-label="Buscar pieza"><datalist id="mods"></datalist>
+    <button class="chip" id="bActive" title="Mostrar solo las piezas que han trabajado">Solo lo activo</button>
+    <button class="chip" id="bLinks" title="Ver las conexiones entre piezas">Conexiones</button>
+    <button class="chip" id="bPause" title="Pausar (barra espaciadora)">Pausar</button>
+    <button class="chip" id="bFit" title="Centrar (tecla F)">Centrar</button>
+  </div>
+  <div id="live"><i></i><span>conectando…</span></div>
+</header>
+<div id="areas" class="glass"></div>
+<aside id="side">
+  <div id="info" class="glass"></div>
+  <div id="log" class="glass">
+    <h2>Actividad <span class="tools"><button class="chip" id="bReplay" title="Repetir la animación de la última orden">Repetir última</button></span></h2>
+    <div id="feed"><div class="empty">Pídale algo a Jarvis (por voz o escrito) y <b>verá encenderse aquí</b> las piezas que trabajan en su pedido.</div></div>
+  </div>
+</aside>
+<div id="tip" class="glass"></div>
+<div id="help">arrastre para mover · rueda o pellizco para acercar · toque una burbuja para ver qué hace</div>
+<script>
+(() => {
+  "use strict";
+  const AREA_COL = { voz: "#5ef2ff", ia: "#b18cff", aula: "#7dffb0", crear: "#ff8fd1", vida: "#ffd36e", comunica: "#6fa8ff", pc: "#ff9a6b", hud: "#9df0e0", centro: "#ffffff", otros: "#8aa0bb" };
+  const KIND = { orden: "Orden", respuesta: "Respuesta", ia: "IA", internet: "Internet", accion: "Acción" };
+  const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+  const $ = id => document.getElementById(id);
+  let W = 0, H = 0, DPR = 1;
+  let data = null, mods = [], byId = {}, areas = [], adjOut = {}, adjIn = {}, edges = [];
+  let cam = { x: 0, y: 0, k: .6 }, target = null;
+  let paused = false, onlyActive = false, showLinks = false, selected = null, hover = null, filterArea = null, query = "";
+  let seq = 0, counts = {}, beams = [], ripples = [], lastOrder = [], orders = new Map(), stars = [];
+  const now = () => performance.now();
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const hex = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+    cv.width = W * DPR; cv.height = H * DPR;
+    stars = Array.from({ length: 160 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.2 + .2, z: Math.random() * .6 + .2, p: Math.random() * 6 }));
+  }
+  addEventListener("resize", () => { resize(); if (mods.length) fit(true); }); resize();
+
+  // ── armar el mapa: áreas en anillo; en cada área, las piezas en espiral (más funciones = burbuja más grande)
+  function layout(d) {
+    data = d;
+    const names = Object.fromEntries(d.areas.map(a => [a.id, a.name]));
+    const groups = {};
+    d.modules.forEach(m => (groups[m.area] = groups[m.area] || []).push(m));
+    const ring = Object.keys(groups).filter(a => a !== "centro").sort((a, b) => groups[b].length - groups[a].length);
+    const R = 330 + ring.length * 34;
+    ring.forEach((a, i) => {
+      const ang = -Math.PI / 2 + i * 2 * Math.PI / ring.length;
+      areas.push({ id: a, name: names[a] || a, x: Math.cos(ang) * R, y: Math.sin(ang) * R, n: groups[a].length, col: AREA_COL[a] || AREA_COL.otros });
+    });
+    if (groups.centro) areas.push({ id: "centro", name: names.centro || "Centro", x: 0, y: 0, n: groups.centro.length, col: AREA_COL.centro });
+    areas.forEach(A => {
+      groups[A.id].sort((a, b) => b.fn - a.fn).forEach((m, i) => {
+        const r = A.id === "centro" ? 58 : Math.min(30, 7 + 3 * Math.sqrt(m.fn));
+        const ang = i * 2.39996, dist = 15 * Math.sqrt(i) * 1.55;
+        const o = { ...m, r, ax: A.x, ay: A.y, x: A.x + Math.cos(ang) * dist, y: A.y + Math.sin(ang) * dist, col: A.col, aname: A.name,
+                    heat: 0, ph: Math.random() * 6.28, spin: Math.random() * 6.28, n: 0 };
+        mods.push(o); byId[o.id] = o;
+      });
+    });
+    for (let it = 0; it < 160; it++) {                         // separar burbujas que se tocan
+      for (const a of mods) { a.x += (a.ax - a.x) * .02; a.y += (a.ay - a.y) * .02; }
+      for (let i = 0; i < mods.length; i++) for (let j = i + 1; j < mods.length; j++) {
+        const a = mods[i], b = mods[j], dx = b.x - a.x, dy = b.y - a.y, min = a.r + b.r + 5, d2 = dx * dx + dy * dy;
+        if (d2 < min * min && d2 > .01) { const d = Math.sqrt(d2), p = (min - d) / d * .5; a.x -= dx * p; a.y -= dy * p; b.x += dx * p; b.y += dy * p; }
+      }
+    }
+    mods.forEach(m => { m.hx = m.x; m.hy = m.y; });
+    areas.forEach(A => {
+      const ms = mods.filter(m => m.area === A.id);
+      A.x = ms.reduce((s, m) => s + m.x, 0) / ms.length; A.y = ms.reduce((s, m) => s + m.y, 0) / ms.length;
+      A.rad = Math.max(...ms.map(m => Math.hypot(m.x - A.x, m.y - A.y) + m.r)) + 18;
+    });
+    edges = d.edges.filter(e => byId[e[0]] && byId[e[1]]);
+    edges.forEach(([a, b, w]) => { (adjOut[a] = adjOut[a] || []).push([b, w]); (adjIn[b] = adjIn[b] || []).push([a, w]); });
+    Object.values(adjOut).forEach(l => l.sort((x, y) => y[1] - x[1])); Object.values(adjIn).forEach(l => l.sort((x, y) => y[1] - x[1]));
+    const s = d.stats || {};
+    $("stats").textContent = `${s.modules || mods.length} piezas · ${(s.functions || 0).toLocaleString("es")} funciones · ${(s.lines || 0).toLocaleString("es")} líneas` + (d.version ? ` · v${d.version}` : "");
+    $("mods").innerHTML = mods.map(m => `<option value="${esc(m.id)}">`).join("");
+    $("areas").innerHTML = areas.map(A => `<button class="chip" data-a="${A.id}"><span class="dot" style="background:${A.col};box-shadow:0 0 8px ${A.col}"></span>${esc(A.name)} · ${A.n}</button>`).join("");
+    $("areas").onclick = e => { const b = e.target.closest("[data-a]"); if (!b) return; filterArea = filterArea === b.dataset.a ? null : b.dataset.a;
+      document.querySelectorAll("#areas .chip").forEach(c => c.classList.toggle("on", c.dataset.a === filterArea));
+      if (filterArea) { const A = areas.find(a => a.id === filterArea); focus(A.x, A.y, Math.min(1.6, Math.min(W, H) * .42 / A.rad)); } else fit(); };
+    fit(true);
+  }
+
+  function view() {                                          // el hueco libre entre los paneles
+    const hb = $("header").getBoundingClientRect(), sb = $("side").getBoundingClientRect(), ab = $("areas").getBoundingClientRect();
+    const wide = W > 900, top = hb.bottom + 8, right = wide ? sb.left - 8 : W, bottom = (wide ? ab.top : Math.min(ab.top, sb.top)) - 8;
+    return { l: 0, t: top, r: right, b: Math.max(top + 120, bottom) };
+  }
+  function fit(now_) {
+    const v = view(), maxR = Math.max(...mods.map(m => Math.hypot(m.x, m.y) + m.r)) + 62;
+    const k = Math.max(.12, Math.min((v.r - v.l) / (2 * maxR), (v.b - v.t) / (2 * maxR)));
+    const c = { x: (W / 2 - (v.l + v.r) / 2) / k, y: (H / 2 - (v.t + v.b) / 2) / k, k };
+    if (now_) cam = c; else target = c;
+  }
+  function focus(x, y, k) { const v = view(); target = { x: x + (W / 2 - (v.l + v.r) / 2) / k, y: y + (H / 2 - (v.t + v.b) / 2) / k, k }; }
+  const toScreen = (x, y) => [(x - cam.x) * cam.k + W / 2, (y - cam.y) * cam.k + H / 2];
+  const toWorld = (sx, sy) => [(sx - W / 2) / cam.k + cam.x, (sy - H / 2) / cam.k + cam.y];
+
+  function visible(m) {
+    if (filterArea && m.area !== filterArea && m.area !== "centro") return .12;
+    if (query && !m.id.includes(query)) return .14;
+    if (onlyActive && !(counts[m.id] > 0) && m.heat < .02) return .1;
+    return 1;
+  }
+
+  // ── actividad: cada orden enciende su cadena de piezas una tras otra, con un haz entre ellas
+  function fire(chain, kind, delay0 = 0) {
+    chain.forEach((id, i) => {
+      setTimeout(() => {
+        const m = byId[id]; if (!m) return;
+        m.heat = 1; m.n++;
+        ripples.push({ m, t: now(), col: kind === "ia" ? AREA_COL.ia : kind === "internet" ? "#6fa8ff" : kind === "respuesta" ? "#ffd36e" : m.col });
+        if (i > 0 && byId[chain[i - 1]]) beams.push({ a: byId[chain[i - 1]], b: m, t: now(), col: m.col });
+      }, delay0 + i * 170);
+    });
+  }
+
+  function addLog(ev) {
+    const feed = $("feed"); const empty = feed.querySelector(".empty"); if (empty) empty.remove();
+    let card = orders.get(ev.order);
+    if (!card) {
+      card = document.createElement("div"); card.className = "ord"; card.events = [];
+      const t = new Date(ev.t * 1000);
+      card.innerHTML = `<span class="when">${t.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span><div class="txt"></div><div class="steps"></div>`;
+      card.querySelector(".txt").textContent = ev.kind === "orden" && ev.text ? `«${ev.text}»` : "Jarvis por su cuenta";
+      card.onclick = () => card.events.forEach((e, i) => fire(e.mods, e.kind, i * 500));
+      feed.prepend(card); orders.set(ev.order, card);
+      while (feed.children.length > 40) { const last = feed.lastElementChild; orders.forEach((v, k) => v === last && orders.delete(k)); last.remove(); }
+    }
+    card.events.push(ev);
+    const steps = card.querySelector(".steps");
+    const html = `<span class="kind">${KIND[ev.kind] || ev.kind}</span>` + ev.mods.map(id => { const c = (byId[id] || {}).col || "#8aa0bb";
+      return `<span class="step" style="border-color:${hex(c, .55)};color:${c};background:${hex(c, .08)}">${esc(id)}</span>`; }).join('<span class="arrow">›</span>');
+    const row = document.createElement("div"); row.className = "steps"; row.innerHTML = html;
+    if (steps.childElementCount) row.style.marginTop = "4px";
+    steps.appendChild(row);
+    lastOrder = card.events;
+  }
+
+  let failures = 0;
+  async function poll() {
+    try {
+      const r = await fetch(`/mapa-vivo/eventos?desde=${seq}`, { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      const d = await r.json();
+      counts = d.count || {};
+      if (!paused) {
+        let i = 0;
+        for (const ev of d.events) { if (ev.seq <= seq) continue; addLog(ev); fire(ev.mods, ev.kind, i++ * 260); }
+        seq = Math.max(seq, d.seq);
+      }
+      failures = 0; setLive(paused ? "pause" : "on");
+    } catch (e) { failures++; if (failures > 2) setLive("off"); }
+    setTimeout(poll, paused ? 1500 : 700);
+  }
+  function setLive(s) {
+    const el = $("live"); el.className = s === "on" ? "on" : s === "off" ? "off" : "";
+    el.querySelector("span").textContent = s === "on" ? "En vivo" : s === "off" ? "Sin conexión con Jarvis" : "En pausa";
+  }
+
+  // ── panel de detalle
+  function showInfo(m) {
+    selected = m; const el = $("info");
+    if (!m) { el.classList.remove("on"); return; }
+    const chips = l => (l || []).slice(0, 8).map(([id]) => `<button class="chip" data-m="${esc(id)}" style="border-color:${hex((byId[id] || {}).col || "#8aa0bb", .5)}">${esc(id)}</button>`).join("") || '<span style="color:var(--dim);font-size:12px">ninguna</span>';
+    el.innerHTML = `<h2><span class="dot" style="width:11px;height:11px;border-radius:50%;background:${m.col};box-shadow:0 0 10px ${m.col}"></span>${esc(m.id)}<button class="x" title="Cerrar">×</button></h2>
+      <div class="area">${esc(m.aname)} · ${esc(m.file || "")}</div>
+      <div class="nums"><div><b>${m.fn}</b><span>funciones</span></div><div><b>${m.lines.toLocaleString("es")}</b><span>líneas</span></div><div><b>${counts[m.id] || 0}</b><span>veces ahora</span></div></div>
+      <h3>Usa a</h3><div class="links">${chips(adjOut[m.id])}</div>
+      <h3>La usan</h3><div class="links">${chips(adjIn[m.id])}</div>`;
+    el.classList.add("on");
+    el.querySelector(".x").onclick = () => showInfo(null);
+    el.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { const t = byId[b.dataset.m]; showInfo(t); focus(t.x, t.y, Math.max(cam.k, 1.1)); });
+  }
+
+  // ── dibujo
+  function bubble(m, t, alpha) {
+    const [x, y] = toScreen(m.x, m.y), r = m.r * cam.k;
+    if (x < -r - 60 || y < -r - 60 || x > W + r + 60 || y > H + r + 60) return;
+    const h = m.heat, sel = selected === m, hov = hover === m;
+    ctx.globalAlpha = alpha;
+    if (h > .02 || sel) {                                     // halo de neón
+      const g = ctx.createRadialGradient(x, y, r * .6, x, y, r * (2.4 + h));
+      g.addColorStop(0, hex(m.col, .45 * Math.max(h, sel ? .5 : 0))); g.addColorStop(1, hex(m.col, 0));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * (2.4 + h), 0, 6.283); ctx.fill();
+    }
+    const g = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .05, x, y, r);   // cristal
+    g.addColorStop(0, hex("#ffffff", .10 + h * .35));
+    g.addColorStop(.35, hex(m.col, .10 + h * .35));
+    g.addColorStop(1, hex(m.col, .03 + h * .12));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+    ctx.lineWidth = Math.max(1, (sel || hov ? 2 : 1.2) * Math.min(1.4, cam.k + .3));
+    ctx.strokeStyle = hex(m.col, .35 + h * .65 + (hov ? .3 : 0)); ctx.stroke();
+    if (r > 7) {                                              // brillo superior
+      ctx.beginPath(); ctx.ellipse(x - r * .25, y - r * .48, r * .42, r * .18, -.5, 0, 6.283);
+      ctx.fillStyle = hex("#ffffff", .07 + h * .12); ctx.fill();
+    }
+    if (h > .05 || sel || m.area === "centro") {             // órbita giratoria
+      const rr = r + 5 * Math.min(1.5, cam.k + .4), a0 = m.spin + t * (m.area === "centro" ? .0006 : .003);
+      ctx.setLineDash([6, 7]); ctx.lineWidth = 1.3; ctx.strokeStyle = hex(m.col, m.area === "centro" ? .45 : .25 + h * .7);
+      ctx.beginPath(); ctx.arc(x, y, rr, a0, a0 + 4.4); ctx.stroke(); ctx.setLineDash([]);
+      if (m.area === "centro") { ctx.strokeStyle = hex("#5ef2ff", .25 + h * .5); ctx.beginPath(); ctx.arc(x, y, rr + 9, -a0 * 1.6, -a0 * 1.6 + 2.2); ctx.stroke(); }
+    }
+    const big = r > 15 || h > .3 || sel || hov || m.area === "centro";
+    if (big && cam.k > .35) {
+      ctx.fillStyle = hex("#e8f3ff", .55 + h * .45); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      const fs = Math.max(10, Math.min(15, r * .42)); ctx.font = `${h > .3 || sel ? 650 : 500} ${fs}px "Segoe UI", system-ui, sans-serif`;
+      const label = m.id.length > 13 && r < 26 ? m.id.slice(0, 12) + "…" : m.id;
+      if (r * 2 > ctx.measureText(label).width + 6) ctx.fillText(label, x, y);
+      else { ctx.fillText(label, x, y + r + fs * .9); }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function frame() {
+    const t = now();
+    if (target) { cam.x += (target.x - cam.x) * .14; cam.y += (target.y - cam.y) * .14; cam.k += (target.k - cam.k) * .14;
+      if (Math.abs(target.k - cam.k) < .001 && Math.abs(target.x - cam.x) < .5) target = null; }
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const bg = ctx.createRadialGradient(W * .45, H * .5, 0, W * .45, H * .5, Math.max(W, H) * .8);
+    bg.addColorStop(0, "#08142a"); bg.addColorStop(1, "#03060c"); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    for (const s of stars) {                                   // estrellas con parallax
+      const x = ((s.x - cam.x * s.z * .15) % W + W) % W, y = ((s.y - cam.y * s.z * .15) % H + H) % H;
+      ctx.fillStyle = hex("#9fd8ff", .15 + .2 * Math.sin(t * .001 + s.p) ** 2); ctx.fillRect(x, y, s.r, s.r);
+    }
+    if (!mods.length) { requestAnimationFrame(frame); return; }
+    for (const m of mods) {                                    // deriva suave y enfriamiento
+      m.x = m.hx + Math.sin(t * .0004 + m.ph) * 2.2; m.y = m.hy + Math.cos(t * .00035 + m.ph * 1.3) * 2.2;
+      m.heat *= .985; if (m.heat < .01) m.heat = 0;
+    }
+    for (const A of areas) {                                   // nebulosa de cada área
+      if (A.id === "centro") continue;
+      const [x, y] = toScreen(A.x, A.y), r = A.rad * cam.k, act = Math.max(0, ...mods.filter(m => m.area === A.id).map(m => m.heat));
+      const fa = filterArea && filterArea !== A.id ? .3 : 1;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r * 1.1);
+      g.addColorStop(0, hex(A.col, (.07 + act * .08) * fa)); g.addColorStop(1, hex(A.col, 0));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 1.1, 0, 6.283); ctx.fill();
+      ctx.setLineDash([2, 6]); ctx.strokeStyle = hex(A.col, (.18 + act * .4) * fa); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = hex(A.col, .8 * fa); ctx.font = `600 ${Math.max(9, Math.min(16, 15 * cam.k + 4))}px "Segoe UI", system-ui, sans-serif`;
+      ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillText(A.name.toUpperCase(), x, y - r - 6);
+    }
+    const focusM = selected || hover;
+    if (showLinks || focusM) {                                  // conexiones
+      ctx.lineWidth = 1;
+      for (const [a, b, w] of edges) {
+        if (focusM && a !== focusM.id && b !== focusM.id) continue;
+        if (!focusM && w < 3) continue;
+        const A = byId[a], B = byId[b], [x1, y1] = toScreen(A.x, A.y), [x2, y2] = toScreen(B.x, B.y);
+        const mx = (x1 + x2) / 2 + (y2 - y1) * .15, my = (y1 + y2) / 2 - (x2 - x1) * .15;
+        ctx.strokeStyle = hex(focusM ? (a === focusM.id ? "#5ef2ff" : "#ffd36e") : "#7fb8ff", focusM ? Math.min(.75, .2 + w * .03) : Math.min(.22, .03 + w * .004));
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke();
+      }
+    }
+    beams = beams.filter(b => t - b.t < 1100);                  // haz entre piezas
+    for (const b of beams) {
+      const p = Math.min(1, (t - b.t) / 520), fade = 1 - Math.max(0, (t - b.t - 520) / 580);
+      const [x1, y1] = toScreen(b.a.x, b.a.y), [x2, y2] = toScreen(b.b.x, b.b.y);
+      const mx = (x1 + x2) / 2 + (y2 - y1) * .18, my = (y1 + y2) / 2 - (x2 - x1) * .18;
+      const pt = s => [(1 - s) ** 2 * x1 + 2 * (1 - s) * s * mx + s * s * x2, (1 - s) ** 2 * y1 + 2 * (1 - s) * s * my + s * s * y2];
+      ctx.strokeStyle = hex(b.col, .35 * fade); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x1, y1);
+      for (let s = .05; s <= p; s += .05) ctx.lineTo(...pt(s)); ctx.stroke();
+      for (let k = 0; k < 7; k++) { const s = p - k * .035; if (s < 0) break; const [x, y] = pt(s);
+        ctx.fillStyle = hex(k ? b.col : "#ffffff", (1 - k / 7) * fade); ctx.beginPath(); ctx.arc(x, y, (3.4 - k * .4), 0, 6.283); ctx.fill(); }
+    }
+    for (const m of mods) if (m.area !== "centro") bubble(m, t, visible(m));
+    if (byId.jarvis) bubble(byId.jarvis, t, 1);
+    ripples = ripples.filter(r => t - r.t < 1400);              // ondas al encenderse
+    for (const r of ripples) {
+      const p = (t - r.t) / 1400, [x, y] = toScreen(r.m.x, r.m.y), rr = r.m.r * cam.k * (1 + p * 2.2);
+      ctx.strokeStyle = hex(r.col, .8 * (1 - p)); ctx.lineWidth = 2 * (1 - p) + .5;
+      ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.283); ctx.stroke();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ── mover, acercar, tocar
+  function pick(sx, sy) {
+    const [wx, wy] = toWorld(sx, sy); let best = null, bd = 1e9;
+    for (const m of mods) { const d = Math.hypot(m.x - wx, m.y - wy) - m.r; if (d < 4 / cam.k && d < bd) { bd = d; best = m; } }
+    return best;
+  }
+  const pointers = new Map(); let drag = null, pinch = null, moved = false;
+  cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); pointers.set(e.pointerId, [e.clientX, e.clientY]); moved = false; target = null;
+    if (pointers.size === 1) drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y };
+    if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), k: cam.k }; drag = null; }
+    cv.classList.add("drag"); });
+  cv.addEventListener("pointermove", e => {
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pinch && pointers.size === 2) { const [a, b] = [...pointers.values()]; cam.k = Math.max(.15, Math.min(4, pinch.k * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d)); moved = true; return; }
+    if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+      cam.x = drag.cx - dx / cam.k; cam.y = drag.cy - dy / cam.k; return; }
+    hover = pick(e.clientX, e.clientY); const tip = $("tip");
+    if (hover) { tip.style.display = "block"; tip.style.left = Math.min(W - 270, e.clientX + 14) + "px"; tip.style.top = (e.clientY + 14) + "px";
+      tip.innerHTML = `<b>${esc(hover.id)}</b><br><span>${esc(hover.aname)} · ${hover.fn} funciones · ${counts[hover.id] || 0} veces desde que abrió Jarvis</span>`; cv.style.cursor = "pointer"; }
+    else { tip.style.display = "none"; cv.style.cursor = ""; }
+  });
+  const up = e => { pointers.delete(e.pointerId); if (pointers.size < 2) pinch = null;
+    if (!pointers.size) { if (drag && !moved) { const m = pick(e.clientX, e.clientY); showInfo(m); } drag = null; cv.classList.remove("drag"); } };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  cv.addEventListener("pointerleave", () => { hover = null; $("tip").style.display = "none"; });
+  cv.addEventListener("wheel", e => { e.preventDefault(); target = null;
+    const [wx, wy] = toWorld(e.clientX, e.clientY), k = Math.max(.15, Math.min(4, cam.k * Math.exp(-e.deltaY * .0015)));
+    cam.x = wx - (e.clientX - W / 2) / k; cam.y = wy - (e.clientY - H / 2) / k; cam.k = k; }, { passive: false });
+  cv.addEventListener("dblclick", () => fit());
+
+  $("bPause").onclick = () => { paused = !paused; $("bPause").classList.toggle("on", paused); $("bPause").textContent = paused ? "Reanudar" : "Pausar"; setLive(paused ? "pause" : "on"); };
+  $("bActive").onclick = () => { onlyActive = !onlyActive; $("bActive").classList.toggle("on", onlyActive); };
+  $("bLinks").onclick = () => { showLinks = !showLinks; $("bLinks").classList.toggle("on", showLinks); };
+  $("bFit").onclick = () => fit();
+  $("bReplay").onclick = () => lastOrder.forEach((e, i) => fire(e.mods, e.kind, i * 500));
+  $("q").addEventListener("input", e => { query = e.target.value.trim().toLowerCase(); const m = byId[query];
+    if (m) { showInfo(m); focus(m.x, m.y, Math.max(cam.k, 1.2)); } });
+  addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return;
+    if (e.code === "Space") { e.preventDefault(); $("bPause").click(); } else if (e.key === "f" || e.key === "F") fit(); else if (e.key === "Escape") showInfo(null); });
+
+  fetch("/mapa-vivo/datos", { cache: "no-store" }).then(r => r.json()).then(d => { layout(d); poll(); })
+    .catch(() => { $("stats").textContent = "No pude leer el mapa. ¿Jarvis está abierto?"; setLive("off"); });
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
