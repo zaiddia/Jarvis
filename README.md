@@ -157,6 +157,23 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Jarvis entiende mejor 2 (v12.86)
+
+Salió de probar unas 150 frases del día a día; 17 iban al lugar equivocado.
+- **El contenido de un mensaje ya no es una pregunta**: «anota que mañana no hay clase», «recuérdame decirle a Juan que…»
+  o «envíale un correo a Juan diciendo que…» hacen lo que piden (antes contestaba «Sí, mañana hay clase»).
+- **«¿A qué hora es la reunión?», «¿cuándo es la entrega de notas?»**: lo busca en tus pendientes, tu calendario y el
+  calendario escolar (antes decía la hora actual).
+- **Tu horario**: «¿qué materias tengo mañana?», «¿qué me toca el lunes?», «¿con qué curso tengo después?», «¿cuánto falta
+  para mi próxima clase?», «¿a qué hora salgo hoy?», «¿cuánto dura la clase?».
+- **Tus cursos con tus datos** (sin la IA, sin enviar nada): «¿cuántos estudiantes tiene el 7B?», «¿quién falta hoy en el
+  7B?», «¿cómo va el 7B?» (estudiantes, promedio, en riesgo y faltas), «¿cuántos estudiantes tengo?».
+- **Alarmas**: «¿qué alarmas tengo?», «cancela la alarma de las 5», «apaga la alarma».
+- **Cronómetro**: «inicia el cronómetro», «¿cuánto tiempo llevo?», «para el cronómetro».
+- Y más: «lanza una moneda» / «cara o sello», «quita el sonido», «para la música», «raíz cuadrada de 144», «¿qué tengo
+  que comprar?», «¿cuántos pendientes tengo?»; «¿qué película me recomiendas?» ya no va al comparador de compras y «marca
+  como hecho …» ya no intenta llamar por teléfono.
+
 ## Humaniza tus textos (v12.85)
 
 - **«Humaniza este texto: …»** (también «hazlo más natural: …», «quítale el relleno: …», «que no suene a IA: …»,

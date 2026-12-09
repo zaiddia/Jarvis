@@ -19,6 +19,7 @@ _RULES = [
     ("casa", r"casa|musica|spotify|audio y musica|radio"),
 ]
 EXTRA = [
+    ("Jarvis entiende mejor 2 (12.86)", ["cara o sello", "¿qué materias tengo mañana?", "¿qué alarmas tengo?"]),
     ("Humaniza tus textos (12.85)", ["humaniza este texto: Por medio de la presente nos permitimos informarles que mañana no hay clase."]),
     ("Jarvis entiende mejor (12.83)", ["¿cuántos días faltan para vacaciones?", "¿qué es el clima organizacional?"]),
     ("Respuestas con dibujo y dictado limpio (12.81)", ["respuestas con dibujos", "dictado limpio"]),

@@ -1846,7 +1846,7 @@ def parse(text):
         return "que_suena", {}
     m = re.match(r"^(?:jarvis )?(?:llama(?:le)?|marca(?:le)?|haz(?:le)? una llamada|hazme una llamada|llamada) (?:a |al |a la |al numero )?(.+?)(?: por (?:telefono|celular|el celular))?$", t)
     if m and not re.search(r"\b(?:whatsapp|wasap|telegram|zoom|meet|teams|skype|videollamada|reunion)\b", t) \
-            and not re.match(r"(?:la atencion|atencion|mi atencion|lista|asistencia)\b", m.group(1)):          # 12.58: «llama a Juan»
+            and not re.match(r"(?:la atencion|atencion|mi atencion|lista|asistencia|como)\b", m.group(1)):   # 12.86: «marca como hecho …»          # 12.58: «llama a Juan»
         orig_m = re.search(r"(?i)\b(?:a|al|a la|al número|al numero)\s+(.+?)(?:\s+por\s+(?:tel[eé]fono|celular|el celular))?\s*[.!?]*$", orig)
         who = re.sub(r"(?i)^(?:a\s+)?mi\s+", "", (orig_m.group(1) if orig_m else m.group(1)).strip())
         return "llamar", {"contacto": who}

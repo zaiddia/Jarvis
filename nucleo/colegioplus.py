@@ -126,6 +126,8 @@ _CAL_ADD = re.compile(r"^(?:jarvis\s+)?(?:anota|agrega|pon|registra|apunta)?\s*(
                       r"cierre|entrega|reunion|izada|consejo|comite|escuela de padres|jornada|semana institucional|semana de desarrollo|evaluaciones finales|"
                       r"entrega de notas|entrega de boletines)\b.*?)\s+(?:el|del|los dias del|desde el)\s+(.+)$")
 _CAL_LIST = re.compile(r"\bque hay en el calendario escolar\b|\b(?:mi |el )?calendario escolar\b$|\bque viene en el colegio\b|\bproximas fechas del colegio\b")
+_CAL_NOT_ASK = re.compile(r"^(?:jarvis\s+)?(?:anota|apunta|escribe|escribele|dile|cuentale|avisale|avisa|recuerdame|recordarme|"
+                          r"envia|enviale|manda|mandale|comunica|comunicale|publica|pon en|agrega|traduce|resume|corrige)\b")
 _CAL_DEL = re.compile(r"^(?:jarvis\s+)?(?:borra|quita|elimina)\s+del calendario(?: escolar)?\s+(?:el|la|los|las)?\s*(.+)$")
 
 
@@ -176,6 +178,8 @@ def school_calendar_voice(text, t):
                 "No hay nada en las próximas semanas. Agrega fechas: «entrega de notas a coordinación el 20 de noviembre».", "CALENDARIO")
         return True
     m = _CAL_CLASS.search(t)
+    if m and (re.search(r"\S\s+que\b|\bdiciendo\b", re.sub(r"^jarvis\s+", "", t[:m.start() + 1])) or _CAL_NOT_ASK.match(t)):
+        m = None                                       # 12.86: «anota que mañana no hay clase», «dile a Juan que…»: es un mensaje
     if m:
         frag = next((g for g in m.groups() if g), "") or "hoy"
         d = festivos.parse_date(frag, today)
@@ -403,6 +407,6 @@ def brief_school(today=None):
     return out
 
 
-__all__ = ['_CAL_ADD', '_CAL_CLASS', '_CAL_DEL', '_CAL_LIST', '_CAL_NEXT', '_COPY', '_DIF_ASK', '_DIF_EXAM', '_GAME', '_RC_DONE', '_RC_HOW', '_RC_NOTE',
+__all__ = ['_CAL_ADD', '_CAL_CLASS', '_CAL_DEL', '_CAL_NOT_ASK', '_CAL_LIST', '_CAL_NEXT', '_COPY', '_DIF_ASK', '_DIF_EXAM', '_GAME', '_RC_DONE', '_RC_HOW', '_RC_NOTE',
            '_RC_WHO', '_copy_report', '_school_worker', 'brief_school', 'school_calendar_voice', 'copy_check_files', 'copy_voice', 'date_warning',
            'difficulty_voice', 'game_voice', 'make_game', 'period_vals', 'recovery_track_voice', 'register_plans', 'school_start']

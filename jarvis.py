@@ -51,7 +51,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.85"
+VERSION = "12.86"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1546,8 +1546,17 @@ def resolve_alarm_sound(value=None):
     return None
 
 
+alarms = []          # 12.86: las alarmas pendientes, para poder verlas y cancelarlas («cancela la alarma de las 5»)
+alarm_last = {"t": 0.0}
+
+
 def trigger_alarm(seconds, label="Recordatorio"):
+    item = {"at": datetime.datetime.now() + datetime.timedelta(seconds=seconds), "label": label}
+
     def _fire():
+        if item in alarms:
+            alarms.remove(item)
+        alarm_last["t"] = time.time()
         hud_show()
         play_sound(resolve_alarm_sound())
         reply(f"Atención: {label}.", "ALARMA")
@@ -1556,6 +1565,8 @@ def trigger_alarm(seconds, label="Recordatorio"):
 
     t = threading.Timer(seconds, _fire)
     t.daemon = True
+    item["timer"] = t
+    alarms.append(item)
     t.start()
     diario.log("recordatorio", label)
 
@@ -1801,6 +1812,8 @@ def process_command(text):
         if afina83_voice(text, t):                    # 12.83: «no te hablaba a ti», vacaciones, quitar una palabra de activación
             return
         if hz_voice(text, t) or af_text_op(text, t):  # 12.85: «humaniza / traduce / resume este texto: …» (antes que nada mire el contenido)
+            return
+        if afina86_voice(text, t):                    # 12.86: frases del día a día (horario, cursos, alarmas, cronómetro, moneda…)
             return
         if _TFB_RE.match(t) and ":" in text and text_feedback_voice(text, t):   # 12.85: «corrige este texto: …» igual
             return
@@ -2295,7 +2308,7 @@ def process_command(text):
         read_selection_aloud()
         return
 
-    if has(r"que hora es|dime la hora", t):
+    if has(r"(?<!\ba )\bque hora es\b(?!\s+(?:la|el|mi|tu|su|los|las|un|una)\b)|dime la hora", t):   # 12.86: no «a qué hora es la reunión»
         reply(f"Son las {datetime.datetime.now():%H:%M}.")
     elif has(r"que dia es|que fecha es|fecha de hoy", t):
         reply(f"Hoy es {fecha_hablada(datetime.date.today())}.")
@@ -2811,6 +2824,7 @@ from nucleo.excelencia77 import *  # noqa: F401,F403,E402
 from nucleo.salon79 import *  # noqa: F401,F403,E402
 from nucleo.claro81 import *  # noqa: F401,F403,E402
 from nucleo.afina83 import *  # noqa: F401,F403,E402
+from nucleo.afina86 import *  # noqa: F401,F403,E402
 
 # ── 12.0: turno de noche (prepara las clases de mañana, califica y redacta; todo queda por aprobar)
 # → nucleo/turnonoche.py (lógica en nocturno.py)

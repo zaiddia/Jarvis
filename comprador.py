@@ -62,6 +62,9 @@ def parse_request(t):
     t = norm(t)
     if re.search(r"\brecomiendas?\s+(?:ver|leer|escuchar|hacer|cocinar|comer|estudiar|visitar|jugar|regalar)\b", t):
         return None                                     # 12.57: «¿qué me recomiendas ver en Netflix?» no es una compra
+    if re.search(r"\b(?:pelicula|serie|libro|cancion|musica|podcast|documental|anime|novela|restaurante|receta|plan|lugar|sitio|"
+                 r"actividad|juego|dinamica)s?\b", t) and not re.search(r"\bcompr", t):
+        return None                                     # 12.86: «¿qué película me recomiendas?» tampoco
     m = _BUY.match(t)
     if not m:
         return None
