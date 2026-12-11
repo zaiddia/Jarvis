@@ -157,6 +157,11 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## HUD: el nombre del momento ya no queda cortado a medias (v12.91)
+
+- En el HUD compacto, el texto de arriba («PLANEAR MAÑANA», «🎓 TUTOR · …») se cortaba sin aviso. Ahora termina en «…»
+  cuando no cabe y el texto completo aparece al pasar el ratón por encima.
+
 ## Orbe flotante: arreglos (v12.90)
 
 - Con el orbe encendido, las alarmas, temporizadores, avisos del calendario y de las notas, y lo que Jarvis dice por su

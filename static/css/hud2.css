@@ -272,3 +272,9 @@ html[data-look="aurora"] .xtab.active { color: #fff; }
 /* 12.31: fuentes de las noticias */
 .msg-body a.mdlink { color: var(--a); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .msg-body a.mdlink:hover { filter: brightness(1.25); }
+
+/* 12.91: el nombre del momento («PLANEAR MAÑANA») se cortaba sin «…»: con display flex el texto no puede llevarlos.
+   Ahora es un bloque con el punto de color en línea; si no cabe termina en «…» y el texto completo sale al pasar el ratón. */
+.mode { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mode::before { display: inline-block; vertical-align: middle; margin: -2px 7px 0 0; }
+[data-size="compacto"] .mode { letter-spacing: .14em; }

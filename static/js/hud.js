@@ -207,6 +207,7 @@
     if (dictating) { el.mode.textContent = "✎ DICTANDO"; } else
     el.mode.textContent = (tutorOn ? "🎓 TUTOR · " : "") + (st.resting ? "· DESCANSANDO · " : st.viewing ? (st.viewing === "camara" ? "◉ VIENDO CÁMARA · " : "◉ VIENDO PANTALLA · ")
       : st.live && st.mode !== "speaking" ? "● EN VIVO · " : "") + ((st.mode || "idle") === "idle" && momentText() ? momentText() : (MODES[st.mode] || MODES.idle));
+    el.mode.title = el.mode.textContent;            // 12.91: si no cabe, completo al pasar el ratón
     led("#led-mic", { on: "on", off: "off", error: "err" }[st.mic] || "off");
     led("#led-ai", { ok: "on", warn: "warn", error: "err" }[st.ai] || "off");
     led("#led-tts", { ok: "on", off: "off", error: "err" }[st.tts] || "off");
