@@ -157,6 +157,13 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## El HUD ya no deja un botón en la barra de tareas (v12.92)
+
+- Jarvis marca el HUD para que no salga en la barra de tareas (queda el icono junto al reloj), pero Windows no siempre
+  quitaba el botón que ya había creado: se quedaba ahí hasta esconder y volver a mostrar el HUD. Ahora Jarvis le pide a
+  la barra de tareas que lo quite al instante, y lo vuelve a revisar un segundo después. Lo mismo para el orbe.
+- En Ajustes → Apariencia, «Ocultar de la barra de tareas» se aplica al momento (antes había que reiniciar).
+
 ## HUD: el nombre del momento ya no queda cortado a medias (v12.91)
 
 - En el HUD compacto, el texto de arriba («PLANEAR MAÑANA», «🎓 TUTOR · …») se cortaba sin aviso. Ahora termina en «…»

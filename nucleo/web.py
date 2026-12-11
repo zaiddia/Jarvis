@@ -100,6 +100,8 @@ def apply_settings(data):
         J.import_custom()
     if "hud_auto_hide" in changed and not J.settings["hud_auto_hide"] and J.pill_docked():   # 12.13
         J.hud_dock(False)
+    if "hud_hide_taskbar" in changed:                 # 12.92: el botón de la barra de tareas se quita o vuelve ya
+        J._apply_tool_window()
     if changed & {"orb_float"}:                       # 12.89: el orbe flotante
         J.of_apply()
     if "hud_expanded" in changed and J.hud.get("size") == "expandido":   # 9.1: cambia de tamaño al momento

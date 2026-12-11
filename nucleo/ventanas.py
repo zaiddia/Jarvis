@@ -93,19 +93,73 @@ def _on_hud_moved(x, y):
     J._save_pos_timer.start()
 
 
-def _apply_tool_window():
-    """Quita el HUD de la barra de tareas y de Alt+Tab (sigue en la bandeja)."""
-    if not (J.IS_WIN and J.settings["hud_hide_taskbar"]):
+_TB_CLSID = "{56FDF344-FD6D-11d0-958A-006097C9A090}"     # CLSID_TaskbarList
+_TB_IID = "{56FDF342-FD6D-11d0-958A-006097C9A090}"       # IID_ITaskbarList
+
+
+def _taskbar_tab(hwnd, show):
+    """12.92: le pide a la barra de tareas de Windows que quite (o devuelva) el botón de esa ventana YA.
+    Cambiar el estilo de una ventana que ya está a la vista no basta: Windows deja el botón que había creado
+    hasta que la ventana se esconde y se vuelve a mostrar. → True si Windows lo hizo."""
+    import ctypes
+    from ctypes import POINTER, WINFUNCTYPE, byref, c_long, c_ulong, c_void_p, wintypes
+
+    class GUID(ctypes.Structure):
+        _fields_ = [("d1", c_ulong), ("d2", ctypes.c_ushort), ("d3", ctypes.c_ushort), ("d4", ctypes.c_ubyte * 8)]
+    ole = ctypes.windll.ole32
+    out = {}
+
+    def run():
+        init = ole.CoInitializeEx(None, 2)                     # COINIT_APARTMENTTHREADED
+        try:
+            clsid, iid, p = GUID(), GUID(), c_void_p()
+            ole.CLSIDFromString(ctypes.c_wchar_p(_TB_CLSID), byref(clsid))
+            ole.CLSIDFromString(ctypes.c_wchar_p(_TB_IID), byref(iid))
+            if ole.CoCreateInstance(byref(clsid), None, 1, byref(iid), byref(p)) != 0 or not p:
+                return
+            vt = ctypes.cast(ctypes.cast(p, POINTER(c_void_p))[0], POINTER(c_void_p))
+            WINFUNCTYPE(c_long, c_void_p)(vt[3])(p)                                   # HrInit
+            hr = WINFUNCTYPE(c_long, c_void_p, wintypes.HWND)(vt[4 if show else 5])(p, hwnd)   # AddTab / DeleteTab
+            WINFUNCTYPE(c_ulong, c_void_p)(vt[2])(p)                                  # Release
+            out["ok"] = hr == 0
+        finally:
+            if init in (0, 1):
+                ole.CoUninitialize()
+    t = threading.Thread(target=run, daemon=True, name="barra-tareas")
+    t.start()
+    t.join(3)
+    return out.get("ok", False)
+
+
+def set_no_taskbar(hwnd, on=True):
+    """Fuera (on) o dentro de la barra de tareas y de Alt+Tab. Sirve para el HUD y para el orbe."""
+    import ctypes
+    user32 = ctypes.windll.user32
+    ex = user32.GetWindowLongW(hwnd, -20)
+    new = (ex | 0x80) & ~0x40000 if on else (ex & ~0x80)       # TOOLWINDOW sin APPWINDOW / ventana normal
+    if new != ex:
+        user32.SetWindowLongW(hwnd, -20, new)
+        user32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020)
+    if J._taskbar_tab(hwnd, not on):
+        return
+    if on and user32.IsWindowVisible(hwnd):                     # sin ITaskbarList: esconder y mostrar lo quita igual
+        user32.ShowWindow(hwnd, 0)                              # SW_HIDE
+        user32.ShowWindow(hwnd, 8)                              # SW_SHOWNA (sin quitarle el foco a nadie)
+
+
+def _apply_tool_window(again=True):
+    """Quita el HUD de la barra de tareas y de Alt+Tab (sigue en la bandeja). 12.92: el botón se quita al instante,
+    y otra vez un momento después, por si Windows lo crea tarde. Si en Ajustes lo apaga, el botón vuelve."""
+    if not J.IS_WIN:
         return
     try:
         import ctypes
-        user32 = ctypes.windll.user32
-        hwnd = user32.FindWindowW(None, J.HUD_TITLE)
+        hwnd = ctypes.windll.user32.FindWindowW(None, J.HUD_TITLE)
         if not hwnd:
             return
-        ex = user32.GetWindowLongW(hwnd, -20)
-        user32.SetWindowLongW(hwnd, -20, (ex | 0x80) & ~0x40000)     # TOOLWINDOW, sin APPWINDOW
-        user32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020)
+        J.set_no_taskbar(hwnd, bool(J.settings["hud_hide_taskbar"]))
+        if again:
+            threading.Timer(1.2, J._apply_tool_window, kwargs={"again": False}).start()
     except Exception as e:
         J.log_terminal(f"No se pudo ocultar de la barra de tareas: {e}", "AVISO")
 
@@ -528,6 +582,8 @@ __all__ = [
     'HUD_SOLID_BG',
     'WELCOME_TRY',
     '_apply_tool_window',
+    '_taskbar_tab',
+    'set_no_taskbar',
     '_clamp',
     '_corner_xy',
     '_initial_xy',

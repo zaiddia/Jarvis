@@ -123,7 +123,8 @@ def _of_style():
         import ctypes
         u = ctypes.windll.user32
         ex = u.GetWindowLongW(hwnd, -20)
-        u.SetWindowLongW(hwnd, -20, (ex | 0x80 | 0x08000000) & ~0x40000)      # TOOLWINDOW + NOACTIVATE, sin APPWINDOW
+        u.SetWindowLongW(hwnd, -20, ex | 0x08000000)                            # NOACTIVATE: no le quita el foco
+        J.set_no_taskbar(hwnd, True)                                            # 12.92: sin botón en la barra de tareas
         u.SetWindowPos(hwnd, -1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0020)  # TOPMOST
     except Exception as e:                                                      # noqa: BLE001
         J.log_terminal(f"Orbe: {e}", "AVISO")
