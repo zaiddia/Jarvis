@@ -157,6 +157,18 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Más rápido: conexión lista, voz antes y arranque más liviano (v12.93)
+
+- **Conexión lista con la IA de internet.** Antes cada pregunta abría una conexión segura nueva (unas décimas de
+  segundo). Ahora la conexión se guarda y se reutiliza, y se abre apenas usted dice «Jarvis», mientras todavía habla.
+  Si la IA la cerró, se abre otra sin que se note. Con un proxy en la red (p. ej. en el colegio), se usa el camino de
+  siempre. Se puede apagar con el ajuste `net_keepalive`.
+- **Empieza a hablar antes.** Con la IA de internet, si la primera frase de la respuesta es larga, Jarvis empieza a
+  decirla en la primera coma (como ya lo hacía con la IA del equipo), en lugar de esperar al punto.
+- **Arranque más liviano.** El control de ratón y teclado (con la visión por computador), los lectores de PDF y de Word
+  y el cliente de la IA local ya no se cargan al abrir Jarvis: se cargan al usarse o, 25 segundos después de abrir, en
+  segundo plano. En las mediciones: unos 0,25 s menos de carga y unos 60 MB menos de memoria al abrir.
+
 ## El HUD ya no deja un botón en la barra de tareas (v12.92)
 
 - Jarvis marca el HUD para que no salga en la barra de tareas (queda el icono junto al reloj), pero Windows no siempre

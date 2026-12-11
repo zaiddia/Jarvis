@@ -16,7 +16,7 @@ AREAS = [
     ("ia", "Cerebro (IA)", r"^(ia|cerebro.*|enrutador|ialocal|motor|motorlocal|nvmodelos|ligero.*|estadoia|iaencasa|comprension|frasesnl|razonar|"
      r"calidad|respcache|rapido.*|afinar|afina\d+|verificar|escudo|seguro76|envios|mcp_cliente|jarvis_mcp|conectores|conectar|herramientas|"
      r"habilidades|guias|investigar|buscar|agentes|biblio76|biblioref|fuentes|aprende|aprendizaje|errores|confianza|instante|instantes|"
-     r"cerebrolocal|visual|claro81|excelencia77|choques|pulir57|nuevas52|funciones70|listo71|auto72|general66|modos|reglas|mapavivo.*)$"),
+     r"cerebrolocal|visual|claro81|conexion\d*|excelencia77|choques|pulir57|nuevas52|funciones70|listo71|auto72|general66|modos|reglas|mapavivo.*)$"),
     ("aula", "Aula y docencia", r"^(aula.*|clase.*|docente.*|estudiantes|seguimiento|horario|boletin.*|examenes|icfes|saber|tecnoreto|retos|zeti|"
      r"calificar|revision|maestria|maestro|tutoria|lecciones|planeacion|periodos|recuperacion|convivencia|colegio.*|cole67|festivos|"
      r"calendario_cali|classroom|gintegra|plataformas|llenador|omr|practica|ensayo.*|escritura.*|juegos|aventura.*|pizarra|pizarron|tablero|"
@@ -35,7 +35,7 @@ AREAS = [
      r"compromisos|gservicios|alcance|copianube)$"),
     ("pc", "Computador y seguridad", r"^(equipo.*|pcsalud|medicopc|windows_shell|ventanaactiva|misapps|aplicaciones|atajos|actualizar|respaldo|"
      r"copia|sincronizar|diagnostico|proteccion|candado|datos|empaquetar_version|descargar_modelo|consumo|servicios|integracion|autonomia|"
-     r"skills|rapidez|selector|versiones|dominio|equipopc)$"),
+     r"skills|rapidez|selector|versiones|dominio|equipopc|perezoso)$"),
     ("hud", "Pantalla (HUD y páginas)", r"^(web|hudplus|hudpro|panel|paneles|pildora|orbe\d*|orbeflot|rostro|animado|pantalla|guiavisual|guia76|ventanas.*|guia|"
      r"ayudante|catalogo|salonplus)$"),
 ]

@@ -46,6 +46,8 @@ class Recorder:
 @pytest.fixture(scope="session")
 def jv():
     import jarvis
+    import perezoso
+    perezoso.resolve_all()                          # 12.93: en las pruebas, todo cargado (como antes de la carga diferida)
     sys.stdout = sys.stderr = _real_stdout          # jarvis manda la salida a su registro: la devolvemos
     rec = Recorder()
     jarvis._rec = rec

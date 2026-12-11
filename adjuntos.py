@@ -12,14 +12,12 @@ import re
 import time
 import uuid
 
-try:
-    import pypdf
-except ImportError:                                    # pragma: no cover
-    pypdf = None
-try:
-    import pypdfium2                                   # para ver las páginas de un PDF como imágenes
-except ImportError:                                    # pragma: no cover
-    pypdfium2 = None
+import sys as _sys
+import perezoso
+
+# 12.93: los lectores de PDF se cargan al usarse, no al abrir Jarvis
+pypdf = perezoso.lazy("pypdf", owner=_sys.modules[__name__], gname="pypdf")
+pypdfium2 = perezoso.lazy("pypdfium2", owner=_sys.modules[__name__], gname="pypdfium2")   # páginas de un PDF como imágenes
 
 _dir = None
 items = []                     # los últimos adjuntos: [{"id", "nombre", "tipo", "ruta", "ext", "t", "paginas", "bytes"}]

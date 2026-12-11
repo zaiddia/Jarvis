@@ -136,7 +136,7 @@ def _clean_for_speech(text):
             if cut > 80:
                 parts += [line[:cut + 1], "El resto está en la pantalla."]
                 break
-        parts.append(line if re.search(r"[.!?:;…]$", line) else line + ".")
+        parts.append(line if re.search(r"[.!?:;…,]$", line) else line + ".")   # 12.93: «…distinto,» no lleva «.» detrás
         total += len(line)
     return humano.spoken_list(" ".join(parts).strip())          # 12.56: «a; b; c» dicho como se habla
 

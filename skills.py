@@ -32,12 +32,17 @@ try:
     import psutil
 except Exception:
     psutil = None
-try:
-    import pyautogui
-    pyautogui.FAILSAFE = False
-    pyautogui.PAUSE = 0.02
-except Exception:
-    pyautogui = None
+import sys as _sys
+import perezoso
+
+
+def _gui_setup(m):
+    m.FAILSAFE = False
+    m.PAUSE = 0.02
+
+
+# 12.93: el control de ratón y teclado (trae la visión por computador) se carga al usarse, no al abrir Jarvis
+pyautogui = perezoso.lazy("pyautogui", setup=_gui_setup, owner=_sys.modules[__name__], gname="pyautogui")
 try:
     import pyperclip
 except Exception:

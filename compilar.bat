@@ -49,6 +49,7 @@ pyinstaller --noconfirm --clean --onedir --windowed --name jarvis --icon "%ICONO
   --hidden-import edge_tts --collect-all edge_tts ^
   --hidden-import pygame --collect-all pygame ^
   --hidden-import ollama ^
+  --hidden-import pyautogui --hidden-import pypdf --hidden-import docx ^
   --collect-submodules nucleo ^
   --collect-all webview ^
   --hidden-import engineio.async_drivers.threading ^

@@ -130,7 +130,8 @@ def _clear_body(doc):
 def templated_document_factory(orig):
     """Envuelve docx.Document: sin argumentos y con un formato para la habilidad en uso, el documento nuevo parte del
     formato (encabezado, pie, logo, márgenes y estilos), con el cuerpo vacío."""
-    if orig is None or getattr(orig, "templated", False):
+    import perezoso
+    if orig is None or (not isinstance(orig, perezoso.Lazy) and getattr(orig, "templated", False)):   # 12.93: sin cargar Word
         return orig
 
     def Document(*a, **k):

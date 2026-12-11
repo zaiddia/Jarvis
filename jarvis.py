@@ -52,7 +52,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.92"
+VERSION = "12.93"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -492,7 +492,8 @@ def _ensure_piper():
         except Exception:
             pass
     return PiperVoice is not None
-ollama = _optional_import("ollama")
+import perezoso  # noqa: E402  (12.93: lo pesado se carga al usarse)
+ollama = perezoso.lazy("ollama", owner=sys.modules[__name__], gname="ollama")   # el cliente de la IA local
 pyaudio = _optional_import("pyaudio")
 if pyaudio is None:                 # Python 3.14+: PyAudio no instala -> sounddevice
     try:
@@ -503,10 +504,7 @@ try:
     from vosk import Model, KaldiRecognizer, SetLogLevel
 except Exception:
     Model = KaldiRecognizer = SetLogLevel = None
-try:
-    from docx import Document
-except Exception:
-    Document = None
+Document = perezoso.lazy("docx", "Document", owner=sys.modules[__name__], gname="Document")   # 12.93: Word, al usarse
 try:
     import webview
 except Exception:
@@ -977,6 +975,7 @@ DEFAULT_SETTINGS = {
     "orb_mode": "sigue",           # 12.89: sigue (te acompaña), fijo (quieto) o borde (asomado a la derecha)
     "orb_color": "aurora",         # 12.89: aurora, violeta, esmeralda, fuego, rosa o dorado
     "orb_pos": "",                 # 12.89: dónde lo dejaste («x,y», píxeles de Windows)
+    "net_keepalive": True,         # 12.93: reutilizar la conexión con la IA de internet y abrirla al oír «Jarvis»
     "hud_hide_secs": 5,            # 12.13: segundos sin usarlo antes de esconderse
     "dnd_auto": True,              # 12.16: no molestar solo en clase y en videollamadas
     "drive_auto": False,           # 8.7: subir a tu Drive cada material que Jarvis cree
@@ -1404,6 +1403,11 @@ def set_state(**changes):
         state.update(changes)
         snapshot = dict(state)
     socketio.emit("state", snapshot)
+    if "mode" in changes and "cx_on_mode" in globals():        # 12.93: al decir «Jarvis», la conexión con la IA se abre ya
+        try:
+            cx_on_mode(snapshot["mode"])
+        except Exception:
+            pass
     if "mode" in changes and "pill_on_mode" in globals():      # 12.13.1: al decir «Jarvis» se abre la píldora
         try:
             pill_on_mode(snapshot["mode"])
@@ -2841,6 +2845,7 @@ from nucleo.afina86 import *  # noqa: F401,F403,E402
 from nucleo.interprete87 import *  # noqa: F401,F403,E402
 from nucleo.mapavivo88 import *  # noqa: F401,F403,E402
 from nucleo.orbe89 import *  # noqa: F401,F403,E402
+from nucleo.conexion93 import *  # noqa: F401,F403,E402
 
 # ── 12.0: turno de noche (prepara las clases de mañana, califica y redacta; todo queda por aprobar)
 # → nucleo/turnonoche.py (lógica en nocturno.py)
@@ -3110,6 +3115,7 @@ def main():
         threading.Timer(20.0, prewarm_voice).start()         # frases frecuentes listas para sonar al instante
         threading.Timer(35.0, mates.preload).start()         # 8.4: SymPy se carga después, sin frenar el arranque
         threading.Timer(6.0, of_boot).start()                # 12.89: el orbe flotante, si está encendido
+        threading.Timer(25.0, perezoso.resolve_all).start()   # 12.93: lo pesado, ya con Jarvis abierto y en segundo plano
         if not start_hidden:
             threading.Timer(2.5, welcome_at_start).start()   # la primera vez: la bienvenida
 

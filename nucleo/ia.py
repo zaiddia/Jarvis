@@ -101,7 +101,9 @@ def _http(method, url, headers=None, payload=None, timeout=120, stream=False):
     h.update(headers or {})
     req = urllib.request.Request(url, data=data, method=method, headers=h)
     try:
-        r = urllib.request.urlopen(req, timeout=timeout)
+        r = J.cx_open(method, url, h, data, timeout)    # 12.93: por la conexión que ya está abierta (si se puede)
+        if r is None:
+            r = urllib.request.urlopen(req, timeout=timeout)
     except urllib.error.HTTPError as e:
         body = e.read().decode("utf-8", "replace")
         kind, why, msg = J._classify(e.code, body)
@@ -1441,6 +1443,7 @@ QUESTION_RE = re.compile(
     r"sabes|conoces|describe|diferencia)\b")
 _SENT_END = re.compile(r"[.!?…:](\s|$)")
 _FIRST_CUT = re.compile(r"[,;](\s)")
+_FIRST_CUT_CLOUD = 90          # 12.93: con la IA de internet, si la 1.ª frase pasa de esto sin punto, habla hasta la 1.ª coma
 
 
 def _stream_chunks(cfg, msgs):
@@ -1577,8 +1580,9 @@ def answer_question_streaming(prompt):
                     escalate = True
                     break
             m = J._SENT_END.search(buf)
-            if not m and local and not spoke and len(buf) > 60:
+            if not m and not spoke and len(buf) > (60 if local else J._FIRST_CUT_CLOUD):
                 m = J._FIRST_CUT.search(buf, 40)      # 12.20: la IA local va despacio: empieza a hablar en la primera coma
+                #                                       12.93: y con la de internet también, si la primera frase es larga
             while m:                                  # habla cada frase completa al instante
                 sent = buf[:m.end()].strip()
                 buf = buf[m.end():]
@@ -1636,7 +1640,8 @@ __all__ = [
     'ROUTER_PROMPT',
     '_GEMINI_OPTIONAL',
     '_SENT_END',
-    '_FIRST_CUT', '_keep_alive', '_no_think', '_ollama_chat', '_skip_think', '_tcp_any', '_think', '_think_failed', 'local_warm', 'net_preflight',
+    '_FIRST_CUT',
+    '_FIRST_CUT_CLOUD', '_keep_alive', '_no_think', '_ollama_chat', '_skip_think', '_tcp_any', '_think', '_think_failed', 'local_warm', 'net_preflight',
     '_SHORT_REASON',
     '_ai_cfg',
     '_ai_monitor',

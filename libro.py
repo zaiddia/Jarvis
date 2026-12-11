@@ -12,10 +12,10 @@ import threading
 import unicodedata
 import uuid
 
-try:
-    import pypdf                                       # import aquí arriba: así el ejecutable lo incluye
-except ImportError:                                    # pragma: no cover
-    pypdf = None
+import sys as _sys
+import perezoso
+
+pypdf = perezoso.lazy("pypdf", owner=_sys.modules[__name__], gname="pypdf")   # 12.93: al usarse (el ejecutable lo incluye: compilar.bat)
 
 _lock = threading.Lock()
 _dir = None
