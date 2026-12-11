@@ -187,28 +187,39 @@
     if (!press) return;
     if (ptt) { ptt = false; socket.emit("ptt", { down: false }); }
     else if (press.moving) dragSend("end", e);
-    else if (Date.now() - press.t < 320) {
-      if (mode === "speaking") socket.emit("stop_voice");
-      else if (panel.classList.contains("on")) { pinned = false; $("bPin").classList.remove("on"); hidePanel(); }
-      else socket.emit("orb_do", { op: "text" }, (r) => { const t = (r && r.text) || lastText; showPanel(t || "Aún no le he respondido nada hoy.", lastAsk); scheduleHide(); });
+    else if (Date.now() - press.t < 320) {                     // un toque: espera un momento por si es doble clic
+      clearTimeout(clickT);
+      clickT = setTimeout(singleClick, 260);
     }
     press = null;
   };
+  let clickT = 0;
+  function singleClick() {
+    if (mode === "speaking") socket.emit("stop_voice");
+    else if (panel.classList.contains("on")) { pinned = false; $("bPin").classList.remove("on"); hidePanel(); }
+    else socket.emit("orb_do", { op: "text" }, (r) => { const t = (r && r.text) || lastText; showPanel(t || "Aún no le he respondido nada hoy.", lastAsk); scheduleHide(); });
+  }
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
-  cv.addEventListener("dblclick", () => { hidePanel(); socket.emit("orb_do", { op: "hud" }); });
+  cv.addEventListener("dblclick", () => { clearTimeout(clickT); pinned = false; hidePanel(); socket.emit("orb_do", { op: "hud" }); });
   cv.addEventListener("contextmenu", (e) => e.preventDefault());
 
   // ── conexión con Jarvis
   const socket = io();
   socket.on("state", (s) => setMode(s.mode));
   socket.on("mic_level", ({ v }) => { const was = level; level = Math.max(0, Math.min(1, +v || 0)); if (level - was > .25 && (mode === "listening" || mode === "awaiting")) ripples.push({ t: performance.now() / 1000 }); });
-  socket.on("tts_now", (d) => { speech = d && d.text ? speechEnv(d.text) : null; });
+  // mientras la IA va diciendo la respuesta frase por frase, el panel la va mostrando; al terminar queda la completa
+  let spoken = "", final = true;
+  socket.on("tts_now", (d) => {
+    speech = d && d.text ? speechEnv(d.text) : null;
+    if (d && d.text && !final) { spoken = (spoken + " " + clean(d.text)).trim(); showPanel(spoken, lastAsk); }
+  });
   socket.on("chat", (m) => {
-    if (m.role === "user") { lastAsk = clean(m.text).slice(0, 120); return; }
+    if (m.role === "user") { lastAsk = clean(m.text).slice(0, 120); spoken = ""; final = false; return; }
     const t = clean(m.text); if (!t) return;
-    lastText = t; flash = 1; flashCol = pal[0];
+    final = true; lastText = t; flash = 1; flashCol = pal[0];
     showPanel(t, lastAsk); scheduleHide();
   });
+  socket.on("orb_attention", () => { flash = 1.3; flashCol = "#ffd36e"; ripples.push({ t: performance.now() / 1000 }); });
   socket.on("chat_partial", (d) => { if (d && d.text) showPanel(clean(d.text), lastAsk); });
   socket.on("notice", () => { flash = 1; flashCol = "#ffd36e"; });
   socket.on("orb_side", ({ side }) => { document.body.className = side === "izq" ? "izq" : "der"; });

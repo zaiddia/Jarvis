@@ -244,7 +244,7 @@ def _quake_check():
         if lvl <= 0:
             continue
         if J.jarvis_rest["on"]:
-            J.hud_show()
+            J.hud_attention()
             J.jarvis_rest["on"] = False
             J.set_state(resting=False)
         J.play_sound(J.tono_sismo_alerta() if lvl >= 2 else J.tono_sismo_aviso(), 4)
@@ -304,7 +304,7 @@ def _cal_worker():
             if J.cal_configured():
                 J.cal_refresh()
                 for ev, mins in calendario.due_alerts(before_min=J.settings["calendar_notice_min"]):
-                    J.hud_show()
+                    J.hud_attention()
                     J.alert(f"En {mins} minuto{'s' if mins != 1 else ''}: {calendario.what(ev)}.", "CALENDARIO")
                     if mins > 0:
                         J.offer_routine_for(str(ev.get("titulo") or calendario.what(ev)))
@@ -723,7 +723,7 @@ def _notes_worker():
         try:
             for n, tipo in notas.due_alerts(before_min=J.settings["notes_notice_min"]):
                 que = notas.what(n)
-                J.hud_show()
+                J.hud_attention()
                 if tipo == "antes":
                     J.alert(f"Recordatorio: en {J.settings['notes_notice_min']} minutos, {que}.", "NOTAS")
                 else:

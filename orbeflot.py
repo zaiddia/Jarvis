@@ -122,6 +122,16 @@ def next_center(center, cursor, area, s, mode, active, hold, saved=None, chase=F
     return new, mode == "sigue" and not hold and math.dist(new, target) > 1.5
 
 
+def area_anchor(mode, cursor, center, saved, s=1.0):
+    """Qué monitor manda: en «sigue», el del puntero (el orbe pasa de pantalla con usted); en «fijo», el de donde
+    lo dejó; en «borde», el de la parte del orbe que se ve (la que asoma, no la que queda fuera)."""
+    if mode == "sigue" or center is None and not saved:
+        return cursor
+    if mode == "fijo":
+        return saved or center
+    return (center or saved)[0] - ORB * s, (center or saved)[1]
+
+
 def start_center(area, s=1.0, saved=None):
     """Dónde aparece el orbe la primera vez: donde lo dejaste o abajo a la derecha."""
     if saved:
@@ -187,4 +197,4 @@ def parse(t, orb_on=False):
 
 __all__ = ["ORB", "GAP", "PANEL_W", "WIN_W", "WIN_H", "TETHER", "OFFSET", "MODES", "MODE_TEXT", "COLORS", "COLOR_WORDS",
            "orb_local", "panel_local", "regions", "win_pos", "choose_side", "clamp_center", "follow_target", "edge_center",
-           "step", "next_center", "start_center", "parse_pos", "bubble_text", "parse"]
+           "step", "next_center", "area_anchor", "start_center", "parse_pos", "bubble_text", "parse"]

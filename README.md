@@ -157,6 +157,19 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Orbe flotante: arreglos (v12.90)
+
+- Con el orbe encendido, las alarmas, temporizadores, avisos del calendario y de las notas, y lo que Jarvis dice por su
+  cuenta ya **no abren el HUD completo**: el orbe destella en ámbar y el aviso sale en su panel.
+- **Con dos monitores**, en «sígueme» el orbe pasa a la pantalla donde está el puntero (antes se quedaba atascado en el
+  borde de la primera), y en «al borde» ya no salta al otro monitor por la parte que queda escondida.
+- El tamaño y la forma se calculan con el tamaño real de la ventana: bien recortado con cualquier escala de Windows
+  (100 %, 125 %, 150 %) y al pasar a un monitor con otra escala. Arrastrarlo sigue al ratón con exactitud.
+- Al soltarlo después de arrastrarlo, se queda ahí (antes podía salir detrás del puntero).
+- Doble clic ya no muestra primero el panel de un toque.
+- Las respuestas largas de la IA aparecen en el panel **mientras las va diciendo**, no al final.
+- Al abrir Jarvis con el orbe encendido, el HUD se guarda solo; si el orbe no pudiera abrir, se queda el HUD.
+
 ## Orbe flotante (v12.89)
 
 - **«Jarvis, modo orbe»** (o «activa el orbe flotante») cambia el HUD por una esfera de luz que flota encima de las

@@ -101,7 +101,7 @@ def _timers_worker():
         if due:
             J._emit_timers()
         for d in due:
-            J.hud_show()
+            J.hud_attention()
             J.play_sound(J.resolve_alarm_sound())
             lbl = f" de {d['label']}" if d["label"] else ""
             J.alert(f"¡Tiempo{lbl}! Terminó el temporizador de {J._spoken_duration(d['total'])}.", "TIMER")

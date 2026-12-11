@@ -140,7 +140,7 @@ def _pro_say(key, text, optional=True):
     if not proactivo.can_speak(J.pro_state, now, J._pro_cfg(), optional):
         return False
     proactivo.said(J.pro_state, now, key, optional)
-    J.hud_show()
+    J.hud_attention()
     J.reply(text, "PROACTIVO")
     diario.log("aviso", text)
     J.r55_away_send(f"✦ {text}")                        # 12.55: al celular solo si no estás frente al computador
@@ -334,7 +334,7 @@ def _watch_worker():
                 elif out == "notfound":
                     J.reply(f"No veo {w.target} abierto, así que no hay nada que vigilar.", "VIGILANTE")
                 else:
-                    J.hud_show()
+                    J.hud_attention()
                     J.play_sound(J.resolve_alarm_sound(), max_seconds=3)
                     J.alert(out, "VIGILANTE")
                     diario.log("aviso", out)

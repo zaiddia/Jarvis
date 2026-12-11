@@ -52,7 +52,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.89"
+VERSION = "12.90"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1563,7 +1563,7 @@ def trigger_alarm(seconds, label="Recordatorio"):
         if item in alarms:
             alarms.remove(item)
         alarm_last["t"] = time.time()
-        hud_show()
+        hud_attention()
         play_sound(resolve_alarm_sound())
         reply(f"Atención: {label}.", "ALARMA")
         orb_feed.update(alert_seq=orb_feed["alert_seq"] + 1, alert=f"Atención: {label}.")

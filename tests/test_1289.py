@@ -160,3 +160,92 @@ def test_ajustes(jv):
             raise AssertionError(k)
         except ValueError:
             pass
+
+
+def test_monitor_que_manda():
+    """«sigue»: el del puntero (pasa de pantalla con usted). «borde»: el de la parte que asoma, no la que queda fuera."""
+    cur, center = (2500, 400), (1900, 300)
+    assert OF.area_anchor("sigue", cur, center, None) == cur
+    assert OF.area_anchor("fijo", cur, center, (800, 200)) == (800, 200)
+    assert OF.area_anchor("fijo", cur, center, None) == center
+    edge = OF.edge_center(AREA, 300)                           # asomado: el centro queda pasado el borde
+    assert edge[0] > AREA[2] and OF.area_anchor("borde", cur, edge, None)[0] < AREA[2]
+    assert OF.area_anchor("borde", cur, None, None) == cur
+
+
+def test_avisos_van_al_orbe(jv, monkeypatch):
+    M = _of()
+    shown, sent = [], []
+    monkeypatch.setattr(jv, "hud_show", lambda *a, **k: shown.append(1))
+    monkeypatch.setattr(jv.socketio, "emit", lambda ev, *a, **k: sent.append(ev))
+    monkeypatch.setitem(M.of89, "win", None)
+    jv.hud_attention()
+    assert shown == [1] and "orb_attention" not in sent         # sin orbe: el HUD, como siempre
+    monkeypatch.setitem(M.of89, "win", object())
+    jv.hud_attention()
+    assert shown == [1] and "orb_attention" in sent             # con orbe: destella el orbe, el HUD no salta
+
+
+def test_ningun_aviso_automatico_abre_el_hud():
+    """Las alarmas, temporizadores, calendario, notas y mensajes proactivos pasan por hud_attention."""
+    import os
+    import re
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    checks = {"jarvis.py": r"alarm_last\[\"t\"\] = time.time\(\)\s+hud_attention\(\)",
+              "nucleo/temporizadores.py": r"for d in due:\s+J.hud_attention\(\)",
+              "nucleo/funciones70.py": r"proactivo.said\(.*\)\s+J.hud_attention\(\)",
+              "nucleo/personal.py": r"due_alerts\(before_min=J.settings\[\"calendar_notice_min\"\]\):\s+J.hud_attention\(\)"}
+    for f, rx in checks.items():
+        with open(os.path.join(root, f), encoding="utf-8") as fh:
+            assert re.search(rx, fh.read()), f
+
+
+def test_arranque(jv, monkeypatch):
+    M = _of()
+    hid = []
+    monkeypatch.setattr(jv, "hud_hide", lambda: hid.append(1))
+    monkeypatch.setitem(jv.settings, "orb_float", True)
+    monkeypatch.setattr(M, "of_start", lambda: False)         # si el orbe no abre, el HUD se queda
+    M.of_boot()
+    assert hid == []
+    monkeypatch.setattr(M, "of_start", lambda: True)
+    M.of_boot()
+    assert hid == [1]
+
+
+def test_movimiento_con_dos_monitores(jv, monkeypatch):
+    """Simula Windows: dos monitores (el segundo a la derecha, 125 %). En «sigue» el orbe pasa al monitor del puntero;
+    en «borde» se queda en el borde del suyo (la parte escondida no lo hace saltar al otro monitor)."""
+    import threading
+    import time
+    M = _of()
+    A, B = (0, 0, 1920, 1040), (1920, 0, 3840, 1040)
+    st = {"cur": (3000, 500), "pos": None}
+    monkeypatch.setattr(jv, "IS_WIN", True)
+    monkeypatch.setattr(M, "_of_hwnd", lambda: 1)
+    monkeypatch.setattr(M, "_of_cursor", lambda: st["cur"])
+    monkeypatch.setattr(M, "_of_area", lambda p: A if p[0] < 1920 else B)
+    monkeypatch.setattr(M, "_of_rect", lambda h: (0, 0, round(OF.WIN_W * 1.25), round(OF.WIN_H * 1.25)))
+    monkeypatch.setattr(M, "_of_move", lambda x, y: st.update(pos=(x, y)))
+    monkeypatch.setattr(M, "_of_shape", lambda: None)
+    monkeypatch.setattr(jv.socketio, "emit", lambda *a, **k: None)
+    monkeypatch.setitem(jv.settings, "orb_pos", "")
+
+    def run(mode, secs):
+        monkeypatch.setitem(jv.settings, "orb_mode", mode)
+        M.of89["stop"].clear()
+        th = threading.Thread(target=M._of_loop, daemon=True)
+        th.start()
+        time.sleep(secs)
+        M.of89["stop"].set()
+        th.join(2)
+
+    M.of89.update(center=(500.0, 500.0), side="der", panel=False, drag=None, chase=False, last_pos=None)
+    run("sigue", 1.6)
+    cx, cy = M.of89["center"]
+    assert 1920 < cx < 3840 and abs(cx - (3000 + OF.OFFSET * 1.25)) < 6, M.of89["center"]
+    assert abs(M.of89["scale"] - 1.25) < .01 and st["pos"] is not None
+    M.of89.update(center=(1700.0, 500.0), chase=False)
+    run("borde", 1.6)
+    cx, _ = M.of89["center"]
+    assert abs(cx - OF.edge_center(A, 500, 1.25)[0]) < 3, M.of89["center"]   # en el borde de SU monitor

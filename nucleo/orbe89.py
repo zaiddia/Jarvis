@@ -46,12 +46,25 @@ def _of_hwnd():
     return of89["hwnd"]
 
 
+def _of_rect(hwnd):
+    import ctypes
+    from ctypes import wintypes
+    r = wintypes.RECT()
+    if not ctypes.windll.user32.GetWindowRect(hwnd, ctypes.byref(r)):
+        return None
+    return r.left, r.top, r.right, r.bottom
+
+
 def _of_scale(hwnd):
+    """Píxeles de la ventana por cada píxel de la página. Se mide con el ancho real de la ventana (como la píldora):
+    así sirve igual si Windows escala la ventana o no, y si pasa a un monitor con otra escala."""
     try:
-        import ctypes
-        return (ctypes.windll.user32.GetDpiForWindow(hwnd) or 96) / 96
+        r = _of_rect(hwnd)
+        if r and r[2] - r[0] > 20:
+            return (r[2] - r[0]) / OF.WIN_W
     except Exception:                                        # noqa: BLE001
-        return 1.0
+        pass
+    return 1.0
 
 
 def _of_cursor():
@@ -137,18 +150,23 @@ def _of_loop():
             if cur is None:
                 continue
             s = _of_scale(hwnd)
+            if abs(s - of89.get("scale", s)) > .01:                             # pasó a un monitor con otra escala
+                of89["scale"] = s
+                _of_shape()
+            of89["scale"] = s
             saved = OF.parse_pos(J.settings.get("orb_pos"))
             center = of89["center"]
-            area = _of_area(center or cur) or _of_area(cur)
+            mode = J.settings.get("orb_mode", "sigue")
+            area = _of_area(OF.area_anchor(mode, cur, center, saved, s)) or _of_area(cur)
             if not area:
                 continue
             if center is None:
                 center = OF.start_center(area, s, saved)
-            mode = J.settings.get("orb_mode", "sigue")
             center, of89["chase"] = OF.next_center(center, cur, area, s, mode, of_active(), of89["panel"], saved,
                                                    of89.get("chase", False))
             of89["center"] = center
-            side = OF.choose_side(center[0], area, s, of89["side"])
+            home = _of_area(OF.area_anchor("fijo", cur, center, None, s)) or area    # el panel cabe en el monitor del orbe
+            side = OF.choose_side(center[0], home, s, of89["side"])
             if side != of89["side"]:
                 of89["side"] = side
                 J.socketio.emit("orb_side", {"side": side})
@@ -225,8 +243,18 @@ def of_apply():
 
 
 def of_boot():
-    if J.settings.get("orb_float"):
-        of_start()
+    """Al arrancar: si el orbe está encendido, aparece él y el HUD se guarda (si el orbe no pudo abrir, queda el HUD)."""
+    if J.settings.get("orb_float") and of_start():
+        J.hud_hide()
+
+
+def hud_attention():
+    """Para los avisos que Jarvis da por su cuenta (alarmas, temporizadores, calendario, notas, mensajes proactivos):
+    con el orbe abierto, el orbe destella y muestra el aviso en su panel; sin orbe, se abre el HUD como siempre."""
+    if of89["win"] is not None:
+        J.socketio.emit("orb_attention", {})
+        return
+    J.hud_show()
 
 
 # ── la página del orbe ──────────────────────────────────────────────────────────────────────────────────────
@@ -282,32 +310,30 @@ def of_on_drag(data=None):
     """Arrastrar el orbe (como el HUD): la página dice dónde va el ratón y Jarvis mueve la ventana del orbe."""
     d = data or {}
     try:
-        phase, x, y, dpr = str(d.get("phase")), float(d.get("x", 0)), float(d.get("y", 0)), float(d.get("dpr") or 1) or 1
+        phase, x, y = str(d.get("phase")), float(d.get("x", 0)), float(d.get("y", 0))
     except (TypeError, ValueError):
         return
     hwnd = _of_hwnd()
     if not hwnd:
         return
     if phase == "start":
-        import ctypes
-        from ctypes import wintypes
-        r = wintypes.RECT()
-        if not ctypes.windll.user32.GetWindowRect(hwnd, ctypes.byref(r)):
+        r = _of_rect(hwnd)
+        if not r:
             return
-        of89["drag"] = {"sx": x, "sy": y, "pos": (r.left, r.top), "dpr": dpr}
+        of89["drag"] = {"sx": x, "sy": y, "pos": (r[0], r[1]), "k": _of_scale(hwnd)}
         return
     g = of89["drag"]
     if not g:
         return
-    nx = int(g["pos"][0] + round((x - g["sx"]) * g["dpr"]))
-    ny = int(g["pos"][1] + round((y - g["sy"]) * g["dpr"]))
+    nx = int(g["pos"][0] + round((x - g["sx"]) * g["k"]))       # screenX va en píxeles de página
+    ny = int(g["pos"][1] + round((y - g["sy"]) * g["k"]))
     _of_move(nx, ny)
     of89["last_pos"] = (nx, ny)
     if phase == "end":
         s = _of_scale(hwnd)
         ox, oy = OF.orb_local(of89["side"])
         cx, cy = nx + (ox + OF.ORB / 2) * s, ny + (oy + OF.ORB / 2) * s
-        of89["center"] = (cx, cy)
+        of89.update(center=(cx, cy), chase=False)               # donde lo soltó: no sale detrás del puntero
         _of_set(orb_pos=f"{int(cx)},{int(cy)}")                 # «fijo» lo deja aquí; «borde» usa la altura
         of89["drag"] = None
 
@@ -354,5 +380,5 @@ def orbe89_voice(text, t):
     return True
 
 
-__all__ = ["OF_TITLE", "of89", "of_available", "of_active", "of_start", "of_close", "of_apply", "of_boot", "of_page", "of_on_panel",
+__all__ = ["OF_TITLE", "of89", "of_available", "of_active", "of_start", "of_close", "of_apply", "of_boot", "hud_attention", "of_page", "of_on_panel",
            "of_on_do", "of_on_drag", "orbe89_voice"]
