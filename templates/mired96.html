@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi red · Jarvis</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, html[data-look] body { min-height: 100%; background: radial-gradient(1000px 600px at 80% -10%, #12324a 0%, #060c14 65%) !important; color: #e6f1ff; }
+  body { font: 15px/1.45 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; padding: 22px; }
+  header { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  h1 { font-size: 21px; flex: 1; }
+  .btn { font: 600 13.5px system-ui; border: 1px solid rgba(120, 190, 255, .4); background: rgba(80, 160, 255, .1); color: #d6ebff; border-radius: 10px; padding: 8px 13px; cursor: pointer; }
+  .sw { display: flex; gap: 8px; align-items: center; font-size: 14px; color: #bcd3ea; cursor: pointer; }
+  #sum { color: #b9cde3; margin-bottom: 16px; max-width: 900px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+  .dev { border-radius: 16px; padding: 14px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(120, 190, 255, .16); display: flex; flex-direction: column; gap: 6px; }
+  .dev.new { border-color: #ffb347; box-shadow: 0 0 0 1px #ffb347 inset, 0 0 24px rgba(255, 179, 71, .18); }
+  .dev.me { border-color: rgba(125, 255, 176, .45); }
+  .ic { font-size: 26px; } .tipo { font-weight: 700; } .meta { font: 12.5px ui-monospace, Consolas, monospace; color: #8fa8c4; }
+  .tag { align-self: flex-start; font: 700 11px system-ui; letter-spacing: .08em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; background: #ffb347; color: #2b1d07; }
+  input.nm { font: 14px system-ui; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(120, 190, 255, .3); background: rgba(0, 0, 0, .25); color: #fff; }
+  .wait { color: #9fc7ee; font-size: 16px; padding: 40px 0; text-align: center; }
+  .note { margin-top: 18px; font-size: 13px; color: #7f97b3; max-width: 900px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📶 Mi red</h1>
+  <label class="sw"><input type="checkbox" id="watch"> Avisarme si se conecta un aparato nuevo</label>
+  <button class="btn" id="again">Revisar otra vez</button>
+</header>
+<p id="sum"></p>
+<div class="grid" id="grid"><p class="wait">Revisando la red… (unos 10 segundos)</p></div>
+<p class="note">Jarvis solo pregunta qué aparatos hay en la red de este computador; no entra a ninguno ni revisa lo que hacen. El tipo de aparato es una pista (según el fabricante y el nombre): póngales nombre para reconocerlos. Los celulares nuevos usan una dirección «privada», por eso a veces no se sabe la marca.</p>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const post = (u, d) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d || {}) }).then((r) => r.json());
+  const icon = (d) => d.yo ? "💻" : d.router ? "📡" : /televisor|tv/i.test(d.tipo) ? "📺" : /impresora/.test(d.tipo) ? "🖨️" : /celular|iphone/i.test(d.tipo) ? "📱"
+    : /computador/.test(d.tipo) ? "🖥️" : /inteligente|alexa/i.test(d.tipo) ? "💡" : /consola/.test(d.tipo) ? "🎮" : "❔";
+  let last = 0, editing = false;
+  function draw(s) {
+    if (s.busy && !s.t) return;
+    if (!s.t) { $("#grid").innerHTML = '<p class="wait">Todavía no he revisado la red.</p>'; return; }
+    if (s.t === last || editing) return;
+    last = s.t;
+    $("#sum").textContent = `${s.resumen} (Revisado a las ${s.hora}.)`;
+    $("#watch").checked = !!s.vigilar;
+    $("#grid").innerHTML = s.aparatos.map((d) => `<div class="dev ${d.nuevo ? "new" : ""} ${d.yo ? "me" : ""}">
+      ${d.nuevo ? '<span class="tag">Nuevo</span>' : ""}
+      <div class="ic">${icon(d)}</div>
+      <div class="tipo">${esc(d.nombre || d.tipo)}</div>
+      ${d.nombre ? `<div class="meta">${esc(d.tipo)}</div>` : ""}
+      <div class="meta">${esc(d.ip)}${d.fabricante ? " · " + esc(d.fabricante) : ""}${d.host ? " · " + esc(d.host) : ""}</div>
+      ${d.mac ? `<div class="meta">${esc(d.mac)}${d.visto_txt ? " · desde " + esc(d.visto_txt) : ""}</div>
+      <input class="nm" data-mac="${esc(d.mac)}" placeholder="Ponerle nombre (p. ej. TV de la sala)" value="${esc(d.nombre)}">` : ""}
+    </div>`).join("");
+  }
+  const load = () => fetch("/mi-red/datos").then((r) => r.json()).then(draw).catch(() => {});
+  $("#grid").addEventListener("focusin", (e) => { if (e.target.matches("input.nm")) editing = true; });
+  $("#grid").addEventListener("focusout", (e) => { if (e.target.matches("input.nm")) { editing = false; post("/mi-red/nombre", { mac: e.target.dataset.mac, nombre: e.target.value }); } });
+  $("#grid").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input.nm")) e.target.blur(); });
+  $("#watch").addEventListener("change", (e) => post("/mi-red/vigilar", { on: e.target.checked }));
+  $("#again").onclick = () => { last = 0; $("#grid").innerHTML = '<p class="wait">Revisando la red…</p>'; post("/mi-red/escanear"); };
+  load(); setInterval(load, 2500);
+})();
+</script>
+</body>
+</html>

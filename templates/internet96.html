@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es" data-look="impresion">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Informe del internet · {{ periodo }}</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, html[data-look] body { background: #fff !important; color: #1d2433; }
+  body { font: 14.5px/1.5 "Segoe UI", system-ui, sans-serif; padding: 32px; max-width: 920px; margin: 0 auto; }
+  h1 { font-size: 24px; } h2 { font-size: 16px; margin: 26px 0 8px; color: #1e4f8a; }
+  .per { color: #5a6377; margin-bottom: 14px; }
+  .sum { background: #f3f7fc; border: 1px solid #dbe5f2; border-radius: 12px; padding: 14px 16px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+  .kpi { border: 1px solid #e3e8f0; border-radius: 12px; padding: 10px 12px; } .kpi b { display: block; font-size: 21px; } .kpi span { font-size: 12.5px; color: #5a6377; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; } th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e3e8f0; }
+  th { background: #f6f8fb; font-weight: 600; } th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .low { color: #c62828; font-weight: 600; }
+  svg { width: 100%; height: 190px; display: block; margin-top: 6px; }
+  .foot { margin-top: 26px; font-size: 12px; color: #6b7487; }
+  .bar { display: flex; gap: 8px; margin-bottom: 18px; } .bar a, .bar button { font: 600 13px system-ui; padding: 7px 12px; border-radius: 9px; border: 1px solid #c9d1de; background: #f6f8fb; color: #1d2433; text-decoration: none; cursor: pointer; }
+  @media print { .bar { display: none; } body { padding: 0; } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button onclick="print()">🖨️ Imprimir o guardar en PDF</button>
+  <a href="?periodo=este_mes">Este mes</a><a href="?periodo=el_mes_pasado">Mes pasado</a><a href="?periodo=esta_semana">Esta semana</a><a href="?periodo=hoy">Hoy</a>
+</div>
+<h1>Informe del servicio de internet</h1>
+<p class="per">Periodo: {{ periodo }} ({{ desde }} a {{ hasta }}){% if plan %} · Plan contratado: {{ plan|round|int }} megas{% endif %}</p>
+<div class="sum">{{ resumen }}</div>
+<div class="kpis">
+  <div class="kpi"><b>{{ caidas|length }}</b><span>caídas de 1 minuto o más</span></div>
+  <div class="kpi"><b>{{ total or "0 minutos" }}</b><span>sin internet en total</span></div>
+  <div class="kpi"><b>{{ vel|length }}</b><span>mediciones de velocidad</span></div>
+  <div class="kpi"><b>{{ vigilado|string|replace(".", ",") }} h</b><span>con el computador vigilando</span></div>
+</div>
+
+<h2>Caídas del servicio</h2>
+{% if caidas %}
+<table><tr><th>Desde</th><th>Hasta</th><th>Duración</th><th>Nota</th></tr>
+{% for c in caidas %}<tr><td>{{ c.desde }}</td><td>{{ c.hasta }}</td><td>{{ c.dur }}</td><td>{{ c.nota }}</td></tr>{% endfor %}
+</table>
+{% else %}<p>No hubo caídas mientras el computador estuvo prendido.</p>{% endif %}
+
+<h2>Velocidad medida</h2>
+{% if vel %}
+<svg id="ch" viewBox="0 0 900 190" preserveAspectRatio="none"></svg>
+<table><tr><th>Fecha y hora</th><th class="num">Bajada (megas)</th><th class="num">Subida (megas)</th><th class="num">Respuesta (ms)</th>{% if plan %}<th class="num">% del plan</th>{% endif %}</tr>
+{% for s in vel %}<tr><td>{{ s.fecha }}</td><td class="num {% if plan and s.bajada < plan / 2 %}low{% endif %}">{{ s.bajada_txt }}</td><td class="num">{{ s.subida_txt }}</td><td class="num">{{ s.ping }}</td>{% if plan %}<td class="num">{{ s.pct }} %</td>{% endif %}</tr>{% endfor %}
+</table>
+{% else %}<p>Todavía no hay mediciones en este periodo.</p>{% endif %}
+
+<p class="foot">Registro automático de Jarvis desde este computador: comprueba la conexión cada 30 segundos y mide la velocidad con el servicio de Cloudflare. Solo cuenta el tiempo en que el computador estuvo prendido; una caída se anota cuando fallan dos comprobaciones seguidas. Las mediciones por wifi pueden dar menos que por cable.</p>
+<script>
+(() => {
+  const v = {{ vel|tojson }}, plan = {{ plan|tojson }}, el = document.getElementById("ch");
+  if (!el || !v.length) return;
+  const W = 900, H = 190, P = 26, max = Math.max(plan || 0, ...v.map((s) => s.bajada)) * 1.1 || 1;
+  const x = (i) => P + (v.length === 1 ? (W - 2 * P) / 2 : i * (W - 2 * P) / (v.length - 1)), y = (b) => H - P - b / max * (H - 2 * P);
+  let s = `<line x1="${P}" y1="${H - P}" x2="${W - P}" y2="${H - P}" stroke="#c9d1de"/>`;
+  if (plan) s += `<line x1="${P}" y1="${y(plan)}" x2="${W - P}" y2="${y(plan)}" stroke="#43a047" stroke-dasharray="6 5"/><text x="${W - P}" y="${y(plan) - 5}" text-anchor="end" font-size="12" fill="#2e7d32">plan: ${plan} megas</text>`;
+  s += `<polyline fill="none" stroke="#1e88e5" stroke-width="2.5" points="${v.map((p, i) => `${x(i)},${y(p.bajada)}`).join(" ")}"/>`;
+  s += v.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.bajada)}" r="3.5" fill="${plan && p.bajada < plan / 2 ? "#c62828" : "#1e88e5"}"><title>${p.fecha}: ${p.bajada} megas</title></circle>`).join("");
+  el.innerHTML = s;
+})();
+</script>
+</body>
+</html>

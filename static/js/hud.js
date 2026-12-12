@@ -1320,7 +1320,14 @@
       })();
       return;
     }
-    sendFiles([...(e.dataTransfer?.files || [])]);                             // 11.6: cualquier archivo o imagen al chat
+    const dropped = [...(e.dataTransfer?.files || [])];
+    fetch("/pasar/estado").then((r) => r.json()).then((st) => {                 // 12.96: con «Pasar archivos» abierto, van al celular
+      if (!st || !st.abierto) { sendFiles(dropped); return; }
+      const fd = new FormData(); dropped.forEach((f) => fd.append("f", f));
+      setPreview(`Preparando ${dropped.length} para el celular…`, "dim");
+      fetch("/pasar/compartir", { method: "POST", body: fd }).then((r) => r.json())
+        .then((r) => setPreview((r && r.msg) || "Listo.", r && r.ok ? "" : "dim")).catch(() => setPreview("No pude prepararlos.", "dim"));
+    }).catch(() => sendFiles(dropped));                                          // 11.6: cualquier archivo o imagen al chat
   });
   function reviewImage(dataUrl) {                                                // 9.0: revisar la foto como trabajo de un estudiante
     socket.emit("review_upload", { data: dataUrl }, (r) => {

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pasar archivos · Jarvis</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, html[data-look] body { height: 100%; background: radial-gradient(1200px 700px at 20% -10%, #14304a 0%, #070d16 60%) !important; color: #e6f1ff; }
+  body { font: 15px/1.45 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; display: grid; grid-template-columns: 300px 1fr; gap: 22px; padding: 22px; min-height: 100vh; }
+  h1 { font-size: 20px; letter-spacing: .02em; } h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .14em; color: #7fb2e0; margin: 4px 0 10px; }
+  .card { background: rgba(255, 255, 255, .04); border: 1px solid rgba(120, 190, 255, .18); border-radius: 18px; padding: 18px; }
+  .qr { background: #fff; border-radius: 14px; padding: 10px; display: grid; place-items: center; margin: 14px 0 10px; }
+  .qr img { width: 100%; image-rendering: pixelated; }
+  .url { font: 12.5px ui-monospace, Consolas, monospace; color: #9cc6ee; word-break: break-all; }
+  .hint { font-size: 13px; color: #9fb4cc; margin-top: 10px; }
+  .off { color: #ffcf86; font-size: 14px; margin-top: 12px; }
+  main { display: grid; grid-template-rows: auto 1fr; gap: 18px; min-height: 0; }
+  #drop { border: 2px dashed rgba(120, 190, 255, .45); border-radius: 18px; padding: 26px; text-align: center; transition: .2s; cursor: pointer; }
+  #drop.on { background: rgba(80, 170, 255, .12); border-color: #5fb4ff; transform: scale(1.01); }
+  #drop b { display: block; font-size: 17px; margin-bottom: 4px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; min-height: 0; }
+  ul { list-style: none; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; max-height: calc(100vh - 290px); }
+  li { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 11px; background: rgba(255, 255, 255, .035); }
+  li .n { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li small { color: #8ea6c2; white-space: nowrap; }
+  li button, .btn { font: 600 12.5px system-ui; border: 1px solid rgba(120, 190, 255, .35); background: transparent; color: #cfe6ff; border-radius: 8px; padding: 4px 9px; cursor: pointer; }
+  .btn { padding: 8px 12px; font-size: 13.5px; margin-top: 12px; width: 100%; }
+  .btn.red { border-color: rgba(255, 130, 120, .5); color: #ffb4aa; }
+  .empty { color: #7d93ad; font-size: 13.5px; padding: 6px 2px; }
+</style>
+</head>
+<body>
+<aside class="card">
+  <h1>📲 Pasar archivos</h1>
+  {% if qr %}
+    <div class="qr"><img src="{{ qr }}" alt="Código QR para el celular"></div>
+    <div class="url">{{ url }}</div>
+    <p class="hint">Escanéelo con la cámara del celular. El celular debe estar en la misma wifi que este computador. El código deja de servir al cerrar esta ventana con «Terminar» o tras una hora sin usarlo.</p>
+  {% else %}
+    <p class="off">El panel del celular está apagado. Enciéndalo en Ajustes › Windows y celular y vuelva a abrir esta ventana.</p>
+  {% endif %}
+  <button class="btn" id="folder">📂 Abrir la carpeta de llegada</button>
+  <button class="btn red" id="close">Terminar y cerrar el código</button>
+</aside>
+<main>
+  <label id="drop"><b>Arrastre aquí lo que quiera mandar al celular</b>o haga clic para escoger. En el celular aparece en «Para bajar».<input type="file" id="pick" multiple hidden></label>
+  <div class="cols">
+    <section class="card"><h2>Llegó del celular</h2><ul id="rx"></ul></section>
+    <section class="card"><h2>Para bajar en el celular</h2><ul id="tx"></ul></section>
+  </div>
+</main>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const post = (u, d) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d || {}) }).then((r) => r.json());
+  function draw(s) {
+    $("#rx").innerHTML = s.rx.length ? s.rx.map((r, i) => `<li><span class="n">${esc(r.nombre)}</span><small>${esc(r.tam)} · ${esc(r.hora)}</small><button data-i="${i}">Ver</button></li>`).reverse().join("")
+      : '<li class="empty">Todavía no ha llegado nada.</li>';
+    $("#tx").innerHTML = s.tx.length ? s.tx.map((x) => `<li><span class="n">${esc(x.nombre)}</span><small>${esc(x.tam)}</small><button data-id="${esc(x.id)}">Quitar</button></li>`).join("")
+      : '<li class="empty">Nada por ahora.</li>';
+    if (!s.abierto) $("#drop").innerHTML = "<b>El paso de archivos está cerrado.</b>Diga «pasar archivos» para abrirlo otra vez.";
+  }
+  const refresh = () => fetch("/pasar/estado").then((r) => r.json()).then(draw).catch(() => {});
+  $("#rx").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) post("/pasar/carpeta", { i: +b.dataset.i }); });
+  $("#tx").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) post("/pasar/quitar", { id: b.dataset.id }).then(refresh); });
+  $("#folder").onclick = () => post("/pasar/carpeta", {});
+  $("#close").onclick = () => post("/pasar/cerrar").then(() => { refresh(); document.querySelector("aside .qr")?.remove(); });
+  function send(files) {
+    if (!files.length) return;
+    const fd = new FormData(); [...files].forEach((f) => fd.append("f", f));
+    $("#drop").classList.add("on");
+    fetch("/pasar/compartir", { method: "POST", body: fd }).then((r) => r.json()).then(() => { $("#drop").classList.remove("on"); refresh(); });
+  }
+  const d = $("#drop");
+  ["dragenter", "dragover"].forEach((k) => d.addEventListener(k, (e) => { e.preventDefault(); d.classList.add("on"); }));
+  d.addEventListener("dragleave", () => d.classList.remove("on"));
+  d.addEventListener("drop", (e) => { e.preventDefault(); d.classList.remove("on"); send(e.dataTransfer.files); });
+  $("#pick").addEventListener("change", (e) => send(e.target.files));
+  refresh(); setInterval(refresh, 2000);
+})();
+</script>
+</body>
+</html>

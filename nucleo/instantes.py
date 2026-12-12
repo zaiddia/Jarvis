@@ -131,6 +131,10 @@ def _speed_job():
     try:
         r = J.speed_test()
         _inst["speed_last"] = dict(r, t=time.time())
+        try:
+            J.nm96_note_speed(r)                         # 12.96: también entra al registro del vigilante de internet
+        except Exception:
+            pass
         J.notify(r["msg"], "INTERNET")
     finally:
         _inst["speed"] = False

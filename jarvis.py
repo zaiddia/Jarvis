@@ -52,7 +52,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.95"
+VERSION = "12.96"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -976,6 +976,13 @@ DEFAULT_SETTINGS = {
     "orb_color": "aurora",         # 12.89: aurora, violeta, esmeralda, fuego, rosa o dorado
     "orb_pos": "",                 # 12.89: dónde lo dejaste («x,y», píxeles de Windows)
     "net_keepalive": True,         # 12.93: reutilizar la conexión con la IA de internet y abrirla al oír «Jarvis»
+    "xfer_folder": "",             # 12.96: dónde llega lo que manda el celular ("" = Descargas › Del celular)
+    "netmon_on": True,             # 12.96: anotar las caídas del internet
+    "netmon_speeds": 3,            # 12.96: mediciones de velocidad al día (0 = ninguna; cada una gasta unos 30 MB)
+    "netmon_plan": 0,              # 12.96: megas del plan contratado (para comparar)
+    "lan_watch": False,            # 12.96: avisar si se conecta un aparato nuevo a la wifi de la casa
+    "wall_daily": False,           # 12.96: fondo de pantalla nuevo cada día
+    "wall_source": "bing",         # 12.96: bing, nasa o alternar
     "hud_hide_secs": 5,            # 12.13: segundos sin usarlo antes de esconderse
     "dnd_auto": True,              # 12.16: no molestar solo en clase y en videollamadas
     "drive_auto": False,           # 8.7: subir a tu Drive cada material que Jarvis cree
@@ -1085,6 +1092,7 @@ RANGES = {
     "hud_x": (-1, 20000), "hud_y": (-1, 20000), "copilot_interval": (1, 60), "notes_notice_min": (0, 240), "calendar_notice_min": (0, 120),
     "camera_index": (0, 9),
     "proactive_max": (0, 50), "phone_away_min": (2, 120), "phone_away_max": (1, 50), "ai_daily_limit": (0, 100000), "proactive_break_min": (30, 300), "diary_days": (1, 365), "history_days": (7, 730), "tool_select_max": (10, 80), "project_parallel": (1, 4), "email_days": (1, 14), "risk_grade": (1.0, 5.0), "risk_absences": (1, 30), "weekly_hour": (0, 23), "docente_friday_hour": (10, 22), "night_prep_hour": (15, 23), "recovery_days": (3, 30), "live_quiz_secs": (10, 120), "drive_backup_keep": (2, 50), "attention_from": (0, 23), "attention_to": (1, 24), "watch_hours": (1, 72), "scale_superior": (3.0, 5.0), "school_weeks": (20, 52), "period_current": (1, 6), "practice_goal": (5, 200), "scale_alto": (2.5, 5.0), "scale_basico": (1.0, 4.5), "week_prep_hour": (0, 23), "inbox_hour": (4, 11), "inbox_max": (1, 10), "mobile_port": (1024, 65535),
+    "netmon_speeds": (0, 4), "netmon_plan": (0, 10000),            # 12.96
 }
 
 settings = dict(DEFAULT_SETTINGS)
@@ -1171,6 +1179,7 @@ def _validate(key, value):
                "ai_lite": ("auto", "on", "off"),
                "hud_text_size": ("normal", "grande", "proyector"),
                "orb_mode": orbeflot.MODES, "orb_color": tuple(orbeflot.COLORS),
+               "wall_source": ("bing", "nasa", "alternar"),          # 12.96
                "openai_live_voice": tuple(v for v, _ in envivo.OPENAI_VOICES),
                "deepgram_voice": tuple(v for v, _ in envivo.DEEPGRAM_VOICES),
                "whisper_model": {k: 1 for k, _ in WHISPER_SIZES}}
@@ -1823,6 +1832,8 @@ def process_command(text):
         if maravillas94_voice(text, t):               # 12.94: Tomás, entrevistas, debate, fractales y funciones que suenan
             return
         if estelar95_voice(text, t):                  # 12.95: espacio, tesoro, holograma, sensores, música, concurso y datos
+            return
+        if puente96_voice(text, t):                   # 12.96: pasar archivos, mi wifi, vigilante de internet, fondo del día
             return
         if mapavivo88_voice(text, t):                 # 12.88: el mapa de Jarvis en vivo
             return
@@ -2852,6 +2863,7 @@ from nucleo.orbe89 import *  # noqa: F401,F403,E402
 from nucleo.conexion93 import *  # noqa: F401,F403,E402
 from nucleo.maravillas94 import *  # noqa: F401,F403,E402
 from nucleo.estelar95 import *  # noqa: F401,F403,E402
+from nucleo.puente96 import *  # noqa: F401,F403,E402
 
 # ── 12.0: turno de noche (prepara las clases de mañana, califica y redacta; todo queda por aprobar)
 # → nucleo/turnonoche.py (lógica en nocturno.py)
@@ -3121,6 +3133,7 @@ def main():
         threading.Timer(20.0, prewarm_voice).start()         # frases frecuentes listas para sonar al instante
         threading.Timer(35.0, mates.preload).start()         # 8.4: SymPy se carga después, sin frenar el arranque
         threading.Timer(6.0, of_boot).start()                # 12.89: el orbe flotante, si está encendido
+        threading.Timer(40.0, pu96_start).start()            # 12.96: vigilante de internet, del wifi y fondo del día
         threading.Timer(25.0, perezoso.resolve_all).start()   # 12.93: lo pesado, ya con Jarvis abierto y en segundo plano
         if not start_hidden:
             threading.Timer(2.5, welcome_at_start).start()   # la primera vez: la bienvenida

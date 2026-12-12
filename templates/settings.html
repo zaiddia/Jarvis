@@ -1627,6 +1627,35 @@
 
     </div>
     <div class="sgroup" id="g-panel-en-el-celular-misma-wifi">
+      <div class="group">En casa: internet, wifi y fondo de pantalla</div>
+      <div class="field">
+        <div class="ft"><label for="f-netmon">Vigilante de internet</label><p>Anota cada caída (comprueba cada 30 segundos, mientras el computador está prendido). «¿Cómo estuvo el internet este mes?» da el resumen y abre un informe para imprimir.</p></div>
+        <label class="switch"><input type="checkbox" id="f-netmon" data-key="netmon_on"><span></span></label>
+      </div>
+      <div class="field">
+        <div class="ft"><label for="f-netmon-n">Mediciones de velocidad al día</label><p>De 0 a 4. Cada una gasta unos 30 MB; no se mide en clase ni en videollamada.</p></div>
+        <input class="inp" type="number" min="0" max="4" id="f-netmon-n" data-key="netmon_speeds" style="max-width:90px">
+      </div>
+      <div class="field">
+        <div class="ft"><label for="f-netmon-plan">Megas del plan contratado</label><p>Para comparar en el informe. Por voz: «mi plan es de 300 megas».</p></div>
+        <input class="inp" type="number" min="0" max="10000" id="f-netmon-plan" data-key="netmon_plan" style="max-width:110px">
+      </div>
+      <div class="field">
+        <div class="ft"><label for="f-lanw">Avisar si se conecta un aparato nuevo al wifi</label><p>Solo en la red donde usted dijo «vigila mi wifi» (la de su casa). «¿Quién está conectado a mi wifi?» muestra los aparatos.</p></div>
+        <label class="switch"><input type="checkbox" id="f-lanw" data-key="lan_watch"><span></span></label>
+      </div>
+      <div class="field">
+        <div class="ft"><label for="f-wall">Fondo de pantalla nuevo cada día</label><p>Una foto espectacular cada mañana. «¿Qué es este fondo?» la explica; «vuelve al fondo anterior» devuelve el suyo.</p></div>
+        <label class="switch"><input type="checkbox" id="f-wall" data-key="wall_daily"><span></span></label>
+      </div>
+      <div class="field">
+        <div class="ft"><label for="f-walls">De dónde sale el fondo</label></div>
+        <select id="f-walls" class="inp" data-key="wall_source">
+          <option value="bing">Foto del día de Bing (paisajes)</option>
+          <option value="nasa">Imagen astronómica del día de la NASA</option>
+          <option value="alternar">Un día cada una</option>
+        </select>
+      </div>
       <div class="group">Panel en el celular (misma wifi)</div>
       <p class="pane-intro">Abre Jarvis en el navegador del celular, sin instalar nada: escanea el código, y verás el reactor, la conversación, tus temporizadores y botones rápidos. Solo funciona en tu red y con el código secreto; desde ahí no se apaga el equipo, ni se cierran programas, ni se escribe en ventanas, ni se borran datos. La primera vez, Windows puede preguntar si permites el acceso en redes privadas: acepta.</p>
       <div class="field">

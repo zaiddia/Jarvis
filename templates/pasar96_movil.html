@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pasar archivos · Jarvis</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, html[data-look] body { background: linear-gradient(180deg, #0c1f33, #060b13) !important; color: #e8f3ff; min-height: 100%; }
+  body { font: 16px/1.45 system-ui, "Segoe UI", sans-serif; padding: 20px 16px 40px; }
+  h1 { font-size: 24px; margin-bottom: 4px; } .sub { color: #9db6d1; font-size: 14px; margin-bottom: 18px; }
+  .big { display: block; text-align: center; font: 800 20px system-ui; padding: 22px 14px; border-radius: 18px; background: linear-gradient(135deg, #2f8cff, #7a5cff); color: #fff; box-shadow: 0 10px 30px rgba(60, 120, 255, .35); }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .14em; color: #82b6e8; margin: 26px 0 10px; }
+  .row { display: flex; gap: 10px; align-items: center; padding: 11px 12px; border-radius: 13px; background: rgba(255, 255, 255, .05); margin-bottom: 8px; }
+  .row .n { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .12); overflow: hidden; margin-top: 6px; }
+  .bar i { display: block; height: 100%; width: 0; background: #5fd0ff; transition: width .2s; }
+  .ok { color: #7dffb0; } .bad { color: #ff9a8a; }
+  a.dl { color: #0b1b2c; background: #9fe0ff; font-weight: 700; text-decoration: none; padding: 7px 12px; border-radius: 10px; }
+  .empty { color: #7f95ad; font-size: 14px; }
+</style>
+</head>
+<body>
+{% if not ok %}
+  <h1>Este código ya no sirve</h1>
+  <p class="sub">Pídale a Jarvis uno nuevo: «pasar archivos».</p>
+{% else %}
+  <h1>📲 Pasar archivos</h1>
+  <p class="sub">Lo que escoja llega al computador, a Descargas › Del celular.</p>
+  <label class="big">Escoger fotos o archivos<input type="file" id="pick" multiple hidden></label>
+  <div id="up"></div>
+  <h2>Para bajar del computador</h2>
+  <div id="tx"><p class="empty">Nada por ahora.</p></div>
+<script>
+(() => {
+  const base = "/pasa/{{ token }}";
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function upload(f) {
+    const row = document.createElement("div"); row.className = "row";
+    row.innerHTML = `<div style="flex:1;min-width:0"><div class="n">${esc(f.name)}</div><div class="bar"><i></i></div></div><span>…</span>`;
+    $("#up").prepend(row);
+    return new Promise((ok) => {
+      const fd = new FormData(); fd.append("f", f);
+      const x = new XMLHttpRequest(); x.open("POST", base + "/subir");
+      x.upload.onprogress = (e) => { if (e.lengthComputable) row.querySelector("i").style.width = (100 * e.loaded / e.total) + "%"; };
+      x.onload = () => { const good = x.status === 200; const s = row.querySelector("span"); s.textContent = good ? "✓" : "✗"; s.className = good ? "ok" : "bad"; row.querySelector("i").style.width = "100%"; ok(); };
+      x.onerror = () => { const s = row.querySelector("span"); s.textContent = "✗"; s.className = "bad"; ok(); };
+      x.send(fd);
+    });
+  }
+  $("#pick").addEventListener("change", async (e) => { for (const f of [...e.target.files]) await upload(f); e.target.value = ""; });
+  function list() {
+    fetch(base + "/lista").then((r) => r.json()).then((d) => {
+      if (!d.ok) return;
+      $("#tx").innerHTML = d.tx.length ? d.tx.map((x) => `<div class="row"><span class="n">${esc(x.nombre)}</span><small>${esc(x.tam)}</small><a class="dl" href="${base}/bajar/${esc(x.id)}">Bajar</a></div>`).join("")
+        : '<p class="empty">Nada por ahora. En el computador, arrástrelo a la ventana «Pasar archivos».</p>';
+    }).catch(() => {});
+  }
+  list(); setInterval(list, 3000);
+})();
+</script>
+{% endif %}
+</body>
+</html>

@@ -157,6 +157,29 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## En casa: archivos del celular, mi wifi, el internet y el fondo del día (v12.96)
+
+- **Pasar archivos entre el celular y el computador.** «Recibe fotos del celular» (o «pasar archivos», «manda archivos al
+  celular»): una ventana con un código QR; desde el celular se escogen fotos, videos o documentos y llegan a Descargas ›
+  Del celular, con aviso de lo que llegó. Al revés: lo que arrastre a esa ventana (o al HUD mientras está abierta) aparece
+  en el celular para bajar. Sin cables ni WhatsApp, por la misma wifi. El código es distinto cada vez, se cierra con
+  «deja de recibir archivos» y vence tras una hora sin uso. Jarvis no abre lo que llega: «Ver» solo lo muestra en su carpeta.
+- **¿Quién está en mi wifi?** «¿Quién está conectado a mi wifi?», «¿me están robando el internet?»: los aparatos de la
+  red de la casa, con su fabricante (lista pública de la IEEE) y una pista de qué son (router, celular, televisor,
+  impresora…); se les pone nombre en la ventana «Mi red». «Vigila mi wifi» avisa cuando se conecta uno que nunca había
+  visto. Solo pregunta qué direcciones hay en la red /24 privada del computador (no revisa puertos ni entra a nada) y no
+  vigila la red solo: hay que pedirlo estando en la de la casa.
+- **Vigilante de internet.** Anota cada caída (comprueba cada 30 segundos mientras el computador está prendido) y mide la
+  velocidad 3 veces al día (nunca en clase ni en videollamada; cada medición gasta unos 30 MB; se cambia en Ajustes).
+  «Mi plan es de 300 megas»; «¿cómo estuvo el internet este mes?» (o «la semana pasada», «hoy») da el resumen y abre un
+  informe con fechas, horas, duración de cada caída y velocidad comparada con el plan, listo para imprimir o guardar en
+  PDF y reclamar al operador. Las mediciones que usted pide («mide la velocidad de internet») también quedan anotadas.
+- **Fondo de pantalla del día.** «Cámbiame el fondo de pantalla» pone la foto del día de Bing o la imagen astronómica de
+  la NASA («pon un fondo de la NASA»); las verticales se centran sobre la misma foto desenfocada. «Pon un fondo nuevo
+  cada día», «¿qué es este fondo?» (lo explica en español, sin inventar), «guarda este fondo» (Imágenes › Fondos de
+  Jarvis) y «vuelve al fondo anterior» (antes del primer cambio guarda una copia del suyo). Si usted tenía presentación de
+  diapositivas o Windows Spotlight, al volver queda la imagen que se veía, no la presentación.
+
 ## Siete experiencias más: del salón al espacio (v12.95)
 
 - **Laboratorio espacial.** «¿Dónde está la estación espacial?»: un globo con la Estación Espacial Internacional en vivo
