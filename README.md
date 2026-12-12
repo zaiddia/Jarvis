@@ -157,6 +157,16 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Cuando el celular no abre la página de Jarvis (v12.97)
+
+- Al abrir «Pasar archivos», Jarvis revisa (solo lee, no cambia nada de Windows) si la wifi está marcada como **red
+  pública** y si el **firewall** tiene bloqueado a Jarvis, que son las causas típicas de que el celular no llegue. Si
+  encuentra una, lo dice en voz alta y la ventana muestra el paso a paso con un botón que abre la página de Windows
+  donde se arregla; «Ya lo cambié: revisar otra vez» comprueba de nuevo.
+- La ventana muestra «Esperando a que el celular abra la página…» y cambia a «El celular ya entró ✓» en cuanto llega.
+- Jarvis escoge mejor la dirección del computador para todos los códigos QR del celular (antes a veces tomaba la de un
+  adaptador virtual de WSL, VPN o VirtualBox); las otras direcciones aparecen en «Otras direcciones de este computador».
+
 ## En casa: archivos del celular, mi wifi, el internet y el fondo del día (v12.96)
 
 - **Pasar archivos entre el celular y el computador.** «Recibe fotos del celular» (o «pasar archivos», «manda archivos al

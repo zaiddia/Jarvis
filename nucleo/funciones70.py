@@ -17,6 +17,7 @@ import json
 import mcp_cliente
 import os
 import proactivo
+import puente
 import rapidez
 import re
 import rutinas
@@ -580,15 +581,39 @@ def handle_mcp_reload(data=None):
 mobile = {"server": None, "port": 0, "fails": {}, "last": 0.0}
 
 
-def lan_ip():
+def _route_ip(dst):
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
-        s.connect(("10.255.255.255", 1))           # no envía nada: solo elige la interfaz de la red local
+        s.connect((dst, 1))                        # no envía nada: solo pregunta por qué interfaz saldría
         return s.getsockname()[0]
     except OSError:
-        return "127.0.0.1"
+        return ""
     finally:
         s.close()
+
+
+_lan_ips_cache = {"t": 0.0, "v": []}
+
+
+def lan_ips():
+    """12.96: las direcciones de este equipo en la red de la casa, la más probable primero. Antes se tomaba una sola y a
+    veces era la de un adaptador virtual (WSL, VPN, VirtualBox) y el celular no llegaba."""
+    if time.time() - _lan_ips_cache["t"] < 30 and _lan_ips_cache["v"]:
+        return list(_lan_ips_cache["v"])
+    default = _route_ip("8.8.8.8")
+    others = [_route_ip("10.255.255.255")]
+    try:
+        others += [ai[4][0] for ai in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)]
+    except OSError:
+        pass
+    v = puente.rank_ips(others, default)
+    _lan_ips_cache.update(t=time.time(), v=v)
+    return list(v)
+
+
+def lan_ip():
+    ips = J.lan_ips()
+    return ips[0] if ips else "127.0.0.1"
 
 
 def mobile_url():
@@ -803,7 +828,7 @@ __all__ = [
     'handle_mcp_reload',
     'handle_mobile_info',
     'jarvis_status_text',
-    'lan_ip',
+    'lan_ip', 'lan_ips', '_route_ip', '_lan_ips_cache',
     'mcp_answer',
     'mcp_hub',
     'mcp_pending',

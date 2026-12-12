@@ -592,3 +592,67 @@ def fit_box(w, h, W, H):
     s = min(W / w, H / h)
     nw, nh = round(w * s), round(h * s)
     return nw, nh, (W - nw) // 2, (H - nh) // 2
+
+
+# ════════════════════════════════════════════════════════════════ 12.96.1: ¿POR QUÉ EL CELULAR NO LLEGA?
+def _virtual_ip(ip):
+    """Direcciones típicas de adaptadores virtuales (WSL, Hyper-V, Docker, VirtualBox, zona Wi-Fi del propio PC)."""
+    a = ipaddress.ip_address(ip)
+    return a in ipaddress.ip_network("172.16.0.0/12") or ip.startswith(("192.168.56.", "192.168.137.", "192.168.99."))
+
+
+def rank_ips(ips, default=""):
+    """IPv4 de este equipo → las de red de casa, la más probable primero. «default» es la que usa Windows para salir a
+    internet (la de la wifi o el cable de verdad, salvo con VPN)."""
+    out = []
+    for ip in [default] + list(ips):
+        try:
+            a = ipaddress.ip_address(ip)
+        except ValueError:
+            continue
+        if a.version != 4 or not a.is_private or a.is_loopback or a.is_link_local or ip in out:
+            continue
+        out.append(ip)
+
+    def key(ip):
+        virt = _virtual_ip(ip)
+        return (virt, 0 if ip == default else 1, 0 if ip.startswith("192.168.") else 1 if ip.startswith("10.") else 2)
+    return sorted(out, key=key)
+
+
+def fw_verdict(rules, profile):
+    """Reglas de entrada del firewall para Jarvis («Allow|Private», «Block|Public», «Allow|Any»…) y el tipo de red actual →
+    'permitido' | 'bloqueado' | 'sin_regla' | '' (no se sabe)."""
+    if not profile:
+        return ""
+    allow = block = False
+    for r in rules or []:
+        action, _, prof = str(r).partition("|")
+        profs = {p.strip().lower() for p in prof.split(",")}
+        if "any" in profs or profile.lower() in profs:
+            if action.strip().lower() == "block":
+                block = True
+            elif action.strip().lower() == "allow":
+                allow = True
+    return "bloqueado" if block else "permitido" if allow else "sin_regla"
+
+
+def xf_diagnosis(profile, verdict, ips, seen_phone):
+    """→ lista de consejos (el más probable primero) para cuando el celular no abre la página."""
+    tips = []
+    if seen_phone:
+        return tips
+    if profile.lower() == "public":
+        tips.append(("red_publica", "Windows tiene esta wifi marcada como red pública y ahí no deja que el celular entre. "
+                     "Cámbiela a privada: Configuración › Red e Internet › Wi-Fi › (su red) › Tipo de perfil de red: Privada."))
+    if verdict == "bloqueado":
+        tips.append(("firewall", "El firewall de Windows tiene bloqueado a Jarvis. En «Permitir una aplicación a través del Firewall», "
+                     "busque Jarvis (o Python) y marque la casilla «Privada»."))
+    elif verdict == "sin_regla":
+        tips.append(("firewall", "El firewall de Windows no tiene permiso para Jarvis. En «Permitir una aplicación a través del Firewall», "
+                     "agregue Jarvis y marque «Privada»."))
+    if len(ips) > 1:
+        tips.append(("otra_ip", "Este computador tiene varias direcciones; si el código no abre, pruebe con las otras (abajo)."))
+    tips.append(("aislamiento", "Algunas redes de invitados, del colegio o de algunos módems no dejan que los aparatos se vean "
+                 "entre sí. Si nada de lo anterior sirve, pruebe con la wifi principal de la casa o con la zona Wi-Fi del celular."))
+    return tips

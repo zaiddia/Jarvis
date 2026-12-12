@@ -62,6 +62,8 @@ def env(jv, monkeypatch, tmp_path):
     monkeypatch.setattr(jv, "save_settings_file", lambda: None)
     monkeypatch.setitem(jv.settings, "xfer_folder", str(tmp_path / "llegadas"))
     monkeypatch.setitem(jv.mobile, "server", object())
+    monkeypatch.setattr(jv, "lan_ips", lambda: ["192.168.1.10", "172.20.0.1"])
+    monkeypatch.setattr(jv, "_xf96_check_job", lambda: None)           # en las pruebas no se llama a PowerShell
     M.xf96.update(token="", t=0.0, rx=[], tx=[], pend=[], timer=None, fails={})
     M.lan96.update(busy=False, last=None, t=0.0, oui=None, next=0.0, wait=0.0)
     M.nm96.update(st=None, saved=0.0, busy=False)
@@ -410,3 +412,61 @@ def test_foto_apaisada_no_se_toca(env, tmp_path):
     env["M"]._wall96_compose(_jpeg(1920, 1080), str(out))
     with Image.open(out) as im:
         assert im.size == (1920, 1080)
+
+
+# ─────────────────────────────────────────────── 12.96.1: cuando el celular no abre la página
+def test_direcciones_y_firewall_puro():
+    assert PU.rank_ips(["172.28.16.1", "192.168.1.10", "127.0.0.1", "169.254.3.4", "8.8.8.8"], "172.28.16.1") == ["192.168.1.10", "172.28.16.1"]
+    assert PU.rank_ips(["192.168.56.1", "10.0.0.7"], "10.0.0.7") == ["10.0.0.7", "192.168.56.1"]        # VirtualBox al final
+    assert PU.rank_ips(["192.168.137.1"], "192.168.0.5") == ["192.168.0.5", "192.168.137.1"]            # zona Wi-Fi del PC
+    assert PU.rank_ips([], "") == []
+    assert PU.fw_verdict(["Allow|Private", "Block|Public"], "Public") == "bloqueado"
+    assert PU.fw_verdict(["Allow|Private", "Block|Public"], "Private") == "permitido"
+    assert PU.fw_verdict(["Allow|Domain, Private"], "Private") == "permitido" and PU.fw_verdict(["Allow|Any"], "Public") == "permitido"
+    assert PU.fw_verdict([], "Private") == "sin_regla" and PU.fw_verdict(["Allow|Any"], "") == ""
+    tips = PU.xf_diagnosis("Public", "bloqueado", ["a", "b"], 0)
+    assert [k for k, _ in tips] == ["red_publica", "firewall", "otra_ip", "aislamiento"] and "Privada" in tips[0][1]
+    assert PU.xf_diagnosis("Public", "bloqueado", ["a"], 123.0) == []          # el celular ya entró: nada que aconsejar
+    assert [k for k, _ in PU.xf_diagnosis("Private", "permitido", ["a"], 0)] == ["aislamiento"]
+
+
+def test_pasar_diagnostico(jv, ask, env, monkeypatch):
+    M = env["M"]
+    import json as _json
+    monkeypatch.setattr(jv, "IS_WIN", True)
+    monkeypatch.setattr(jv, "lan_ip", lambda: "192.168.1.10")
+    calls = []
+
+    def fake_run(args, timeout=20):
+        calls.append(args)
+        return "\r\n" + _json.dumps({"perfil": "Public", "activo": "True", "reglas": ["Allow|Private", "Block|Public"]})
+    monkeypatch.setattr(jv, "_pu_run", fake_run)
+    monkeypatch.setattr(jv, "_xf96_check_job", M._xf96_check_job)
+    rec = jv._rec
+    ask("pasar archivos")
+    assert _wait(lambda: any("red pública" in r for r, _ in rec.replies))
+    assert calls[0][0] == "powershell" and "192.168.1.10" in calls[0][-1]
+    st = jv.app.test_client().get("/pasar/estado").get_json()
+    assert st["perfil"] == "Public" and st["firewall"] == "bloqueado" and not st["celular"]
+    assert [c["id"] for c in st["consejos"]][:2] == ["red_publica", "firewall"]
+    assert st["otras"] == [f"http://172.20.0.1:{jv.settings['mobile_port']}/pasa/{M.xf96['token']}"]
+    html = jv.app.test_client().get("/pasar").get_data(as_text=True)
+    assert html.count("data:image/png;base64,") == 2 and "Otras direcciones" in html
+    assert jv.app.test_client().post("/pasar/ajustes", json={"que": "firewall"}, environ_base={"REMOTE_ADDR": "192.168.1.9"}).status_code == 403
+    jv.mobile_app.test_client().get(f"/pasa/{M.xf96['token']}")           # el celular entra
+    st = jv.app.test_client().get("/pasar/estado").get_json()
+    assert st["celular"] and st["consejos"] == []
+    n = len([r for r, _ in rec.replies if "red pública" in r])
+    jv.xf96_open()                                                          # misma sesión: no repite el aviso
+    assert len([r for r, _ in rec.replies if "red pública" in r]) == n
+
+
+def test_diagnostico_firewall_apagado(jv, env, monkeypatch):
+    import json as _json
+    monkeypatch.setattr(jv, "IS_WIN", True)
+    monkeypatch.setattr(jv, "lan_ip", lambda: "192.168.1.10")
+    monkeypatch.setattr(jv, "_pu_run", lambda args, timeout=20: _json.dumps({"perfil": "Private", "activo": "False", "reglas": []}))
+    d = jv.xf96_diagnose(force=True)
+    assert d["perfil"] == "Private" and d["firewall"] == ""
+    monkeypatch.setattr(jv, "_pu_run", lambda args, timeout=20: "basura")
+    assert jv.xf96_diagnose(force=True)["perfil"] == ""                     # si PowerShell falla, no inventa nada

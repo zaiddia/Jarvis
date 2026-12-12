@@ -104,7 +104,7 @@ def _pu_run(args, timeout=20):
 
 
 # ════════════════════════════════════════════════════════════════ 1. PASAR ARCHIVOS
-xf96 = {"token": "", "t": 0.0, "rx": [], "tx": [], "pend": [], "timer": None, "fails": {}}
+xf96 = {"token": "", "t": 0.0, "rx": [], "tx": [], "pend": [], "timer": None, "fails": {}, "seen": 0.0, "diag": None, "warned": False}
 _xf96_lock = threading.Lock()
 XF96_IDLE = 3600                                                 # el enlace se cierra solo tras una hora sin usarlo
 
@@ -119,8 +119,61 @@ def xf96_url():
     return f"http://{J.lan_ip()}:{J.settings['mobile_port']}/pasa/{xf96['token']}" if xf96["token"] else ""
 
 
+def xf96_urls():
+    """Todas las direcciones posibles (la primera es la del código grande)."""
+    return [f"http://{ip}:{J.settings['mobile_port']}/pasa/{xf96['token']}" for ip in J.lan_ips()] if xf96["token"] else []
+
+
+_XF96_PS = (r"$ErrorActionPreference='SilentlyContinue';$o=@{{perfil='';reglas=@()}};"
+            r"$i=(Get-NetIPAddress -IPAddress '{ip}').InterfaceIndex;"
+            r"if($i){{$o.perfil=(Get-NetConnectionProfile -InterfaceIndex $i).NetworkCategory.ToString()}};"
+            r"if($o.perfil){{$n=$o.perfil -replace 'DomainAuthenticated','Domain';$o.activo=(Get-NetFirewallProfile -Name $n).Enabled.ToString()}};"
+            r"$o.reglas=@(Get-NetFirewallApplicationFilter -Program '{exe}' | Get-NetFirewallRule | "
+            r"Where-Object {{$_.Direction.ToString() -eq 'Inbound' -and $_.Enabled.ToString() -eq 'True'}} | "
+            r"ForEach-Object {{$_.Action.ToString()+'|'+$_.Profile.ToString()}});"
+            r"$o | ConvertTo-Json -Compress")
+
+
+def xf96_diagnose(force=False):
+    """¿Por qué el celular podría no llegar? Tipo de red de Windows (pública/privada) y reglas del firewall para Jarvis.
+    Solo lee: no cambia nada de Windows. → {"perfil", "firewall", "ips"}"""
+    d = xf96["diag"]
+    if d and not force and time.time() - d["t"] < 60:
+        return d
+    import sys
+    ip = J.lan_ip()
+    out = {"perfil": "", "firewall": "", "ips": J.lan_ips(), "t": time.time()}
+    if J.IS_WIN and re.fullmatch(r"[\d.]+", ip):
+        script = _XF96_PS.format(ip=ip, exe=sys.executable.replace("'", "''"))
+        try:
+            raw = J._pu_run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], timeout=40).strip()
+            data = json.loads(raw[raw.find("{"):]) if "{" in raw else {}
+            rules = data.get("reglas") or []
+            out["perfil"] = str(data.get("perfil") or "")
+            out["firewall"] = ("" if str(data.get("activo", "")).lower() == "false"       # firewall de Windows apagado
+                               else PU.fw_verdict(rules if isinstance(rules, list) else [rules], out["perfil"]))
+        except Exception as e:                                   # noqa: BLE001
+            J.log_terminal(f"Pasar archivos: no pude revisar la red ({e}).", _PU_O["xf"])
+    xf96["diag"] = out
+    return out
+
+
+def _xf96_check_job():
+    d = J.xf96_diagnose(force=True)
+    tips = PU.xf_diagnosis(d["perfil"], d["firewall"], d["ips"], xf96["seen"])
+    first = next((txt for k, txt in tips if k in ("red_publica", "firewall")), "")
+    if first and not xf96["warned"]:
+        xf96["warned"] = True
+        J.reply("Ojo, puede que el celular no logre abrir la página. " + first + " En la ventana le dejé el botón para hacerlo.", _PU_O["xf"])
+    _xf96_emit()
+
+
 def xf96_public():
-    return {"abierto": bool(xf96["token"]), "url": xf96_url(), "carpeta": xf96_folder(),
+    d = xf96["diag"] or {"perfil": "", "firewall": "", "ips": []}
+    urls = xf96_urls()
+    return {"abierto": bool(xf96["token"]), "url": urls[0] if urls else "", "carpeta": xf96_folder(),
+            "celular": bool(xf96["seen"]), "otras": urls[1:4], "perfil": d["perfil"], "firewall": d["firewall"],
+            "consejos": [{"id": k, "txt": txt} for k, txt in PU.xf_diagnosis(d["perfil"], d["firewall"], urls, xf96["seen"])],
             "rx": [{"nombre": r["nombre"], "tam": PU.human_size(r["tam"]), "hora": time.strftime("%H:%M", time.localtime(r["t"]))}
                    for r in xf96["rx"][-60:]],
             "tx": [{"id": x["id"], "nombre": x["nombre"], "tam": PU.human_size(x["tam"])} for x in xf96["tx"]]}
@@ -135,10 +188,14 @@ def _xf96_emit():
 
 def xf96_open():
     with _xf96_lock:
-        if not xf96["token"] or time.time() - xf96["t"] > XF96_IDLE:
-            xf96.update(token=secrets.token_urlsafe(12), rx=[])
+        fresh = not xf96["token"] or time.time() - xf96["t"] > XF96_IDLE
+        if fresh:
+            xf96.update(token=secrets.token_urlsafe(12), rx=[], seen=0.0, warned=False)
         xf96["t"] = time.time()
-    return J.mobile_on()
+    ok = J.mobile_on()
+    if ok and fresh and J.IS_WIN:
+        threading.Thread(target=J._xf96_check_job, daemon=True, name="pasar-revisar").start()
+    return ok
 
 
 def xf96_close():
@@ -165,6 +222,10 @@ def _xf96_ok(token):
         xf96["fails"][ip] = (n + 1, time.time())
         return False
     xf96["t"] = time.time()
+    if not xf96["seen"]:
+        xf96["seen"] = time.time()
+        J.log_terminal(f"El celular ({ip}) abrió la página de pasar archivos.", _PU_O["xf"])
+        _xf96_emit()
     return True
 
 
@@ -221,8 +282,9 @@ def pu96_xf_page():
     _pu_local()
     if not xf96["token"]:
         J.xf96_open()
-    url = xf96_url()
-    return render_template("pasar96.html", qr=_pu_qr(url) if url and J.mobile.get("server") else "", url=url)
+    urls = xf96_urls() if J.mobile.get("server") else []
+    return render_template("pasar96.html", qr=_pu_qr(urls[0]) if urls else "", url=urls[0] if urls else "",
+                           otras=[{"url": u, "qr": _pu_qr(u)} for u in urls[1:4]])
 
 
 @J.app.route("/pasar/estado")
@@ -277,6 +339,27 @@ def pu96_xf_folder():
             subprocess.Popen(["explorer", "/select,", xf96["rx"][i]["ruta"]])
         else:
             os.startfile(xf96_folder())                          # noqa: S606
+    return {"ok": True}
+
+
+@J.app.route("/pasar/ajustes", methods=["POST"])
+def pu96_xf_settings():
+    """Abre la página de Windows para arreglarlo (usted hace el cambio; Jarvis no cambia nada de Windows)."""
+    from flask import request
+    _pu_local()
+    que = str((request.get_json(silent=True) or {}).get("que", ""))
+    if J.IS_WIN:
+        if que == "red_publica":
+            os.startfile("ms-settings:network-wifi")             # noqa: S606
+        elif que == "firewall":
+            subprocess.Popen(["control.exe", "/name", "Microsoft.WindowsFirewall", "/page", "pageConfigureApps"])
+    return {"ok": True}
+
+
+@J.app.route("/pasar/revisar", methods=["POST"])
+def pu96_xf_recheck():
+    _pu_local()
+    threading.Thread(target=J._xf96_check_job, daemon=True, name="pasar-revisar").start()
     return {"ok": True}
 
 
@@ -960,7 +1043,7 @@ def puente96_voice(text, t):
     return False
 
 
-__all__ = ["xf96", "xf96_folder", "xf96_url", "xf96_public", "xf96_open", "xf96_close", "pu96_xf_page", "pu96_xf_state",
+__all__ = ["xf96_urls", "xf96_diagnose", "_xf96_check_job", "pu96_xf_settings", "pu96_xf_recheck", "xf96", "xf96_folder", "xf96_url", "xf96_public", "xf96_open", "xf96_close", "pu96_xf_page", "pu96_xf_state",
            "pu96_xf_share", "pu96_xf_remove", "pu96_xf_folder", "pu96_xf_close", "pu96_xf_phone", "pu96_xf_upload", "pu96_xf_list",
            "pu96_xf_download", "lan96", "lan96_scan", "lan96_watch_tick", "pu96_lan_page", "pu96_lan_data", "pu96_lan_rescan",
            "pu96_lan_name", "pu96_lan_watch", "nm96", "nm96_note_speed", "nm96_tick", "nm96_report", "open_browser_page",

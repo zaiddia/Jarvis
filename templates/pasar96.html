@@ -7,9 +7,10 @@
 <style>{% include "_aurora.css" %}</style>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body, html[data-look] body { height: 100%; background: radial-gradient(1200px 700px at 20% -10%, #14304a 0%, #070d16 60%) !important; color: #e6f1ff; }
+  html, body, html[data-look] body { height: 100%; background: radial-gradient(1200px 700px at 20% -10%, #14304a 0%, #070d16 60%) !important; color: #e6f1ff; background-attachment: fixed !important; }
   body { font: 15px/1.45 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; display: grid; grid-template-columns: 300px 1fr; gap: 22px; padding: 22px; min-height: 100vh; }
   h1 { font-size: 20px; letter-spacing: .02em; } h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .14em; color: #7fb2e0; margin: 4px 0 10px; }
+  aside.card { max-height: calc(100vh - 44px); overflow-y: auto; }
   .card { background: rgba(255, 255, 255, .04); border: 1px solid rgba(120, 190, 255, .18); border-radius: 18px; padding: 18px; }
   .qr { background: #fff; border-radius: 14px; padding: 10px; display: grid; place-items: center; margin: 14px 0 10px; }
   .qr img { width: 100%; image-rendering: pixelated; }
@@ -29,6 +30,14 @@
   .btn { padding: 8px 12px; font-size: 13.5px; margin-top: 12px; width: 100%; }
   .btn.red { border-color: rgba(255, 130, 120, .5); color: #ffb4aa; }
   .empty { color: #7d93ad; font-size: 13.5px; padding: 6px 2px; }
+  #est { margin-top: 12px; font-size: 14px; font-weight: 600; color: #ffd27a; display: flex; gap: 8px; align-items: center; }
+  #est.ok { color: #7dffb0; } #est i { width: 9px; height: 9px; border-radius: 50%; background: currentColor; animation: pu 1.4s infinite; }
+  #est.ok i { animation: none; } @keyframes pu { 50% { opacity: .25; } }
+  #help { display: none; margin-top: 12px; border-radius: 14px; padding: 12px; background: rgba(255, 190, 90, .08); border: 1px solid rgba(255, 190, 90, .35); font-size: 13px; }
+  #help b { display: block; color: #ffd27a; margin-bottom: 6px; font-size: 13.5px; }
+  #help p { margin: 0 0 8px; color: #e9dcc5; } #help button { margin: 0 0 10px; width: 100%; }
+  details { margin-top: 10px; font-size: 13px; color: #9fb4cc; } details summary { cursor: pointer; }
+  .alt { margin-top: 8px; } .alt img { width: 120px; background: #fff; padding: 5px; border-radius: 8px; display: block; } .alt span { font: 11.5px ui-monospace, Consolas, monospace; word-break: break-all; }
 </style>
 </head>
 <body>
@@ -37,6 +46,10 @@
   {% if qr %}
     <div class="qr"><img src="{{ qr }}" alt="Código QR para el celular"></div>
     <div class="url">{{ url }}</div>
+    <div id="est"><i></i><span>Esperando a que el celular abra la página…</span></div>
+    <div id="help"><b>¿El celular no abre la página?</b><div id="tips"></div><button class="btn" id="recheck">Ya lo cambié: revisar otra vez</button></div>
+    {% if otras %}<details><summary>Otras direcciones de este computador</summary>
+      {% for o in otras %}<div class="alt"><img src="{{ o.qr }}" alt="QR"><span>{{ o.url }}</span></div>{% endfor %}</details>{% endif %}
     <p class="hint">Escanéelo con la cámara del celular. El celular debe estar en la misma wifi que este computador. El código deja de servir al cerrar esta ventana con «Terminar» o tras una hora sin usarlo.</p>
   {% else %}
     <p class="off">El panel del celular está apagado. Enciéndalo en Ajustes › Windows y celular y vuelva a abrir esta ventana.</p>
@@ -61,8 +74,25 @@
       : '<li class="empty">Todavía no ha llegado nada.</li>';
     $("#tx").innerHTML = s.tx.length ? s.tx.map((x) => `<li><span class="n">${esc(x.nombre)}</span><small>${esc(x.tam)}</small><button data-id="${esc(x.id)}">Quitar</button></li>`).join("")
       : '<li class="empty">Nada por ahora.</li>';
+    const est = $("#est");
+    if (est) {
+      est.classList.toggle("ok", !!s.celular);
+      est.querySelector("span").textContent = s.celular ? "El celular ya entró ✓" : "Esperando a que el celular abra la página…";
+      const urgent = s.consejos.some((c) => c.id === "red_publica" || c.id === "firewall");
+      const show = !s.celular && s.consejos.length && (urgent || Date.now() - t0 > 25000);
+      $("#help").style.display = show ? "block" : "none";
+      const key = JSON.stringify(s.consejos);
+      if (show && key !== lastTips) {
+        lastTips = key;
+        $("#tips").innerHTML = s.consejos.map((c) => `<p>${esc(c.txt)}</p>` + (c.id === "red_publica" ? '<button class="btn" data-fix="red_publica">Abrir la configuración de la wifi</button>'
+          : c.id === "firewall" ? '<button class="btn" data-fix="firewall">Abrir los permisos del firewall</button>' : "")).join("");
+      }
+    }
     if (!s.abierto) $("#drop").innerHTML = "<b>El paso de archivos está cerrado.</b>Diga «pasar archivos» para abrirlo otra vez.";
   }
+  const t0 = Date.now(); let lastTips = "";
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-fix]"); if (b) post("/pasar/ajustes", { que: b.dataset.fix }); });
+  const rc = $("#recheck"); if (rc) rc.onclick = () => { rc.textContent = "Revisando…"; post("/pasar/revisar").then(() => setTimeout(() => { rc.textContent = "Ya lo cambié: revisar otra vez"; refresh(); }, 4000)); };
   const refresh = () => fetch("/pasar/estado").then((r) => r.json()).then(draw).catch(() => {});
   $("#rx").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) post("/pasar/carpeta", { i: +b.dataset.i }); });
   $("#tx").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) post("/pasar/quitar", { id: b.dataset.id }).then(refresh); });
