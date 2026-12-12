@@ -157,6 +157,33 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Siete experiencias más: del salón al espacio (v12.95)
+
+- **Laboratorio espacial.** «¿Dónde está la estación espacial?»: un globo con la Estación Espacial Internacional en vivo
+  (su altura, rapidez, cuánto tarda una vuelta —T = 2π(R + h)/v— y a qué distancia está de Cali). Pestañas «Peso en otros
+  mundos» (P = m·g en la Luna, Marte, Júpiter…) y «Viaje a Marte» (órbita de Hohmann: ~259 días; lo que tarda la luz hoy).
+  Por voz: «cuánto pesaría en Marte una persona de 45 kilos», «cuánto dura un viaje a Marte», «cuánto tarda un mensaje
+  desde Marte». Necesita internet para la Estación. Contornos de los continentes: Natural Earth (dominio público) vía
+  world-atlas (licencia ISC).
+- **Búsqueda del tesoro con QR.** «Prepara una búsqueda del tesoro de fracciones con 6 estaciones y 4 equipos lugares:
+  biblioteca, cancha, cafetería…»: tarjetas con QR para imprimir y esconder (con la hoja de respuestas para el docente),
+  cada equipo empieza en un lugar distinto, resuelve en el celular y recibe la pista del siguiente lugar; tablero en vivo.
+  Las respuestas se comprueban con cálculo cuando se puede. «Termina la búsqueda del tesoro» da el podio.
+- **Hologramas en pirámide.** «Muéstrales el holograma del dodecaedro»: el sólido en cuatro vistas para una pirámide de
+  acetato (11 sólidos); los celulares lo abren con un QR. «Plantilla de la pirámide» abre el molde para imprimir.
+- **Micro:bit o Arduino en vivo.** «Conecta el micro:bit»: lo que miden sus sensores aparece en una gráfica en vivo; con
+  «Ajustar» se busca la recta, parábola o exponencial que los describe; exporta CSV. «Programa para el micro:bit» muestra
+  el código para cargarle a la placa (también para Arduino).
+- **Música con matemáticas.** «Toca la música de pi» (también e, Fibonacci y los primos), con el círculo de los dígitos;
+  y «las proporciones de Pitágoras»: un monocordio donde se oye y se ve la octava 2:1, la quinta 3:2 y la cuarta 4:3.
+- **¿Quién quiere ser matemático?** «Juguemos quién quiere ser matemático de geometría para 9B»: 10 preguntas en
+  escalera (puntos seguros en la 5.ª y la 10.ª), con 50:50, pregunta al público (votan desde el celular) y llamada a
+  Jarvis (una pista, no la respuesta). Por voz: «la B», «siguiente», «nos retiramos». Las preguntas con números se
+  comprueban con cálculo exacto: si la IA marcó mal la correcta, se corrige; si la correcta no está, se descarta.
+- **Laboratorio de datos reales.** «Abre el laboratorio de datos con la temperatura de Cali» (o «el dólar», o «ajusta
+  estos datos: 1 2; 2 4; 3 7»): recta, parábola y exponencial con su R², cuál explica mejor (con R² ajustado) y la
+  predicción, con el aviso de que predecir lejos de los datos es arriesgado.
+
 ## Cinco experiencias para el aula (v12.94)
 
 - **Escuchar las funciones.** «Escucha la parábola», «haz sonar y = 2x² − 3», «cómo suena sen x»: en la graficadora, un

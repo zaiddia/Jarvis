@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pregunta al público</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, html[data-look] body { background: #02051a !important; color: #fff; }
+  body { font-family: system-ui, "Segoe UI", sans-serif; padding: 20px 16px 40px; line-height: 1.45; }
+  .tag { font: 800 12px system-ui; letter-spacing: .2em; color: #ffd36e; text-transform: uppercase; }
+  h1 { font-size: 21px; margin: 8px 0 16px; }
+  .opts { display: grid; gap: 10px; }
+  .opts button { font: 700 19px system-ui; padding: 15px; border-radius: 14px; border: 2px solid #6fa8ff; background: #0d2d7a; color: #fff; text-align: left; }
+  .opts button b { color: #ffd36e; margin-right: 8px; }
+  .opts button.sel { background: #ff9a2e; border-color: #ffd36e; }
+  .opts button[hidden] { display: none; }
+  #msg { margin-top: 16px; font-weight: 700; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<div class="tag">👥 Pregunta al público</div>
+<h1 id="q">…</h1>
+<div class="opts" id="opts"></div>
+<p id="msg"></p>
+<script>
+(() => {
+  const CODE = {{ code|tojson }};
+  let dev = ""; try { dev = localStorage.getItem("qq95dev") || ""; } catch (e) { /* */ }
+  if (!dev) { dev = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join(""); try { localStorage.setItem("qq95dev", dev); } catch (e) { /* */ } }
+  let qi = -1, mine = null;
+  const msg = document.getElementById("msg");
+  async function poll() {
+    try {
+      const d = await fetch(`/qq/${CODE}/estado`).then((r) => r.json());
+      if (d.i !== qi) { qi = d.i; mine = null; msg.textContent = ""; }
+      document.getElementById("q").textContent = d.abierto ? d.pregunta : "Espera: la votación del público se abre cuando lo pidan en el concurso.";
+      const box = document.getElementById("opts"); box.innerHTML = "";
+      if (d.abierto) d.opciones.forEach((o, k) => { const b = document.createElement("button"); b.hidden = !o; b.className = mine === k ? "sel" : "";
+        b.innerHTML = `<b>${"ABCD"[k]}</b>`; b.appendChild(document.createTextNode(o));
+        b.onclick = async () => { const r = await fetch(`/qq/${CODE}/votar`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dev, voto: k }) }).then((x) => x.json()).catch(() => ({ ok: false, msg: "Sin conexión." }));
+          if (r.ok) mine = k; msg.textContent = r.msg; poll(); };
+        box.appendChild(b); });
+    } catch (e) { msg.textContent = "Sin conexión con Jarvis."; }
+  }
+  poll(); setInterval(poll, 2500);
+})();
+</script>
+</body>
+</html>

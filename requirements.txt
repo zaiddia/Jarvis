@@ -31,6 +31,8 @@ websockets
 python-pptx
 openpyxl
 qrcode
+# 12.95: leer el micro:bit o el Arduino por el cable USB (sensores en vivo).
+pyserial
 pywin32
 # 8.9: cifrado de los datos de estudiantes (notas, observador, cursos y diario de clase)
 cryptography

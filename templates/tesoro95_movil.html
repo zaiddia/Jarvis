@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tarjeta {{ n }} · Tesoro</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, html[data-look] body { background: #0d0803 !important; color: #fff5e0; }
+  body { font-family: system-ui, "Segoe UI", sans-serif; padding: 20px 18px 40px; line-height: 1.5; }
+  .tag { font: 700 12px system-ui; letter-spacing: .16em; color: #e0b46a; text-transform: uppercase; }
+  h1 { font-size: 26px; margin: 4px 0 12px; color: #ffd36e; }
+  .prob { font-size: 19px; background: rgba(255, 220, 150, .07); border: 1px solid rgba(255, 210, 120, .25); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+  select, input { width: 100%; font: 600 19px system-ui; padding: 12px; border-radius: 12px; border: 2px solid #5a4318; background: #1a1206; color: #fff; margin-bottom: 10px; }
+  button { width: 100%; font: 800 20px system-ui; padding: 14px; border-radius: 14px; border: 0; background: #ffb347; color: #2b1d07; }
+  #msg { margin-top: 16px; font-size: 19px; font-weight: 700; min-height: 1.5em; }
+  #msg.ok { color: #7dffb0; } #msg.bad { color: #ff9a8a; }
+</style>
+</head>
+<body>
+<div class="tag">🗺️ {{ tema }}</div>
+<h1>Tarjeta {{ n }}</h1>
+<div class="prob">{{ problema }}</div>
+<select id="team"><option value="">— ¿Qué equipo son? —</option>{% for e in equipos %}<option value="{{ loop.index0 }}">{{ e }}</option>{% endfor %}</select>
+<input id="ans" inputmode="decimal" placeholder="Respuesta (un número)" autocomplete="off">
+<button id="go">Enviar respuesta</button>
+<p id="msg"></p>
+<script>
+(() => {
+  const sel = document.getElementById("team"), msg = document.getElementById("msg");
+  try { const t = localStorage.getItem("tq95team_{{ code }}"); if (t !== null) sel.value = t; } catch (e) { /* */ }
+  sel.onchange = () => { try { localStorage.setItem("tq95team_{{ code }}", sel.value); } catch (e) { /* */ } };
+  document.getElementById("go").onclick = async () => {
+    if (sel.value === "") { msg.className = "bad"; msg.textContent = "Primero elijan su equipo."; return; }
+    const r = await fetch("/tq/{{ code }}/{{ token }}/responder", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ equipo: parseInt(sel.value, 10), respuesta: document.getElementById("ans").value }) })
+      .then((x) => x.json()).catch(() => ({ ok: false, msg: "Sin conexión con Jarvis (¿están en la wifi del colegio?)." }));
+    msg.className = r.ok ? "ok" : "bad"; msg.textContent = r.msg;
+  };
+})();
+</script>
+</body>
+</html>

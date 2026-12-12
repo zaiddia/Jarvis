@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Quién quiere ser matemático? · Jarvis</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, html[data-look] body { height: 100%; overflow: hidden; color: #fff;
+    background: radial-gradient(ellipse at 50% -10%, rgba(124, 92, 255, .55), transparent 55%), radial-gradient(ellipse at 50% 120%, #0a2a6e, #02051a 70%) !important;
+    font: 18px/1.4 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+  body { display: grid; grid-template-columns: 1fr 250px; gap: 22px; padding: 22px 26px; }
+  main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .title { font: 800 15px system-ui; letter-spacing: .25em; color: #ffd36e; text-transform: uppercase; text-align: center; text-shadow: 0 0 18px rgba(255, 211, 110, .5); }
+  .life { display: flex; justify-content: center; gap: 14px; }
+  .life button { width: 74px; height: 48px; border-radius: 50%; border: 2px solid #6fa8ff; background: rgba(10, 30, 90, .7); color: #fff; font: 800 16px system-ui;
+                 cursor: pointer; box-shadow: 0 0 16px rgba(111, 168, 255, .4); }
+  .life button:disabled { opacity: .25; text-decoration: line-through; cursor: default; box-shadow: none; }
+  .q { position: relative; padding: 26px 40px; text-align: center; font-size: clamp(22px, 2.6vw, 34px); font-weight: 600; min-height: 130px; display: grid; place-items: center;
+       background: linear-gradient(180deg, #0d2d7a, #061640); border: 3px solid #6fa8ff; clip-path: polygon(4% 0, 96% 0, 100% 50%, 96% 100%, 4% 100%, 0 50%); }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 22px; }
+  .op { padding: 16px 34px; font-size: clamp(18px, 2vw, 26px); text-align: left; color: #fff; cursor: pointer; border: 3px solid #6fa8ff;
+        background: linear-gradient(180deg, #0d2d7a, #061640); clip-path: polygon(5% 0, 95% 0, 100% 50%, 95% 100%, 5% 100%, 0 50%); transition: .25s; }
+  .op b { color: #ffd36e; margin-right: 10px; }
+  .op.hide { visibility: hidden; }
+  .op.sel { background: linear-gradient(180deg, #ff9a2e, #c45d00); border-color: #ffd36e; }
+  .op.ok { background: linear-gradient(180deg, #2ecc71, #138a46); border-color: #b6ffcf; animation: blink .4s 4; }
+  .op.bad { background: linear-gradient(180deg, #e74c3c, #8e1c12); }
+  @keyframes blink { 50% { filter: brightness(1.5); } }
+  #msg { text-align: center; font-size: 20px; min-height: 1.4em; color: #cfe3ff; }
+  .act { display: flex; justify-content: center; gap: 12px; }
+  .act button { font: 700 16px system-ui; padding: 10px 18px; border-radius: 12px; border: 1px solid #6fa8ff; background: rgba(10, 30, 90, .7); color: #fff; cursor: pointer; }
+  aside { display: flex; flex-direction: column-reverse; gap: 4px; justify-content: center; }
+  .lv { display: flex; justify-content: space-between; padding: 5px 12px; border-radius: 8px; font: 700 17px system-ui; color: #ffb547; }
+  .lv.safe { color: #fff; } .lv.now { background: #ff9a2e; color: #1a0a00; } .lv.done { color: #6f86a6; }
+  #aud { position: fixed; inset: auto 300px 30px auto; display: none; gap: 18px; align-items: flex-end; padding: 16px 20px; border-radius: 16px; background: rgba(2, 8, 30, .92);
+         border: 2px solid #6fa8ff; z-index: 5; }
+  #aud.on { display: flex; }
+  #aud img { width: 150px; background: #fff; border-radius: 10px; padding: 6px; }
+  .bars { display: flex; gap: 14px; align-items: flex-end; height: 160px; }
+  .bars div { width: 42px; text-align: center; font-weight: 700; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+  .bars i { display: block; background: linear-gradient(180deg, #ffd36e, #ff9a2e); border-radius: 6px 6px 0 0; transition: height .5s; }
+  #wait { display: grid; place-items: center; height: 100%; font-size: 26px; color: #cfe3ff; grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="title">¿Quién quiere ser matemático?</div>
+  <div class="life"><button id="l5050" title="Cincuenta-cincuenta">50:50</button><button id="lpub" title="Pregunta al público">👥</button><button id="ljar" title="Llamada a Jarvis">📞</button></div>
+  <div class="q" id="q">Preparando las preguntas…</div>
+  <div class="opts" id="opts"></div>
+  <div id="msg"></div>
+  <div class="act"><button id="bnext">Siguiente ➜</button><button id="bquit">Retirarse</button></div>
+</main>
+<aside id="ladder"></aside>
+<div id="aud"><img id="qr" alt="QR para votar"><div class="bars" id="bars"></div></div>
+<script src="{{ url_for('static', filename='vendor/socket.io.min.js', v=asset_v) }}"></script>
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const socket = typeof io === "function" ? io() : null;
+  const send = (op, idx) => socket && socket.emit("qq95_do", { op, idx });
+  let last = { i: -1, estado: "" }, actx = null;
+  const audio = () => { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); return actx; };
+  function note(f, t, d, type = "triangle", v = .18) { try { const a = audio(), o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f;
+    o.connect(g).connect(a.destination); const s = a.currentTime + t; g.gain.setValueAtTime(.0001, s); g.gain.exponentialRampToValueAtTime(v, s + .02);
+    g.gain.exponentialRampToValueAtTime(.0001, s + d); o.start(s); o.stop(s + d + .05); } catch (e) { /* sin audio */ } }
+  const sfx = { pregunta: () => [196, 233, 294].forEach((f, k) => note(f, k * .12, 1.6, "sine", .1)),
+                bien: () => [523, 659, 784, 1047].forEach((f, k) => note(f, k * .11, .5)),
+                mal: () => { note(110, 0, .9, "sawtooth", .12); note(104, .05, .9, "sawtooth", .1); },
+                ganador: () => [523, 659, 784, 1047, 784, 1047].forEach((f, k) => note(f, k * .14, .6)) };
+  function render(d) {
+    if (!d.on) { document.body.innerHTML = '<div id="wait">El concurso terminó. ¡Gracias por jugar!</div>'; return; }
+    $("q").textContent = d.pregunta;
+    $("opts").innerHTML = d.opciones.map((o, k) => {
+      let cls = "op"; if (d.ocultas.includes(k)) cls += " hide";
+      if (d.correcta !== null && k === d.correcta && d.estado !== "retiro") cls += " ok"; else if (d.elegida === k) cls += d.correcta === null ? " sel" : " bad";
+      return `<div class="${cls}" data-k="${k}"><b>${"ABCD"[k]}:</b></div>`; }).join("");
+    document.querySelectorAll(".op").forEach((el, k) => { el.appendChild(document.createTextNode(d.opciones[k])); el.onclick = () => { if (d.estado === "pregunta") send("responder", k); }; });
+    $("l5050").disabled = !d.ayudas["5050"]; $("lpub").disabled = !d.ayudas.publico; $("ljar").disabled = !d.ayudas.jarvis;
+    $("msg").textContent = d.pista ? "📞 " + d.pista : (d.explicacion || "");
+    $("bnext").style.display = d.estado === "bien" ? "" : "none"; $("bquit").style.display = d.estado === "pregunta" ? "" : "none";
+    $("ladder").innerHTML = d.escalera.map((p, k) => `<div class="lv ${d.seguras.includes(k) ? "safe" : ""} ${k === d.i ? "now" : k < d.i ? "done" : ""}"><span>${k + 1}</span><span>${p.toLocaleString("es-CO")}</span></div>`).join("");
+    $("aud").classList.toggle("on", d.publico_abierto || (d.publico.some((x) => x) && d.estado === "pregunta"));
+    if (d.qr) $("qr").src = d.qr; $("qr").style.display = d.publico_abierto ? "" : "none";
+    const tot = Math.max(1, d.publico.reduce((a, b) => a + b, 0));
+    $("bars").innerHTML = d.publico.map((v, k) => `<div><span>${Math.round(100 * v / tot)}%</span><i style="height:${120 * v / tot}px"></i><span>${"ABCD"[k]}</span></div>`).join("");
+    if (d.i !== last.i && d.estado === "pregunta") sfx.pregunta();
+    if (d.estado !== last.estado) { if (d.estado === "bien") sfx.bien(); if (d.estado === "fin_mal") sfx.mal(); if (d.estado === "ganador") sfx.ganador(); }
+    last = { i: d.i, estado: d.estado };
+  }
+  $("l5050").onclick = () => send("5050"); $("lpub").onclick = () => send("publico"); $("ljar").onclick = () => send("jarvis");
+  $("bnext").onclick = () => send("siguiente"); $("bquit").onclick = () => send("retiro");
+  document.addEventListener("pointerdown", () => audio(), { once: true });
+  fetch("/concurso/estado").then((r) => r.json()).then(render).catch(() => {});
+  if (socket) socket.on("qq95", render);
+  setInterval(() => fetch("/concurso/estado").then((r) => r.json()).then(render).catch(() => {}), 6000);
+})();
+</script>
+</body>
+</html>

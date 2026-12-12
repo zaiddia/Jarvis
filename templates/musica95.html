@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Música con matemáticas · Jarvis</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, html[data-look] body { height: 100%; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #150d2a, #04030a 75%) !important;
+               color: #f1eaff; font: 15px/1.45 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+  #top { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 6px; border-radius: 14px; background: rgba(20, 12, 40, .7); z-index: 3; }
+  #top button { font: 600 14px system-ui; color: #d9ccff; background: transparent; border: 0; padding: 8px 14px; border-radius: 10px; cursor: pointer; }
+  #top button.on { background: rgba(199, 166, 255, .18); color: #fff; box-shadow: inset 0 0 0 1px rgba(199, 166, 255, .5); }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  #panel { position: fixed; left: 16px; bottom: 16px; width: min(460px, calc(100% - 32px)); padding: 14px 16px; border-radius: 16px; background: rgba(20, 12, 40, .78);
+           border: 1px solid rgba(199, 166, 255, .22); z-index: 3; }
+  #panel h1 { font-size: 20px; } #panel p { color: #cbbde8; font-size: 14px; margin-top: 4px; }
+  .ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .ctl button { font: 700 14px system-ui; color: #fff; background: #7c5cff; border: 0; border-radius: 10px; padding: 8px 14px; cursor: pointer; }
+  .ctl button.sec { background: rgba(255, 255, 255, .08); border: 1px solid rgba(199, 166, 255, .3); }
+  #strip { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); font: 700 28px ui-monospace, Consolas, monospace; letter-spacing: .12em;
+           color: #6e5f99; white-space: nowrap; z-index: 2; }
+  #strip b { color: #fff; text-shadow: 0 0 16px #c7a6ff; }
+  #pyth { position: fixed; right: 16px; bottom: 16px; display: none; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 520px; z-index: 3; }
+  #pyth button { font: 700 15px system-ui; color: #fff; background: rgba(124, 92, 255, .25); border: 1px solid rgba(199, 166, 255, .45); border-radius: 12px;
+                 padding: 10px 14px; cursor: pointer; text-align: left; }
+  #pyth button small { display: block; font-weight: 500; color: #cbbde8; }
+</style>
+</head>
+<body>
+<div id="top"><button data-m="pi">π</button><button data-m="e">e</button><button data-m="fibonacci">Fibonacci</button><button data-m="primos">Primos</button><button data-m="pitagoras">Pitágoras</button></div>
+<div id="strip"></div>
+<canvas id="cv"></canvas>
+<div id="panel"><h1 id="tt"></h1><p id="dd"></p>
+  <div class="ctl" id="ctl"><button id="play">▶ Tocar</button><button class="sec" id="restart">⟲ Desde el inicio</button>
+    <label>Velocidad <input type="range" id="tempo" min="2" max="12" value="5"></label></div></div>
+<div id="pyth"></div>
+<script>
+(() => {
+  "use strict";
+  const PI = {{ pi|tojson }}, E = {{ e|tojson }}, FIB = {{ fib|tojson }}.map(Number), PR = {{ primos|tojson }}, PYTH = {{ pitagoras|tojson }};
+  const NOTES = [261.63, 293.66, 329.63, 349.23, 392.0, 440.0, 493.88, 523.25, 587.33, 659.25];
+  const NAMES = ["do", "re", "mi", "fa", "sol", "la", "si", "do", "re", "mi"];
+  const INFO = {
+    pi: ["La música de π", "Cada dígito es una nota: 0 = do, 1 = re, 2 = mi… Las cuerdas unen un dígito con el siguiente. π es irracional: su melodía nunca se repite."],
+    e: ["La música del número e", "e = 2,71828… también es irracional: sus dígitos no forman un patrón que se repita."],
+    fibonacci: ["La música de Fibonacci", "Cada número de Fibonacci (1, 1, 2, 3, 5, 8…) se divide entre 8 y el residuo elige la nota. ¡Los residuos se repiten cada 12 números!"],
+    primos: ["La música de los primos", "Cada primo da una nota (su residuo entre 7) y el salto hasta el siguiente primo da la duración: los primos se van separando, pero de forma irregular."],
+    pitagoras: ["Las proporciones de Pitágoras", "Si la cuerda vibra entera suena un do. Con la mitad suena la octava (2:1); con 2/3, la quinta (3:2); con 3/4, la cuarta (4:3). Toque cada intervalo."]};
+  const $ = (id) => document.getElementById(id), cv = $("cv"), ctx = cv.getContext("2d");
+  let W = 0, H = 0, DPR = 1, mode = {{ modo|tojson }}, i = 0, playing = false, timer = 0, chords = [], cur = -1, pluck = null;
+  let actx = null; const audio = () => { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); return actx; };
+  function tone(f, dur = .5, when = 0, vol = .22) {
+    const a = audio(), t = a.currentTime + when, o = a.createOscillator(), o2 = a.createOscillator(), g = a.createGain();
+    o.type = "triangle"; o2.type = "sine"; o.frequency.value = f; o2.frequency.value = f * 2; o.connect(g); o2.connect(g); g.connect(a.destination);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + dur + .35);
+    o.start(t); o2.start(t); o.stop(t + dur + .4); o2.stop(t + dur + .4);
+  }
+  function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; }
+  addEventListener("resize", resize); resize();
+  function seq() { return mode === "pi" ? PI : mode === "e" ? E : null; }
+  function step() {
+    if (!playing) return;
+    let note, len = 1, label;
+    if (mode === "pi" || mode === "e") { const s = seq(); if (i >= s.length) { stop(); return; } note = +s[i]; label = s[i]; }
+    else if (mode === "fibonacci") { if (i >= FIB.length) { stop(); return; } note = FIB[i] % 8; label = FIB[i]; }
+    else { if (i >= PR.length - 1) { stop(); return; } note = PR[i] % 7; len = Math.min(3, (PR[i + 1] - PR[i]) / 2); label = PR[i]; }
+    const sp = 60 / (+$("tempo").value * 30);
+    tone(NOTES[note], sp * len * 1.2);
+    if (cur >= 0) chords.push([cur, note, performance.now()]); if (chords.length > 900) chords.shift();
+    cur = note; strip(label); i++;
+    timer = setTimeout(step, sp * len * 1000);
+  }
+  function strip(label) {
+    let s;
+    if (mode === "pi" || mode === "e") { const q = seq(), a = Math.max(1, i - 14);
+      s = (mode === "pi" ? "π = 3," : "e = 2,") + (a > 1 ? "…" : "") + q.slice(a, i) + "<b>" + q[i] + "</b>" + q.slice(i + 1, i + 8) + "…"; }
+    else { const arr = mode === "fibonacci" ? FIB : PR, a = Math.max(0, i - 5); s = arr.slice(a, i).join(" ") + " <b>" + arr[i] + "</b> " + arr.slice(i + 1, i + 4).join(" "); }
+    $("strip").innerHTML = s;
+  }
+  function stop() { playing = false; clearTimeout(timer); $("play").textContent = "▶ Tocar"; }
+  function setMode(m) {
+    stop(); mode = m; i = 0; chords = []; cur = -1; $("strip").innerHTML = "";
+    if (m === "pi" || m === "e") i = 1;                                 // se empieza en los decimales (el 3 o el 2 va aparte)
+    document.querySelectorAll("#top button").forEach((b) => b.classList.toggle("on", b.dataset.m === m));
+    $("tt").textContent = INFO[m][0]; $("dd").textContent = INFO[m][1];
+    $("ctl").style.display = m === "pitagoras" ? "none" : "flex"; $("pyth").style.display = m === "pitagoras" ? "flex" : "none";
+  }
+  $("play").onclick = () => { audio(); if (playing) { stop(); return; } playing = true; $("play").textContent = "⏸ Pausar"; step(); };
+  $("restart").onclick = () => { setMode(mode); };
+  document.querySelectorAll("#top button").forEach((b) => b.onclick = () => setMode(b.dataset.m));
+  $("pyth").innerHTML = PYTH.map(([n, r, L], k) => `<button data-k="${k}">${n}<small>${r} · cuerda ${L === 1 ? "entera" : (Math.round(L * 1000) / 1000).toString().replace(".", ",")}</small></button>`).join("");
+  document.querySelectorAll("#pyth button").forEach((b) => b.onclick = () => { const [, , L] = PYTH[+b.dataset.k], f = 261.63 / L;
+    tone(261.63, .7, 0); tone(f, .7, .8); tone(261.63, 1.2, 1.7, .16); tone(f, 1.2, 1.7, .16); pluck = { L, t: performance.now() }; });
+  function frame(t) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
+    if (mode === "pitagoras") {                                         // el monocordio
+      const x0 = W * .12, x1 = W * .88, y = H * .45, L = pluck ? pluck.L : 1, xb = x0 + (x1 - x0) * L, age = pluck ? (t - pluck.t) / 1000 : 9;
+      ctx.strokeStyle = "#6e5f99"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x0, y + 40); ctx.lineTo(x1, y + 40); ctx.stroke();
+      [x0, x1].forEach((x) => { ctx.fillStyle = "#6e5f99"; ctx.fillRect(x - 4, y - 6, 8, 52); });
+      ctx.fillStyle = "#ffd36e"; ctx.beginPath(); ctx.moveTo(xb, y + 4); ctx.lineTo(xb - 10, y + 40); ctx.lineTo(xb + 10, y + 40); ctx.fill();
+      const amp = 26 * Math.exp(-age * 1.3), nn = age < .8 ? 1 : 1;
+      const wave = (a, b, k) => { ctx.beginPath(); for (let x = a; x <= b; x += 3) { const u = (x - a) / (b - a); const yy = y + amp * Math.sin(Math.PI * u * nn) * Math.sin(t / (k * 14)); x === a ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy); } ctx.stroke(); };
+      ctx.lineWidth = 2.5; ctx.strokeStyle = "#c7a6ff"; ctx.shadowColor = "#c7a6ff"; ctx.shadowBlur = 12;
+      if (age < .8) wave(x0, x1, 1); else wave(x0, xb, L); ctx.shadowBlur = 0;
+      ctx.fillStyle = "#cbbde8"; ctx.font = "600 16px system-ui"; ctx.textAlign = "center";
+      ctx.fillText(pluck ? `Cuerda: ${L === 1 ? "entera" : (Math.round(L * 1000) / 1000).toString().replace(".", ",")} · frecuencia × ${(1 / L).toFixed(3).replace(/\.?0+$/, "").replace(".", ",")}` : "Toque un intervalo", W / 2, y + 90);
+      ctx.textAlign = "left";
+    } else {                                                            // el círculo de los dígitos
+      const cx = W / 2 + (W > 1000 ? 150 : 0), cy = H * .53, r = Math.min(W, H) * .32, n = mode === "fibonacci" ? 8 : mode === "primos" ? 7 : 10;
+      const pos = (k) => { const a = -Math.PI / 2 + (k + .5) * 2 * Math.PI / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+      for (let k = 0; k < n; k++) { const a0 = -Math.PI / 2 + k * 2 * Math.PI / n, a1 = a0 + 2 * Math.PI / n;
+        ctx.strokeStyle = `hsla(${k * 360 / n},80%,65%,${k === cur ? 1 : .55})`; ctx.lineWidth = k === cur ? 10 : 6; ctx.beginPath(); ctx.arc(cx, cy, r + 14, a0 + .03, a1 - .03); ctx.stroke();
+        const [lx, ly] = [cx + (r + 40) * Math.cos((a0 + a1) / 2), cy + (r + 40) * Math.sin((a0 + a1) / 2)];
+        ctx.fillStyle = "#d9ccff"; ctx.font = "600 14px system-ui"; ctx.textAlign = "center"; ctx.fillText(`${k} · ${NAMES[k]}`, lx, ly + 5); }
+      ctx.textAlign = "left";
+      for (const [a, b, t0] of chords) { const [x1, y1] = pos(a), [x2, y2] = pos(b), fresh = Math.max(0, 1 - (t - t0) / 1500);
+        ctx.strokeStyle = `hsla(${a * 360 / n},80%,${60 + fresh * 25}%,${.10 + fresh * .7})`; ctx.lineWidth = 1 + fresh * 2.5;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(cx, cy, x2, y2); ctx.stroke(); }
+    }
+    requestAnimationFrame(frame);
+  }
+  setMode(mode); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

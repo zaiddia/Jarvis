@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Búsqueda del tesoro · Jarvis</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, html[data-look] body { min-height: 100%; background: radial-gradient(ellipse at 50% 0%, #2a1a05, #0a0602 70%) !important; color: #fff5e0;
+               font: 18px/1.45 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+  body { padding: 28px 38px; }
+  .tag { font: 700 13px system-ui; letter-spacing: .2em; color: #e0b46a; text-transform: uppercase; }
+  h1 { font-size: clamp(30px, 4vw, 52px); margin: 4px 0 22px; }
+  .team { display: grid; grid-template-columns: 52px 200px 1fr 130px; gap: 14px; align-items: center; padding: 14px 18px; margin-bottom: 12px;
+          border-radius: 18px; background: rgba(255, 220, 150, .06); border: 1px solid rgba(255, 210, 120, .18); transition: .4s; }
+  .team.first { border-color: #ffd36e; box-shadow: 0 0 40px rgba(255, 211, 110, .18); }
+  .pos { font: 800 30px system-ui; color: #ffd36e; text-align: center; }
+  .name { font-weight: 700; font-size: 22px; }
+  .track { position: relative; height: 26px; border-radius: 13px; background: rgba(255, 255, 255, .07); overflow: hidden; }
+  .track i { position: absolute; inset: 0 auto 0 0; border-radius: 13px; background: linear-gradient(90deg, #ffb347, #ffd36e); transition: width .8s; }
+  .track b { position: absolute; right: 10px; top: 1px; font-size: 15px; color: #fff; }
+  .meta { color: #e8cf9f; font-size: 15px; text-align: right; }
+  .done { font-size: 26px; }
+  #empty { color: #e8cf9f; font-size: 20px; }
+</style>
+</head>
+<body>
+<div class="tag">🗺️ Búsqueda del tesoro</div>
+<h1 id="tema">…</h1>
+<div id="rows"><p id="empty">Preparando…</p></div>
+<script src="{{ url_for('static', filename='vendor/socket.io.min.js', v=asset_v) }}"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  function render(d) {
+    if (!d.on) { $("tema").textContent = "No hay una búsqueda activa"; $("rows").innerHTML = ""; return; }
+    $("tema").textContent = d.tema + (d.fin ? " · ¡terminó!" : "");
+    $("rows").innerHTML = d.tabla.map((r, i) => `<div class="team ${i === 0 && r.hechas ? "first" : ""}"><div class="pos">${i + 1}</div>
+      <div class="name">${r.nombre}</div><div class="track"><i style="width:${Math.round(100 * r.hechas / r.total)}%"></i><b>${r.hechas}/${r.total}</b></div>
+      <div class="meta">${r.min !== null ? `<span class="done">🏆</span> ${String(r.min).replace(".", ",")} min` : (r.errores ? `${r.errores} intento${r.errores === 1 ? "" : "s"} fallido${r.errores === 1 ? "" : "s"}` : "")}</div></div>`).join("");
+  }
+  const load = () => fetch("/tesoro/estado").then((r) => r.json()).then(render).catch(() => {});
+  load(); setInterval(load, 5000);
+  if (typeof io === "function") io().on("tq95", render);
+})();
+</script>
+</body>
+</html>

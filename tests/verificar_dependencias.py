@@ -13,7 +13,7 @@ MODULES = {
     "edge-tts": "edge_tts", "ollama": "ollama", "pywebview": "webview", "pystray": "pystray", "Pillow": "PIL",
     "pyautogui": "pyautogui", "pyperclip": "pyperclip", "psutil": "psutil", "schedule": "schedule", "python-docx": "docx",
     "sympy": "sympy", "opencv-python-headless": "cv2", "icalendar": "icalendar", "recurring-ical-events": "recurring_ical_events",
-    "tzdata": "tzdata", "websockets": "websockets", "python-pptx": "pptx", "openpyxl": "openpyxl", "qrcode": "qrcode",
+    "tzdata": "tzdata", "websockets": "websockets", "python-pptx": "pptx", "openpyxl": "openpyxl", "qrcode": "qrcode", "pyserial": "serial",
     "pywin32": "win32api", "cryptography": "cryptography", "pypdf": "pypdf", "pypdfium2": "pypdfium2",
     "imageio-ffmpeg": "imageio_ffmpeg", "playwright": "playwright", "fpdf2": "fpdf",
 }

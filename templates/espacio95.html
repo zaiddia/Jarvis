@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratorio espacial · Jarvis</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, html[data-look] body { height: 100%; overflow: hidden; background: radial-gradient(ellipse at 40% 50%, #0b1630, #02040a 70%) !important;
+               color: #eaf3ff; font: 15px/1.45 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+  #globe { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .glass { background: rgba(8, 14, 28, .78); border: 1px solid rgba(120, 200, 255, .18); border-radius: 16px; backdrop-filter: blur(12px); }
+  h1 { font-size: 13px; letter-spacing: .18em; color: #8fb0d6; text-transform: uppercase; margin-bottom: 8px; }
+  #iss { position: fixed; left: 16px; top: 16px; width: 360px; padding: 16px; }
+  .big { font: 700 28px system-ui; color: #5ef2ff; }
+  .row { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+  .row span { color: #9fb4cf; } .row b { font-variant-numeric: tabular-nums; }
+  .eq { margin-top: 10px; font: 13.5px ui-monospace, Consolas, monospace; color: #cfe3ff; background: rgba(255, 255, 255, .04);
+        border-radius: 10px; padding: 9px 10px; line-height: 1.6; }
+  #side { position: fixed; right: 16px; top: 16px; bottom: 16px; width: 380px; padding: 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .tabs { display: flex; gap: 6px; }
+  .tabs button { flex: 1; font: 600 13.5px system-ui; color: #cfe3ff; background: rgba(255, 255, 255, .05); border: 1px solid rgba(120, 200, 255, .2);
+                 border-radius: 10px; padding: 8px; cursor: pointer; }
+  .tabs button.on { background: rgba(94, 242, 255, .16); border-color: #5ef2ff; color: #fff; }
+  .pane { display: none; } .pane.on { display: block; }
+  label { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+  input[type=number] { width: 90px; font: 600 18px system-ui; padding: 6px 8px; border-radius: 9px; border: 1px solid rgba(120, 200, 255, .3);
+                       background: rgba(0, 0, 0, .3); color: #fff; }
+  .w { display: grid; grid-template-columns: 92px 1fr 70px; gap: 8px; align-items: center; margin: 5px 0; font-size: 14px; }
+  .w div { height: 12px; border-radius: 6px; background: rgba(255, 255, 255, .06); overflow: hidden; }
+  .w div i { display: block; height: 100%; background: linear-gradient(90deg, #5ef2ff, #b18cff); border-radius: 6px; }
+  .w b { text-align: right; font-variant-numeric: tabular-nums; }
+  #orbit { width: 100%; height: 300px; display: block; margin-top: 8px; }
+  p.note { color: #9fb4cf; font-size: 13.5px; margin-top: 8px; }
+  #status { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); color: #9fb4cf; font-size: 13px; }
+  @media (max-width: 1100px) { #side { width: 330px; } #iss { width: 310px; } }
+</style>
+</head>
+<body>
+<canvas id="globe"></canvas>
+<div id="iss" class="glass">
+  <h1>🛰️ Estación Espacial Internacional · en vivo</h1>
+  <div class="big" id="vel">— km/h</div>
+  <div class="row"><span>Altura</span><b id="alt">—</b></div>
+  <div class="row"><span>Rapidez</span><b id="kms">—</b></div>
+  <div class="row"><span>Una vuelta a la Tierra</span><b id="per">—</b></div>
+  <div class="row"><span>Vueltas por día</span><b id="vpd">—</b></div>
+  <div class="row"><span>Distancia a Cali</span><b id="cali">—</b></div>
+  <div class="row"><span>Latitud · longitud</span><b id="pos">—</b></div>
+  <div class="eq" id="eq">T = 2π(R + h) / v</div>
+</div>
+<div id="side" class="glass">
+  <div class="tabs"><button class="on" data-p="peso">⚖️ Peso en otros mundos</button><button data-p="marte">🔴 Viaje a Marte</button></div>
+  <div class="pane on" id="p-peso">
+    <label>Masa: <input type="number" id="mass" value="50" min="1" max="500"> kg</label>
+    <div id="weights"></div>
+    <p class="note">La masa no cambia; el peso sí: es la masa por la gravedad del lugar (P = m · g). La barra dice cuántos kilos
+      se sentiría cargar aquí en la Tierra.</p>
+  </div>
+  <div class="pane" id="p-marte">
+    <div class="row"><span>Viaje más económico (Hohmann)</span><b>{{ mars_days }} días</b></div>
+    <div class="row"><span>Distancia hoy (aprox.)</span><b id="mau">{{ mars_au }} UA</b></div>
+    <div class="row"><span>Lo que tarda la luz hoy</span><b>{{ mars_light }} min</b></div>
+    <canvas id="orbit"></canvas>
+    <p class="note">Tercera ley de Kepler: T² = a³ (en años y unidades astronómicas). El viaje es media vuelta de la elipse que toca
+      la órbita de la Tierra (1 UA) y la de Marte (1,524 UA): a = 1,262 UA → T/2 ≈ 0,709 años ≈ 259 días. (Órbitas aproximadas como círculos.)</p>
+  </div>
+</div>
+<div id="status">Conectando con la Estación…</div>
+<script>
+(() => {
+  "use strict";
+  const BODIES = {{ bodies|tojson }}, CALI = {{ cali|tojson }}, R = 6371;
+  const $ = (id) => document.getElementById(id);
+  const fmt = (v, d = 0) => v.toLocaleString("es-CO", { maximumFractionDigits: d, minimumFractionDigits: d });
+  const cv = $("globe"), ctx = cv.getContext("2d");
+  let W = 0, H = 0, DPR = 1, land = [], iss = null, trail = [], rot = { lon: CALI[1], lat: 10 }, target = { lon: CALI[1], lat: 10 };
+  function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; }
+  addEventListener("resize", resize); resize();
+  fetch("{{ url_for('static', filename='espacio/tierra.json') }}").then((r) => r.json()).then((d) => land = d.poligonos).catch(() => {});
+  const rad = Math.PI / 180;
+  function proj(lon, lat, cx, cy, r) {          // proyección ortográfica: → [x, y, visible]
+    const l = (lon - rot.lon) * rad, p = lat * rad, p0 = rot.lat * rad;
+    const cosc = Math.sin(p0) * Math.sin(p) + Math.cos(p0) * Math.cos(p) * Math.cos(l);
+    return [cx + r * Math.cos(p) * Math.sin(l), cy - r * (Math.cos(p0) * Math.sin(p) - Math.sin(p0) * Math.cos(p) * Math.cos(l)), cosc > 0];
+  }
+  function path(pts, cx, cy, r, close) {
+    // Para rellenar (close), lo que queda detrás del globo se lleva al borde: así un continente cortado no deja franjas.
+    let pen = false, any = false; ctx.beginPath();
+    for (const [lon, lat] of pts) {
+      let [x, y, v] = proj(lon, lat, cx, cy, r);
+      if (!v) { if (!close) { pen = false; continue; } const d = Math.hypot(x - cx, y - cy) || 1; x = cx + (x - cx) / d * r; y = cy + (y - cy) / d * r; }
+      else any = true;
+      pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true;
+    }
+    if (close) ctx.closePath();
+    return any;
+  }
+  function frame(t) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
+    const cx = W / 2, cy = H / 2, r = Math.min(W - 780, H) * .43 > 150 ? Math.min(W - 780, H) * .43 : Math.min(W, H) * .3;
+    rot.lon += ((((target.lon - rot.lon) % 360) + 540) % 360 - 180) * .04; rot.lat += (target.lat - rot.lat) * .04;
+    let g = ctx.createRadialGradient(cx, cy, r * .9, cx, cy, r * 1.25); g.addColorStop(0, "rgba(94,242,255,.25)"); g.addColorStop(1, "rgba(94,242,255,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r * 1.25, 0, 7); ctx.fill();
+    g = ctx.createRadialGradient(cx - r * .35, cy - r * .35, r * .1, cx, cy, r); g.addColorStop(0, "#14386b"); g.addColorStop(1, "#061226");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(120,200,255,.12)"; ctx.lineWidth = 1;
+    for (let lon = -180; lon < 180; lon += 30) { const pts = []; for (let lat = -90; lat <= 90; lat += 5) pts.push([lon, lat]); path(pts, cx, cy, r); ctx.stroke(); }
+    for (let lat = -60; lat <= 60; lat += 30) { const pts = []; for (let lon = -180; lon <= 180; lon += 5) pts.push([lon, lat]); path(pts, cx, cy, r); ctx.stroke(); }
+    ctx.fillStyle = "rgba(78,170,120,.55)"; ctx.strokeStyle = "rgba(160,255,200,.55)";
+    for (const poly of land) { if (path(poly, cx, cy, r, true)) { ctx.fill(); ctx.stroke(); } }
+    const [kx, ky, kv] = proj(CALI[1], CALI[0], cx, cy, r);                // Cali
+    if (kv) { ctx.fillStyle = "#ffd36e"; ctx.beginPath(); ctx.arc(kx, ky, 5, 0, 7); ctx.fill(); ctx.font = "600 13px system-ui"; ctx.fillText("Cali", kx + 8, ky + 4); }
+    if (trail.length > 1) { ctx.strokeStyle = "rgba(94,242,255,.8)"; ctx.lineWidth = 2; ctx.setLineDash([4, 5]); path(trail, cx, cy, r); ctx.stroke(); ctx.setLineDash([]); }
+    if (iss) {
+      const [x, y, v] = proj(iss.lon, iss.lat, cx, cy, r);
+      if (v) { const pulse = 8 + 4 * Math.sin(t / 250);
+        ctx.fillStyle = "rgba(94,242,255,.25)"; ctx.beginPath(); ctx.arc(x, y, pulse + 8, 0, 7); ctx.fill();
+        ctx.fillStyle = "#5ef2ff"; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.font = "700 14px system-ui"; ctx.fillText("EEI", x + 12, y - 8); }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  async function poll() {
+    try {
+      const d = await fetch("/espacio/iss", { cache: "no-store" }).then((r) => r.json());
+      if (d.error) throw new Error(d.error);
+      iss = d; target = { lon: d.lon, lat: Math.max(-40, Math.min(40, d.lat)) };
+      trail.push([d.lon, d.lat]); if (trail.length > 400) trail.shift();
+      $("vel").textContent = fmt(d.vel) + " km/h"; $("alt").textContent = fmt(d.alt) + " km";
+      $("kms").textContent = fmt(d.km_s, 2) + " km/s"; $("per").textContent = fmt(d.periodo_min, 1) + " min";
+      $("vpd").textContent = fmt(d.vueltas_dia, 1); $("cali").textContent = fmt(d.a_cali_km) + " km";
+      $("pos").textContent = `${fmt(d.lat, 1)}° · ${fmt(d.lon, 1)}°`;
+      $("eq").innerHTML = `T = 2π(R + h) / v<br>= 2π(${fmt(R)} + ${fmt(d.alt)}) km / ${fmt(d.vel)} km/h<br>= ${fmt(d.periodo_min, 1)} minutos`;
+      $("status").textContent = d.cali_a_la_vista ? "¡La Estación está cerca de Cali!" : "Datos en vivo · se actualizan cada 5 segundos";
+    } catch (e) { $("status").textContent = "Sin datos de la Estación (¿hay internet?)."; }
+    setTimeout(poll, 5000);
+  }
+  poll();
+  // peso en otros mundos
+  function weights() {
+    const m = Math.max(0, parseFloat($("mass").value) || 0), max = 24.79 / 9.81 * m;
+    $("weights").innerHTML = Object.entries(BODIES).filter(([k]) => k !== "sol").sort((a, b) => a[1][1] - b[1][1]).map(([k, [n, g]]) => { const kg = m * g / 9.81;
+      return `<div class="w"><span>${n.replace(/^la |^el /, "")}</span><div><i style="width:${Math.min(100, kg / max * 100)}%"></i></div><b>${fmt(kg, 1)} kg</b></div>`; }).join("");
+  }
+  $("mass").oninput = weights; weights();
+  document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => { document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
+    document.querySelectorAll(".pane").forEach((p) => p.classList.toggle("on", p.id === "p-" + b.dataset.p)); if (b.dataset.p === "marte") orbit(); });
+  // órbitas de la Tierra y Marte con la elipse de transferencia
+  function orbit() {
+    const c = $("orbit"), x = c.getContext("2d"), w = c.clientWidth, h = c.clientHeight; c.width = w * DPR; c.height = h * DPR; x.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const cx = w / 2, cy = h / 2, s = Math.min(w, h) / 2 / 1.65;
+    const d = (Date.now() - Date.UTC(2000, 0, 1, 12)) / 864e5, le = (100.464 + .9856474 * d) * rad, lm = (355.453 + .5240208 * d) * rad;
+    x.fillStyle = "#ffd36e"; x.beginPath(); x.arc(cx, cy, 8, 0, 7); x.fill();
+    x.strokeStyle = "rgba(94,242,255,.45)"; x.beginPath(); x.arc(cx, cy, s, 0, 7); x.stroke();
+    x.strokeStyle = "rgba(255,120,90,.45)"; x.beginPath(); x.arc(cx, cy, s * 1.524, 0, 7); x.stroke();
+    const a = (1 + 1.524) / 2, ce = (1.524 - 1) / 2;                       // elipse de transferencia (foco en el Sol)
+    x.save(); x.translate(cx, cy); x.rotate(-le); x.setLineDash([5, 5]); x.strokeStyle = "rgba(255,255,255,.6)";
+    x.beginPath(); x.ellipse(-ce * s, 0, a * s, Math.sqrt(1.524) * s, 0, 0, Math.PI, true); x.stroke();   // media vuelta, en el sentido de los planetas x.restore(); x.setLineDash([]);
+    const dot = (ang, rr, col, txt) => { const px = cx + rr * s * Math.cos(ang), py = cy - rr * s * Math.sin(ang);
+      x.fillStyle = col; x.beginPath(); x.arc(px, py, 6, 0, 7); x.fill(); x.fillStyle = "#eaf3ff"; x.font = "600 12px system-ui"; x.fillText(txt, px + 8, py + 4); };
+    dot(le, 1, "#5ef2ff", "Tierra hoy"); dot(lm, 1.524, "#ff785a", "Marte hoy");
+  }
+})();
+</script>
+</body>
+</html>

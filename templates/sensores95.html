@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sensores en vivo · Jarvis</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, html[data-look] body { height: 100%; background: #060b14 !important; color: #eaf3ff; font: 15px/1.45 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+  body { display: grid; grid-template-rows: auto auto 1fr auto; gap: 10px; padding: 14px 18px; height: 100vh; }
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 20px; }
+  #st { padding: 4px 10px; border-radius: 999px; font-size: 13px; background: rgba(255, 255, 255, .06); color: #9fb4cf; }
+  #st.on { background: rgba(125, 255, 176, .14); color: #7dffb0; }
+  .tools { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+  button, select { font: 600 14px system-ui; color: #eaf3ff; background: rgba(255, 255, 255, .07); border: 1px solid rgba(120, 200, 255, .28); border-radius: 9px; padding: 7px 11px; cursor: pointer; }
+  button.pri { background: #1e88e5; border-color: #1e88e5; }
+  #now { display: flex; gap: 12px; flex-wrap: wrap; }
+  .val { padding: 8px 14px; border-radius: 12px; background: rgba(255, 255, 255, .05); border-left: 4px solid; }
+  .val span { color: #9fb4cf; font-size: 13px; display: block; } .val b { font: 700 26px system-ui; font-variant-numeric: tabular-nums; }
+  #chart { width: 100%; height: 100%; min-height: 240px; background: rgba(255, 255, 255, .025); border-radius: 14px; }
+  #fit { color: #ffd36e; font: 600 15px ui-monospace, Consolas, monospace; min-height: 1.4em; }
+  #code { display: none; position: fixed; inset: 40px; background: #0b1424; border: 1px solid rgba(120, 200, 255, .3); border-radius: 16px; padding: 18px; overflow: auto; z-index: 5; }
+  #code.on { display: block; }
+  #code pre { background: #050a14; padding: 12px; border-radius: 10px; font: 14px ui-monospace, Consolas, monospace; white-space: pre-wrap; margin: 8px 0 14px; }
+  #code h2 { font-size: 17px; margin-top: 6px; } #code p { color: #b9cbe2; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🔌 Sensores en vivo</h1><span id="st">Sin placa</span>
+  <div class="tools">
+    <button class="pri" id="b-con">Conectar placa</button><button id="b-pause">⏸ Pausar</button><button id="b-clear">Limpiar</button>
+    <select id="serie"></select><select id="model"><option value="lineal">Recta</option><option value="cuadratica">Parábola</option><option value="exponencial">Exponencial</option></select>
+    <button id="b-fit">📈 Ajustar</button><button id="b-csv">⬇ CSV</button><button id="b-code">{ } Programa de la placa</button>
+  </div>
+</header>
+<div id="now"></div>
+<canvas id="chart"></canvas>
+<div id="fit"></div>
+<div id="code" class="{{ 'on' if codigo else '' }}">
+  <button id="b-close" style="float:right">✕ Cerrar</button>
+  <h2>micro:bit</h2>
+  <p>En <b>makecode.microbit.org</b> → Nuevo proyecto → JavaScript, pegue esto y descárguelo al micro:bit. Luego conéctelo por USB y diga «Jarvis, conecta el micro:bit».</p>
+  <pre id="c-mb">{{ microbit }}</pre><button data-c="c-mb">Copiar</button>
+  <h2>Arduino</h2>
+  <p>En el IDE de Arduino, pegue esto y súbalo a la placa (sensor en el pin A0). Cada línea «nombre:valor» se vuelve una serie.</p>
+  <pre id="c-ar">{{ arduino }}</pre><button data-c="c-ar">Copiar</button>
+</div>
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const COLS = ["#5ef2ff", "#ffd36e", "#b18cff", "#7dffb0", "#ff8fd1", "#ff9a6b"];
+  let seq = 0, data = [], paused = false, fit = null;
+  const cv = $("chart"), ctx = cv.getContext("2d");
+  function series() { const s = new Set(); data.forEach((d) => Object.keys(d.v).forEach((k) => s.add(k))); return [...s]; }
+  function draw() {
+    const DPR = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; cv.width = W * DPR; cv.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
+    const ss = series(); if (!data.length) { ctx.fillStyle = "#6f86a6"; ctx.font = "16px system-ui"; ctx.fillText("Esperando datos de la placa…", 20, 30); return; }
+    const t0 = data[0].t, t1 = data[data.length - 1].t || 1, L = 54, R = 16, T = 14, B = 30;
+    ss.forEach((k, si) => {
+      const ys = data.filter((d) => k in d.v).map((d) => d.v[k]); if (!ys.length) return;
+      let lo = Math.min(...ys), hi = Math.max(...ys); if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
+      const X = (t) => L + (t - t0) / Math.max(1e-9, t1 - t0) * (W - L - R), Y = (v) => H - B - (v - lo) / (hi - lo) * (H - T - B);
+      if (si === 0) { ctx.strokeStyle = "rgba(255,255,255,.08)"; ctx.fillStyle = "#6f86a6"; ctx.font = "12px system-ui";
+        for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4; ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(W - R, Y(v)); ctx.stroke(); ctx.fillText(v.toLocaleString("es-CO", { maximumFractionDigits: 1 }), 6, Y(v) + 4); }
+        ctx.fillText(`${(t1 - t0).toFixed(0)} s`, W - R - 34, H - 8); }
+      ctx.strokeStyle = COLS[si % COLS.length]; ctx.lineWidth = 2.2; ctx.beginPath(); let pen = false;
+      data.forEach((d) => { if (!(k in d.v)) return; const x = X(d.t), y = Y(d.v[k]); pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true; }); ctx.stroke();
+      if (fit && fit.k === k) { ctx.strokeStyle = "#ffd36e"; ctx.setLineDash([6, 5]); ctx.beginPath();
+        for (let i = 0; i <= 60; i++) { const t = t0 + (t1 - t0) * i / 60, v = pred(fit, t); i ? ctx.lineTo(X(t), Y(v)) : ctx.moveTo(X(t), Y(v)); } ctx.stroke(); ctx.setLineDash([]); }
+    });
+    $("now").innerHTML = ss.map((k, i) => { const last = [...data].reverse().find((d) => k in d.v);
+      return `<div class="val" style="border-color:${COLS[i % COLS.length]}"><span>${k}</span><b>${last ? last.v[k].toLocaleString("es-CO", { maximumFractionDigits: 2 }) : "—"}</b></div>`; }).join("");
+    const sel = $("serie"); if (sel.dataset.k !== ss.join()) { sel.dataset.k = ss.join(); sel.innerHTML = ss.map((k) => `<option>${k}</option>`).join(""); }
+  }
+  function pred(f, t) { const c = f.coef; return f.m === "lineal" ? c[0] * t + c[1] : f.m === "cuadratica" ? c[0] * t * t + c[1] * t + c[2] : c[0] * Math.exp(c[1] * t); }
+  async function poll() {
+    try {
+      const d = await fetch(`/sensores/datos?desde=${seq}`, { cache: "no-store" }).then((r) => r.json());
+      $("st").className = d.on ? "on" : ""; $("st").textContent = d.on ? `${d.placa} · ${d.puerto}` : (d.error || "Sin placa");
+      if (!paused && d.datos.length) { data.push(...d.datos); if (data.length > 3000) data = data.slice(-3000); seq = d.seq; draw(); }
+      else if (d.seq < seq) seq = 0;
+    } catch (e) { $("st").textContent = "Sin conexión con Jarvis"; }
+    setTimeout(poll, 500);
+  }
+  poll(); addEventListener("resize", draw); draw();
+  $("b-con").onclick = async () => { const r = await fetch("/sensores/conectar", { method: "POST" }).then((x) => x.json()); $("st").textContent = r.msg; if (!r.ok) $("code").classList.add("on"); };
+  $("b-pause").onclick = () => { paused = !paused; $("b-pause").textContent = paused ? "▶ Seguir" : "⏸ Pausar"; };
+  $("b-clear").onclick = () => { data = []; fit = null; $("fit").textContent = ""; draw(); };
+  $("b-fit").onclick = async () => {
+    const k = $("serie").value, m = $("model").value, pts = data.filter((d) => k in d.v).map((d) => [d.t, d.v[k]]);
+    if (pts.length < 3) { $("fit").textContent = "Faltan datos para ajustar."; return; }
+    const r = await fetch("/datos-reales/ajustar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ puntos: pts.slice(-500) }) }).then((x) => x.json());
+    const a = r.ajustes[m]; if (!a) { $("fit").textContent = "Ese modelo no sirve con estos datos (la exponencial necesita valores positivos)."; return; }
+    fit = { k, m, coef: a.coef }; $("fit").textContent = `${k}: ${a.texto.replace(/x/g, "t")}  ·  R² = ${a.r2.toFixed(3).replace(".", ",")}  (t en segundos)`; draw();
+  };
+  $("b-csv").onclick = () => { const ss = series(); const rows = ["t," + ss.join(",")].concat(data.map((d) => [d.t, ...ss.map((k) => d.v[k] ?? "")].join(",")));
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv" })); a.download = "sensores.csv"; a.click(); };
+  $("b-code").onclick = () => $("code").classList.add("on"); $("b-close").onclick = () => $("code").classList.remove("on");
+  document.querySelectorAll("[data-c]").forEach((b) => b.onclick = () => navigator.clipboard && navigator.clipboard.writeText($(b.dataset.c).textContent).then(() => b.textContent = "¡Copiado!"));
+})();
+</script>
+</body>
+</html>

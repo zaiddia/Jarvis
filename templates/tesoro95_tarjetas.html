@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es" data-look="impresion">
+<head>
+<meta charset="UTF-8">
+<title>Tarjetas · Búsqueda del tesoro</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; color: #2b1d07; background: #fff; padding: 14mm; }
+  .bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8mm; }
+  .bar button { font: 700 16px system-ui; padding: 10px 18px; border-radius: 10px; border: 0; background: #d98a1a; color: #fff; cursor: pointer; }
+  h1 { font-size: 22px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; }
+  .card { border: 2.5px dashed #c58a2a; border-radius: 6mm; padding: 6mm; text-align: center; page-break-inside: avoid; break-inside: avoid; }
+  .card h2 { font-size: 30px; color: #b06a00; }
+  .card img { width: 52mm; height: 52mm; margin: 3mm 0; image-rendering: pixelated; }
+  .card p { font-size: 13px; }
+  .where { margin-top: 3mm; padding-top: 3mm; border-top: 1px solid #e8d2a8; font-size: 12px; color: #6b5528; }
+  .teacher { margin-top: 10mm; page-break-before: always; break-before: page; }
+  .teacher table { border-collapse: collapse; margin-top: 4mm; }
+  .teacher td, .teacher th { border: 1px solid #d8c29a; padding: 4px 10px; text-align: left; }
+  @media print { .bar button { display: none; } body { padding: 8mm; } }
+</style>
+</head>
+<body>
+<div class="bar"><h1>🗺️ Búsqueda del tesoro: {{ tema }}</h1><button onclick="print()">🖨️ Imprimir</button></div>
+<div class="grid">
+  {% for c in cards %}
+  <div class="card">
+    <h2>Tarjeta {{ c.n }}</h2>
+    <img src="{{ c.qr }}" alt="Código QR de la tarjeta {{ c.n }}">
+    <p>Escaneen con el celular (en la wifi del colegio) y resuelvan el reto.</p>
+    <div class="where">Esconder en: <b>{{ c.lugar }}</b></div>
+  </div>
+  {% endfor %}
+</div>
+<div class="teacher">
+  <h1>Para el docente (no imprimir para los estudiantes)</h1>
+  <p style="margin-top:3mm">Cada equipo empieza en un lugar distinto:</p>
+  <table><tr><th>Equipo</th><th>Empieza en</th></tr>{% for k, v in starts.items() %}<tr><td>{{ k }}</td><td>{{ v }}</td></tr>{% endfor %}</table>
+  <p style="margin-top:4mm">Respuestas:</p>
+  <table><tr><th>Tarjeta</th><th>Respuesta</th></tr>{% for n, r in respuestas %}<tr><td>{{ n }}</td><td>{{ r }}</td></tr>{% endfor %}</table>
+</div>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es" data-look="impresion">
+<head>
+<meta charset="UTF-8">
+<title>Plantilla de la pirámide holográfica</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; color: #1d2433; background: #fff; padding: 12mm; }
+  h1 { font-size: 20px; margin-bottom: 3mm; }
+  p, li { font-size: 13px; line-height: 1.5; }
+  ol { margin: 2mm 0 6mm 6mm; }
+  .pz { display: flex; gap: 14mm; align-items: flex-start; flex-wrap: wrap; margin-bottom: 8mm; page-break-inside: avoid; }
+  .pz h2 { font-size: 15px; margin-bottom: 2mm; }
+  svg text { font: 3.2px "Segoe UI", sans-serif; fill: #555; }
+  button { font: 700 15px system-ui; padding: 9px 16px; border-radius: 9px; border: 0; background: #1e88e5; color: #fff; cursor: pointer; margin-bottom: 6mm; }
+  @media print { button { display: none; } }
+</style>
+</head>
+<body>
+<button onclick="print()">🖨️ Imprimir (a tamaño real: 100 %, sin «ajustar a la página»)</button>
+<h1>🔺 Pirámide para hologramas</h1>
+<ol>
+  <li>Imprima a tamaño real y verifique con una regla que la base mida lo que dice.</li>
+  <li>Calque 4 trapecios iguales sobre acetato, una carpeta plástica transparente o la tapa de una caja de CD, y recórtelos.</li>
+  <li>Pegue los lados inclinados con cinta transparente: queda una pirámide sin punta.</li>
+  <li>Póngala con la boca pequeña hacia abajo, justo en el centro de la pantalla, y apague la luz.</li>
+</ol>
+{% for k, s in sizes.items() %}
+<div class="pz">
+  <div>
+    <h2>Para {{ "celular" if k == "celular" else "tableta o computador" }}</h2>
+    <p>Base mayor {{ s.base }} mm · base menor {{ s.arriba }} mm · altura {{ s.alto }} mm · lado inclinado {{ s.lado }} mm</p>
+  </div>
+  <svg width="{{ s.base + 10 }}mm" height="{{ s.alto + 12 }}mm" viewBox="-5 -6 {{ s.base + 10 }} {{ s.alto + 12 }}">
+    <polygon points="0,{{ s.alto }} {{ s.base }},{{ s.alto }} {{ (s.base + s.arriba) / 2 }},0 {{ (s.base - s.arriba) / 2 }},0"
+             fill="none" stroke="#1e88e5" stroke-width=".4" stroke-dasharray="1.5 1"/>
+    <text x="{{ s.base / 2 - 8 }}" y="{{ s.alto + 4.5 }}">{{ s.base }} mm</text>
+    <text x="{{ s.base / 2 - 6 }}" y="-1.5">{{ s.arriba }} mm</text>
+  </svg>
+</div>
+{% endfor %}
+<p>La imagen se refleja en las cuatro caras: cada una muestra el sólido desde un lado distinto, y parece flotar dentro de la pirámide
+(es el «fantasma de Pepper», un truco de teatro del siglo XIX).</p>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Holograma · Jarvis</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, html[data-look] body { height: 100%; overflow: hidden; background: #000 !important; color: #eaf3ff; font: 14px system-ui, sans-serif; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  #ui { position: fixed; left: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 24px); padding: 8px; border-radius: 14px;
+        background: rgba(20, 30, 50, .7); transition: opacity .4s; z-index: 2; }
+  #ui.hide { opacity: 0; pointer-events: none; }
+  #ui button, #ui select { font: 600 14px system-ui; color: #eaf3ff; background: rgba(255, 255, 255, .08); border: 1px solid rgba(120, 200, 255, .3);
+                           border-radius: 9px; padding: 7px 10px; }
+  #qr { position: fixed; right: 12px; bottom: 12px; width: 150px; padding: 8px; background: #fff; border-radius: 10px; text-align: center; color: #123; font-size: 11px; z-index: 2; }
+  #qr img { width: 100%; display: block; }
+  #tip { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); color: #6f86a6; font-size: 13px; z-index: 2; transition: opacity .4s; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="ui">
+  <select id="solid">
+    <option value="cubo">Cubo</option><option value="tetraedro">Tetraedro</option><option value="octaedro">Octaedro</option>
+    <option value="dodecaedro">Dodecaedro</option><option value="icosaedro">Icosaedro</option><option value="piramide">Pirámide</option>
+    <option value="prisma">Prisma</option><option value="cilindro">Cilindro</option><option value="cono">Cono</option>
+    <option value="esfera">Esfera</option><option value="toro">Toro</option>
+  </select>
+  <select id="color"><option value="0">Cian</option><option value="1">Violeta</option><option value="2">Dorado</option><option value="3">Verde</option></select>
+  <button id="slow">🐢</button><button id="fast">🐇</button><button id="flip">↔ Voltear</button><button id="full">⛶ Pantalla completa</button>
+</div>
+{% if qr %}<div id="qr"><img src="{{ qr }}" alt="QR para el celular">En el celular</div>{% endif %}
+<div id="tip">La punta pequeña de la pirámide va en el centro · toque para ocultar los controles</div>
+<script>
+(() => {
+  "use strict";
+  const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+  let W = 0, H = 0, DPR = 1, solid = {{ solido|tojson }}, speed = .6, flip = false, col = 0;
+  const COLS = [["#5ef2ff", [94, 242, 255]], ["#c7a6ff", [177, 140, 255]], ["#ffd36e", [255, 211, 110]], ["#7dffb0", [125, 255, 176]]];
+  function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; }
+  addEventListener("resize", resize); resize();
+  // ── los sólidos: vértices y caras
+  const P = (1 + Math.sqrt(5)) / 2;
+  function poly(name) {
+    const V = [], F = [];
+    const ring = (n, y, r, off = 0) => { const s = V.length; for (let i = 0; i < n; i++) { const a = off + i * 2 * Math.PI / n; V.push([r * Math.cos(a), y, r * Math.sin(a)]); } return s; };
+    switch (name) {
+      case "cubo": V.push(...[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]]);
+        F.push([0,1,2,3],[5,4,7,6],[4,0,3,7],[1,5,6,2],[3,2,6,7],[4,5,1,0]); break;
+      case "tetraedro": V.push([1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]); F.push([0,1,2],[0,3,1],[0,2,3],[1,3,2]); break;
+      case "octaedro": V.push([1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]);
+        F.push([2,4,0],[2,0,5],[2,5,1],[2,1,4],[3,0,4],[3,5,0],[3,1,5],[3,4,1]); break;
+      case "icosaedro": V.push([-1,P,0],[1,P,0],[-1,-P,0],[1,-P,0],[0,-1,P],[0,1,P],[0,-1,-P],[0,1,-P],[P,0,-1],[P,0,1],[-P,0,-1],[-P,0,1]);
+        F.push([0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]); break;
+      case "dodecaedro": {                       // 20 vértices; cada cara: los 5 más cercanos a una dirección del icosaedro
+        const q = 1 / P;
+        for (const a of [-1, 1]) for (const b of [-1, 1]) { for (const c of [-1, 1]) V.push([a, b, c]); V.push([0, a * q, b * P], [a * q, b * P, 0], [a * P, 0, b * q]); }
+        const dirs = [];                         // los centros de las caras: (0, ±φ, ±1), (±1, 0, ±φ), (±φ, ±1, 0)
+        for (const a of [-1, 1]) for (const b of [-1, 1]) dirs.push([0, a * P, b], [a, 0, b * P], [a * P, b, 0]);
+        for (const n of dirs) {
+          const near = V.map((v, i) => [v[0] * n[0] + v[1] * n[1] + v[2] * n[2], i]).sort((x, y) => y[0] - x[0]).slice(0, 5).map(([, i]) => i);
+          const c = [0, 1, 2].map((k) => near.reduce((s, i) => s + V[i][k], 0) / 5);
+          const u = [V[near[0]][0] - c[0], V[near[0]][1] - c[1], V[near[0]][2] - c[2]];
+          const w = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
+          const ang = (i) => { const d = [V[i][0] - c[0], V[i][1] - c[1], V[i][2] - c[2]]; return Math.atan2(d[0] * w[0] + d[1] * w[1] + d[2] * w[2], d[0] * u[0] + d[1] * u[1] + d[2] * u[2]); };
+          F.push(near.sort((a, b) => ang(b) - ang(a)));
+        }
+        break; }
+      case "piramide": V.push([-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1],[0,1.3,0]); F.push([3,2,1,0],[0,1,4],[1,2,4],[2,3,4],[3,0,4]); break;
+      case "prisma": { ring(3, -1.1, 1.2, -Math.PI / 2); ring(3, 1.1, 1.2, -Math.PI / 2); F.push([2,1,0],[3,4,5],[0,1,4,3],[1,2,5,4],[2,0,3,5]); break; }
+      case "cilindro": case "cono": { const n = 36; ring(n, -1.1, 1); if (name === "cilindro") ring(n, 1.1, 1); else V.push([0, 1.3, 0]);
+        F.push([...Array(n).keys()].reverse()); if (name === "cilindro") F.push([...Array(n).keys()].map((i) => n + i));
+        for (let i = 0; i < n; i++) { const j = (i + 1) % n; F.push(name === "cilindro" ? [i, j, n + j, n + i] : [i, j, n]); } break; }
+      case "esfera": { const la = 14, lo = 24; for (let i = 0; i <= la; i++) { const t = Math.PI * i / la; ring(lo, -Math.cos(t) * 1.3, Math.sin(t) * 1.3); }
+        for (let i = 0; i < la; i++) for (let j = 0; j < lo; j++) { const a = i * lo + j, b = i * lo + (j + 1) % lo; F.push([a, b, b + lo, a + lo]); } break; }
+      case "toro": { const a = 28, b = 14, R = 1, r = .42; for (let i = 0; i < a; i++) for (let j = 0; j < b; j++) { const u = 2 * Math.PI * i / a, v = 2 * Math.PI * j / b;
+          V.push([(R + r * Math.cos(v)) * Math.cos(u), r * Math.sin(v), (R + r * Math.cos(v)) * Math.sin(u)]); }
+        for (let i = 0; i < a; i++) for (let j = 0; j < b; j++) { const i2 = (i + 1) % a, j2 = (j + 1) % b; F.push([i * b + j, i * b + j2, i2 * b + j2, i2 * b + j]); } break; }
+    }
+    const m = Math.max(...V.map((v) => Math.hypot(...v)));
+    return { V: V.map((v) => v.map((x) => x / m)), F };
+  }
+  let mesh = poly(solid);
+  // ── dibujar una vista
+  function view(cx, cy, size, ang, t) {
+    const ry = t * speed, rx = -.42 + .12 * Math.sin(t * .4), cyy = Math.cos(ry), syy = Math.sin(ry), cxx = Math.cos(rx), sxx = Math.sin(rx);
+    const pts = mesh.V.map(([x, y, z]) => { const x1 = x * cyy + z * syy, z1 = -x * syy + z * cyy, y1 = y * cxx - z1 * sxx, z2 = y * sxx + z1 * cxx; return [x1, y1, z2]; });
+    const convex = solid !== "toro";
+    const faces = mesh.F.map((f) => { const a = pts[f[0]], b = pts[f[1]], c = pts[f[2]];
+      const u = [b[0]-a[0], b[1]-a[1], b[2]-a[2]], v = [c[0]-a[0], c[1]-a[1], c[2]-a[2]];
+      let n = [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]];
+      const ln = Math.hypot(...n) || 1, ctr = [0, 1, 2].map((k) => f.reduce((s, i) => s + pts[i][k], 0) / f.length);
+      n = n.map((x) => x / ln);
+      if (n[0] * ctr[0] + n[1] * ctr[1] + n[2] * ctr[2] < 0) n = n.map((x) => -x);   // hacia afuera (los sólidos son convexos)
+      return { f, z: ctr[2], nz: n[2], lit: Math.max(.14, (n[0] * -.45 + n[1] * .55 - n[2] * .7)) }; })
+      .sort((p, q) => q.z - p.z);
+    const [hex, rgb] = COLS[col];
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang); if (flip) ctx.scale(-1, 1);
+    ctx.lineJoin = "round";
+    for (const F of faces) {
+      if (convex && F.nz > 0.02) continue;                                           // de espaldas (la cámara mira hacia +z)
+      const lit = F.lit;
+      ctx.beginPath(); F.f.forEach((i, k) => { const p = pts[i], x = p[0] * size, y = -p[1] * size; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath();
+      ctx.fillStyle = `rgba(${rgb.map((c) => Math.round(c * (.25 + .75 * lit))).join(",")},.92)`; ctx.fill();
+      ctx.strokeStyle = mesh.F.length > 60 ? `rgba(${rgb.join(",")},.25)` : hex; ctx.lineWidth = mesh.F.length > 60 ? 1 : 2; ctx.shadowColor = hex; ctx.shadowBlur = mesh.F.length > 60 ? 0 : 10; ctx.stroke(); ctx.shadowBlur = 0;
+    }
+    ctx.restore();
+  }
+  function frame(tms) {
+    const t = tms / 1000;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+    const s = Math.min(W, H), cx = W / 2, cy = H / 2, gap = s * .14, size = s * .15, d = gap + size * 1.1;
+    view(cx, cy + d, size, Math.PI, t); view(cx, cy - d, size, 0, t); view(cx - d, cy, size, -Math.PI / 2, t); view(cx + d, cy, size, Math.PI / 2, t);
+    ctx.strokeStyle = "rgba(255,255,255,.18)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx - 8, cy); ctx.lineTo(cx + 8, cy); ctx.moveTo(cx, cy - 8); ctx.lineTo(cx, cy + 8); ctx.stroke();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  const $ = (id) => document.getElementById(id);
+  $("solid").value = solid; $("solid").onchange = (e) => { solid = e.target.value; mesh = poly(solid); };
+  $("color").onchange = (e) => col = +e.target.value;
+  $("slow").onclick = () => speed = Math.max(.1, speed / 1.5); $("fast").onclick = () => speed = Math.min(3, speed * 1.5);
+  $("flip").onclick = () => flip = !flip;
+  $("full").onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+  cv.onclick = () => { $("ui").classList.toggle("hide"); $("tip").style.opacity = $("ui").classList.contains("hide") ? 0 : 1; };
+})();
+</script>
+</body>
+</html>

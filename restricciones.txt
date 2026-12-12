@@ -27,6 +27,7 @@ websockets<18
 python-pptx<2
 openpyxl<4
 qrcode<9
+pyserial<4
 cryptography<51
 pypdf<8
 pypdfium2<6

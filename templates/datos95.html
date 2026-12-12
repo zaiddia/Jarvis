@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratorio de datos reales · Jarvis</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, html[data-look] body { height: 100%; background: #ffffff !important; color: #1d2433; font: 15px/1.45 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+  body { display: grid; grid-template-columns: 1fr 360px; height: 100vh; }
+  #cv { width: 100%; height: 100%; }
+  aside { border-left: 1px solid #e3e8f0; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  h1 { font-size: 19px; }
+  .tabs { display: flex; gap: 6px; }
+  .tabs button { flex: 1; font: 600 13.5px system-ui; padding: 8px 6px; border-radius: 9px; border: 1px solid #c9d1de; background: #f6f8fb; cursor: pointer; }
+  .tabs button.on { background: #1e88e5; color: #fff; border-color: #1e88e5; }
+  textarea { width: 100%; height: 90px; font: 14px ui-monospace, Consolas, monospace; padding: 8px; border-radius: 9px; border: 1px solid #c9d1de; }
+  .m { display: grid; grid-template-columns: 20px 1fr; gap: 8px; align-items: start; padding: 9px 10px; border-radius: 11px; border: 1px solid #e3e8f0; cursor: pointer; }
+  .m.best { border-color: #43a047; background: #f1faf2; }
+  .m i { width: 14px; height: 14px; border-radius: 50%; margin-top: 4px; }
+  .m b { font: 600 14px ui-monospace, Consolas, monospace; } .m span { font-size: 13px; color: #5a6377; display: block; }
+  .m.off { opacity: .45; }
+  .pred { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .pred input { width: 80px; font: 600 16px system-ui; padding: 6px; border-radius: 8px; border: 1px solid #c9d1de; }
+  #pv { font-size: 14px; color: #1d2433; }
+  .warn { font-size: 13px; color: #8a5a00; background: #fff6e0; border-radius: 9px; padding: 8px 10px; }
+  #err { color: #c62828; font-size: 14px; }
+  button.go { font: 700 14px system-ui; padding: 8px 12px; border-radius: 9px; border: 0; background: #1e88e5; color: #fff; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<aside>
+  <h1>📊 Laboratorio de datos reales</h1>
+  <div class="tabs"><button data-f="clima">🌡️ Clima Cali</button><button data-f="dolar">💵 Dólar</button><button data-f="propios">✏️ Mis datos</button></div>
+  <div id="mine" style="display:none"><textarea id="txt" placeholder="Un punto por renglón: x y&#10;1 2&#10;2 4,5&#10;3 9"></textarea><button class="go" id="bgo">Ajustar</button></div>
+  <div id="title" style="font-weight:700"></div>
+  <div id="err"></div>
+  <div id="models"></div>
+  <div class="pred">¿Y si x = <input id="px" type="number" step="any"> ? <span id="pv"></span></div>
+  <div class="warn">R² va de 0 a 1: qué parte de la variación explica el modelo. Un R² alto no garantiza que la predicción lejos de los datos sea buena: el clima y el dólar no siguen una fórmula.</div>
+</aside>
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id), cv = $("cv"), ctx = cv.getContext("2d");
+  const COL = { lineal: "#1e88e5", cuadratica: "#e53935", exponencial: "#43a047" }, NAME = { lineal: "Recta", cuadratica: "Parábola", exponencial: "Exponencial" };
+  let pts = [], fits = {}, best = null, show = { lineal: true, cuadratica: true, exponencial: true }, labels = [], meta = {};
+  const fmt = (v, d = 2) => (+v).toLocaleString("es-CO", { maximumFractionDigits: d });
+  const pred = (m, c, x) => m === "lineal" ? c[0] * x + c[1] : m === "cuadratica" ? c[0] * x * x + c[1] * x + c[2] : c[0] * Math.exp(c[1] * x);
+  function draw() {
+    const DPR = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; cv.width = W * DPR; cv.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
+    if (!pts.length) return;
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const dx = (x1 - x0) || 1, dy = (y1 - y0) || 1; x0 -= dx * .06; x1 += dx * .12; y0 -= dy * .15; y1 += dy * .15;
+    const L = 70, R = 24, T = 50, B = 46, X = (x) => L + (x - x0) / (x1 - x0) * (W - L - R), Y = (y) => H - B - (y - y0) / (y1 - y0) * (H - T - B);
+    ctx.strokeStyle = "#e6eaf1"; ctx.fillStyle = "#6b7487"; ctx.font = "12px system-ui";
+    for (let k = 0; k <= 5; k++) { const y = y0 + (y1 - y0) * k / 5; ctx.beginPath(); ctx.moveTo(L, Y(y)); ctx.lineTo(W - R, Y(y)); ctx.stroke(); ctx.fillText(fmt(y, 1), 8, Y(y) + 4); }
+    const step = Math.max(1, Math.ceil(pts.length / 10));
+    pts.forEach((p, k) => { if (k % step === 0) ctx.fillText(labels[k] || fmt(p[0], 2), X(p[0]) - 14, H - B + 18); });
+    ctx.fillStyle = "#1d2433"; ctx.font = "600 16px system-ui"; ctx.fillText(meta.titulo || "Mis datos", L, 30);
+    for (const [m, f] of Object.entries(fits)) { if (!show[m]) continue; ctx.strokeStyle = COL[m]; ctx.lineWidth = m === best ? 3 : 2; ctx.setLineDash(m === best ? [] : [7, 5]);
+      ctx.beginPath(); for (let k = 0; k <= 120; k++) { const x = x0 + (x1 - x0) * k / 120, y = pred(m, f.coef, x); if (!isFinite(y)) continue; const py = Math.max(-H, Math.min(2 * H, Y(y))); k ? ctx.lineTo(X(x), py) : ctx.moveTo(X(x), py); } ctx.stroke(); }
+    ctx.setLineDash([]); ctx.fillStyle = "#1d2433";
+    pts.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(X(x), Y(y), 4.5, 0, 7); ctx.fill(); });
+  }
+  function panel() {
+    $("models").innerHTML = Object.entries(fits).map(([m, f]) => `<div class="m ${m === best ? "best" : ""} ${show[m] ? "" : "off"}" data-m="${m}"><i style="background:${COL[m]}"></i>
+      <div><b>${f.texto}</b><span>${NAME[m]} · R² = ${fmt(f.r2, 3)}${m === best ? (f.r2 >= .5 ? " · el que mejor explica los datos" : " · el menos malo") : ""}</span></div></div>`).join("")
+      + (best && fits[best].r2 < .5 ? '<div class="warn" style="margin-top:8px">Ningún modelo explica bien estos datos (R² bajo): suben y bajan sin seguir una forma. Eso también es una conclusión.</div>' : "");
+    document.querySelectorAll(".m").forEach((el) => el.onclick = () => { show[el.dataset.m] = !show[el.dataset.m]; panel(); draw(); });
+    predict();
+  }
+  function predict() { const x = parseFloat($("px").value); if (isNaN(x) || !best) { $("pv").textContent = ""; return; }
+    $("pv").innerHTML = Object.entries(fits).map(([m, f]) => `<span style="color:${COL[m]}">${NAME[m]}: ${fmt(pred(m, f.coef, x))}</span>`).join(" · "); }
+  async function fit(body) {
+    const r = await fetch("/datos-reales/ajustar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((x) => x.json());
+    pts = r.puntos; fits = r.ajustes; best = r.mejor; $("err").textContent = pts.length < 2 ? "Escribe al menos dos puntos (x y)." : "";
+    if (pts.length && $("px").value === "") $("px").value = Math.round(pts[pts.length - 1][0] + 1);
+    panel(); draw();
+  }
+  async function source(f) {
+    document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.f === f));
+    $("mine").style.display = f === "propios" ? "" : "none"; $("err").textContent = ""; labels = []; meta = {};
+    if (f === "propios") { $("title").textContent = "Escriba sus datos y pulse «Ajustar»."; if ($("txt").value.trim()) fit({ texto: $("txt").value }); return; }
+    $("title").textContent = "Trayendo los datos…";
+    try { const d = await fetch(`/datos-reales/serie?fuente=${f}`).then((x) => x.json());
+      if (d.error) throw new Error(d.error);
+      meta = d; labels = d.etiquetas || []; $("title").textContent = `${d.titulo} · x = ${d.x}`; $("px").value = ""; await fit({ puntos: d.puntos });
+    } catch (e) { $("title").textContent = ""; $("err").textContent = e.message; pts = []; fits = {}; panel(); draw(); }
+  }
+  document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => source(b.dataset.f));
+  $("bgo").onclick = () => fit({ texto: $("txt").value }); $("px").oninput = predict;
+  addEventListener("resize", draw);
+  $("txt").value = {{ datos|tojson }}.replace(/;\s*/g, "\n");
+  source({{ fuente|tojson }});
+})();
+</script>
+</body>
+</html>
