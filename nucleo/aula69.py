@@ -470,7 +470,10 @@ def a69_grapher_page():
                 vals[k] = max(-10.0, min(10.0, float(request.args[k])))
         except ValueError:
             pass
-    return render_template("graficadora.html", funcs=funcs, vals=vals)
+    import maravillas                                   # 12.94: «escuchar las funciones» y el juego de adivinar
+    modo = request.args.get("modo", "")
+    return render_template("graficadora.html", funcs=funcs, vals=vals, modo=modo if modo in ("sonar", "juego") else "",
+                           game=[[e, lab, hint] for e, lab, hint in maravillas.GAME])
 
 
 _GF = re.compile(r"^(?:jarvis\s+)?(?:grafica(?:me|nos|les)?|dibuja(?:me)? la (?:funcion|grafica de)|traza(?:me)?|haz(?:me)? la grafica de|"

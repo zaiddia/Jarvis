@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debate · Jarvis</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, html[data-look] body { min-height: 100%; background: radial-gradient(ellipse at 50% 0%, #0b1a33, #03060c 70%) !important; color: #eaf3ff;
+               font: 17px/1.45 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+  body { padding: 26px 34px 30px; display: flex; flex-direction: column; gap: 18px; min-height: 100vh; }
+  .tag { font: 700 13px system-ui; letter-spacing: .18em; color: #8fb0d6; text-transform: uppercase; }
+  #claim { font-size: clamp(26px, 3.4vw, 44px); font-weight: 700; line-height: 1.15; }
+  #phase { display: inline-block; margin-top: 6px; padding: 5px 12px; border-radius: 999px; background: rgba(94, 242, 255, .12);
+           border: 1px solid rgba(94, 242, 255, .4); color: #9ff6ff; font-weight: 600; font-size: 14px; }
+  main { flex: 1; display: grid; grid-template-columns: 1fr 300px; gap: 22px; }
+  .stage { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-content: start; }
+  .who { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: rgba(255, 255, 255, .04);
+         border: 1px solid rgba(255, 255, 255, .08); transition: .3s; }
+  .who .av { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; font: 800 24px system-ui; color: #03060c; flex: none; }
+  .who b { font-size: 21px; display: block; } .who span { color: #9fb4cf; font-size: 14px; }
+  .who.favor .av { background: radial-gradient(circle at 35% 30%, #c9fff6, #2ee6c8 60%, #0a7f73); }
+  .who.contra .av { background: radial-gradient(circle at 35% 30%, #fff0c9, #ffa24d 60%, #b3501a); }
+  .who.talk { transform: scale(1.03); box-shadow: 0 0 0 2px currentColor, 0 0 40px rgba(94, 242, 255, .25); }
+  .who.favor.talk { color: #2ee6c8; } .who.contra.talk { color: #ffa24d; }
+  #turns { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; }
+  .turn { max-width: 78%; padding: 12px 16px; border-radius: 16px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08);
+          opacity: .45; transition: .35s; font-size: 18px; }
+  .turn.favor { align-self: flex-start; border-left: 4px solid #2ee6c8; } .turn.contra { align-self: flex-end; border-right: 4px solid #ffa24d; }
+  .turn.now { opacity: 1; background: rgba(255, 255, 255, .09); transform: scale(1.01); } .turn.done { opacity: .8; }
+  .turn i { font-style: normal; font-weight: 700; font-size: 14px; color: #9fb4cf; display: block; margin-bottom: 2px; }
+  aside { display: flex; flex-direction: column; gap: 14px; }
+  .card { padding: 16px; border-radius: 18px; background: rgba(8, 14, 28, .7); border: 1px solid rgba(120, 200, 255, .18); }
+  #qr img { width: 100%; border-radius: 12px; background: #fff; padding: 8px; }
+  #qr p { font-size: 14px; color: #b9cbe2; margin-top: 8px; word-break: break-all; }
+  .bars { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .bar { display: grid; grid-template-columns: 112px 1fr 34px; align-items: center; gap: 8px; font-size: 14px; }
+  .bar div { height: 14px; border-radius: 7px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+  .bar div i { display: block; height: 100%; border-radius: 7px; transition: width .5s; }
+  .si i { background: #2ee6c8; } .no i { background: #ffa24d; } .nose i { background: #8a9bb3; }
+  #cierre { display: none; font-size: 20px; line-height: 1.5; border-left: 4px solid #5ef2ff; }
+  #cierre.on { display: block; }
+  #wait { color: #9fb4cf; font-size: 18px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } .turn { max-width: 100%; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="tag">Debate entre dos IA</div>
+  <div id="claim">…</div>
+  <span id="phase"></span>
+</header>
+<main>
+  <section class="stage">
+    <div class="who favor" id="w-favor"><div class="av">A</div><div><b id="n-favor">Ada</b><span>a favor</span></div></div>
+    <div class="who contra" id="w-contra"><div class="av">L</div><div><b id="n-contra">Leo</b><span>en contra</span></div></div>
+    <div id="turns"><p id="wait">Preparando los argumentos…</p></div>
+    <div id="cierre" class="card" style="grid-column: 1 / -1"></div>
+  </section>
+  <aside>
+    <div class="card" id="qr"><div class="tag">Voten desde el celular</div><img src="/debate-qr.png" alt="Código QR para votar"><p id="url"></p></div>
+    <div class="card"><div class="tag">Antes del debate</div><div class="bars" id="b-antes"></div></div>
+    <div class="card"><div class="tag">Después del debate</div><div class="bars" id="b-despues"></div><p id="chg" style="margin-top:8px;color:#9ff6ff;font-size:15px"></p></div>
+  </aside>
+</main>
+<script src="{{ url_for('static', filename='vendor/socket.io.min.js', v=asset_v) }}"></script>
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const PH = { antes: "Votación inicial abierta", debate: "Debatiendo…", despues: "Segunda votación abierta", fin: "Resultados" };
+  let st = null, built = "", now = -1;
+  const norm = (s) => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  function bars(el, t, opts) {
+    const total = Math.max(1, t.si + t.no + t.nose);
+    el.innerHTML = ["si", "no", "nose"].map((k) => `<div class="bar ${k}"><span>${opts[k]}</span><div><i style="width:${Math.round(100 * t[k] / total)}%"></i></div><b>${t[k]}</b></div>`).join("");
+  }
+  function render(d) {
+    st = d;
+    if (!d.on) { $("claim").textContent = "El debate terminó."; $("phase").textContent = ""; return; }
+    $("claim").textContent = "«" + d.afirmacion + "»"; $("phase").textContent = PH[d.fase] || "";
+    $("n-favor").textContent = d.nombres.favor; $("n-contra").textContent = d.nombres.contra;
+    $("qr").style.display = d.celular && (d.fase === "antes" || d.fase === "despues") ? "" : "none";
+    $("url").textContent = d.url || "";
+    bars($("b-antes"), d.antes, d.opciones); bars($("b-despues"), d.despues, d.opciones);
+    const n = d.cambios.cambiaron;
+    $("chg").textContent = d.cambios.ambas ? (n ? `${n} de ${d.cambios.ambas} ${n === 1 ? "cambió" : "cambiaron"} de opinión` : "Nadie cambió de opinión") : "";
+    const key = JSON.stringify(d.turnos);
+    if (d.error) $("turns").innerHTML = `<p id="wait">${d.error}</p>`;
+    else if (!d.listo) $("turns").innerHTML = '<p id="wait">Preparando los argumentos…</p>';
+    else if (key !== built) {
+      built = key; now = -1;
+      $("turns").innerHTML = d.turnos.map((x, i) => `<div class="turn ${x.lado}" data-i="${i}"><i>${x.quien}</i></div>`).join("");
+      document.querySelectorAll(".turn").forEach((el, i) => el.appendChild(document.createTextNode(d.turnos[i].texto)));
+    }
+    if (d.fase === "antes") document.querySelectorAll(".turn").forEach((el) => el.style.display = "none");
+    else document.querySelectorAll(".turn").forEach((el) => el.style.display = "");
+    if (d.fase === "despues" || d.fase === "fin") { document.querySelectorAll(".turn").forEach((el) => el.classList.add("done")); speaker(null); }
+    $("cierre").classList.toggle("on", !!d.cierre); $("cierre").textContent = d.cierre ? "Cierre de Jarvis: " + d.cierre : "";
+  }
+  function speaker(lado) { $("w-favor").classList.toggle("talk", lado === "favor"); $("w-contra").classList.toggle("talk", lado === "contra"); }
+  function onSpeech(text) {
+    if (!st || !st.turnos || st.fase !== "debate") return;
+    const t = norm(text); if (!t) return;
+    const i = st.turnos.findIndex((x, k) => k > now - 1 && norm(x.texto).startsWith(t.slice(0, 40)));
+    if (i < 0) return;
+    now = i;
+    document.querySelectorAll(".turn").forEach((el, k) => { el.classList.toggle("now", k === i); if (k < i) el.classList.add("done"); });
+    speaker(st.turnos[i].lado);
+    const el = document.querySelector(`.turn[data-i="${i}"]`); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  fetch("/debate/estado").then((r) => r.json()).then(render).catch(() => {});
+  const socket = typeof io === "function" ? io() : null;
+  if (socket) {
+    socket.on("db94", render);
+    socket.on("tts_now", (d) => d && d.text && onSpeech(d.text));
+  }
+  setInterval(() => fetch("/debate/estado").then((r) => r.json()).then(render).catch(() => {}), 4000);
+})();
+</script>
+</body>
+</html>

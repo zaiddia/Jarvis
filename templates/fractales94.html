@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fractales · Jarvis</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, html[data-look] body { height: 100%; overflow: hidden; background: #02040a !important; color: #eaf3ff;
+               font: 15px/1.45 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #gl { cursor: zoom-in; }
+  #c2 { display: none; }
+  .glass { background: rgba(8, 14, 28, .74); border: 1px solid rgba(120, 200, 255, .18); border-radius: 16px; backdrop-filter: blur(12px); }
+  #top { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 6px; z-index: 3; }
+  #top button { font: 600 14px system-ui; color: #cfe3ff; background: transparent; border: 0; padding: 8px 14px; border-radius: 11px; cursor: pointer; }
+  #top button.on { background: rgba(94, 242, 255, .16); color: #fff; box-shadow: inset 0 0 0 1px rgba(94, 242, 255, .5); }
+  #panel { position: fixed; left: 14px; bottom: 14px; width: min(440px, calc(100% - 28px)); padding: 14px 16px; z-index: 3; }
+  #panel h1 { font-size: 20px; margin-bottom: 4px; letter-spacing: .02em; }
+  #panel p { color: #b9cbe2; font-size: 14px; }
+  #stats { margin-top: 8px; font: 600 14px ui-monospace, Consolas, monospace; color: #5ef2ff; white-space: pre-line; }
+  #tools { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  #tools button { font: 600 13.5px system-ui; color: #eaf3ff; background: rgba(255, 255, 255, .06); border: 1px solid rgba(120, 200, 255, .25);
+                  border-radius: 10px; padding: 7px 11px; cursor: pointer; }
+  #tools button:hover { border-color: #5ef2ff; }
+  #tools button[hidden] { display: none; }
+  #warn { position: fixed; right: 14px; bottom: 14px; padding: 10px 14px; z-index: 3; display: none; color: #ffd36e; font-size: 13.5px; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="c2"></canvas>
+<div id="top" class="glass">
+  <button data-m="mandelbrot">Mandelbrot</button><button data-m="julia">Julia</button>
+  <button data-m="sierpinski">Sierpinski</button><button data-m="koch">Copo de Koch</button>
+</div>
+<div id="panel" class="glass">
+  <h1 id="name"></h1>
+  <p id="desc"></p>
+  <div id="stats"></div>
+  <div id="tools">
+    <button id="b-in">🔍 Acercar</button><button id="b-out">Alejar</button><button id="b-poi">✨ Otro lugar</button>
+    <button id="b-anim">⏸ Pausar</button><button id="b-next">＋ Nivel</button><button id="b-prev">− Nivel</button>
+    <button id="b-reset">↺ Reiniciar</button><button id="b-say">🔊 Explicar</button>
+  </div>
+</div>
+<div id="warn" class="glass">Llegamos al límite de precisión de la pantalla: más cerca, la imagen se vuelve borrosa.</div>
+<script src="{{ url_for('static', filename='vendor/socket.io.min.js', v=asset_v) }}"></script>
+<script>
+(() => {
+  "use strict";
+  const NAMES = {{ nombres|tojson }};
+  const DESC = {
+    mandelbrot: "Cada punto es un número complejo c. Se repite z → z² + c desde 0: si no se escapa, es negro; el color dice qué tan rápido se escapa.",
+    julia: "La misma regla z → z² + c, pero c queda fijo y cambia dónde empieza z. Cada c da un dibujo distinto.",
+    sierpinski: "Juego del caos: desde un punto, se salta a la mitad del camino hacia un vértice elegido al azar. Del azar sale un orden perfecto.",
+    koch: "Cada lado cambia su tercio del medio por dos lados de un triangulito. El borde crece sin fin; el área no.",
+  };
+  // lugares bonitos del conjunto de Mandelbrot (centro y ancho final)
+  const POIS = [[-0.743643887, 0.131825904, 2e-4], [-0.7453, 0.1127, 4e-3], [0.2925, 0.0149, 3e-3], [-1.25066, 0.02012, 2e-4],
+                [-0.16070135, 1.0375665, 1e-3], [-0.761574, -0.0847596, 5e-4], [0.360240443, -0.641313061, 4e-4]];
+  let mode = {{ modo|tojson }}, poi = 0;
+  const gl_cv = document.getElementById("gl"), c2 = document.getElementById("c2"), ctx = c2.getContext("2d");
+  const $ = (id) => document.getElementById(id);
+  let W = 0, H = 0, DPR = 1;
+  const view = { cx: -0.6, cy: 0, w: 3.6 }, target = { cx: -0.6, cy: 0, w: 3.6 };
+  let juliaT = 2.2, animate = true, kochN = 0, sier = null;
+  // c recorre, muy cerca y por dentro, el borde del cardioide del Mandelbrot: c = r(e^{iθ}/2 − e^{2iθ}/4). Así cada
+  // conjunto de Julia de la animación tiene forma (lejos del borde serían polvo o una mancha).
+  function juliaC() { const r = .985, t = juliaT; return [r * (Math.cos(t) / 2 - Math.cos(2 * t) / 4), r * (Math.sin(t) / 2 - Math.sin(2 * t) / 4)]; }
+  const side = () => (W > 900 ? 130 : 0);                         // el dibujo se corre a la derecha del panel
+
+  // ── WebGL: Mandelbrot y Julia en la tarjeta gráfica
+  const gl = gl_cv.getContext("webgl", { antialias: false });
+  let prog = null, U = {};
+  if (gl) {
+    const vs = "attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }";
+    const fs = `precision highp float;
+      uniform vec2 res, ctr, jc; uniform float w, julia, t; uniform int iters;
+      vec3 pal(float x){ return .5 + .5 * cos(6.2831 * (x * vec3(1.0, 1.0, 1.0) + vec3(.0, .12, .28) + t * .02)); }
+      void main(){
+        vec2 uv = (gl_FragCoord.xy - .5 * res) / res.x * w + ctr;
+        vec2 z = julia > .5 ? uv : vec2(0.); vec2 c = julia > .5 ? jc : uv; float n = 0.; float m2 = 0.;
+        for (int i = 0; i < 2000; i++) { if (i >= iters) break; z = vec2(z.x*z.x - z.y*z.y, 2.*z.x*z.y) + c; m2 = dot(z,z); if (m2 > 256.) break; n += 1.; }
+        if (n >= float(iters)) { gl_FragColor = vec4(.01, .02, .05, 1.); return; }
+        float sn = n - log2(log2(m2)) + 4.;
+        vec3 col = pal(sn * .035); col = mix(col, vec3(.37,.95,1.), .15); col *= .55 + .45 * smoothstep(0., 12., sn);
+        gl_FragColor = vec4(col, 1.);
+      }`;
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    try {
+      prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog);
+      gl.useProgram(prog);
+      const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      for (const n of ["res", "ctr", "jc", "w", "julia", "t", "iters"]) U[n] = gl.getUniformLocation(prog, n);
+    } catch (e) { prog = null; console.warn("WebGL:", e); }
+  }
+  function drawGL(tt) {
+    if (!prog) return;
+    gl.viewport(0, 0, gl_cv.width, gl_cv.height);
+    gl.uniform2f(U.res, gl_cv.width, gl_cv.height); gl.uniform2f(U.ctr, view.cx, view.cy); gl.uniform1f(U.w, view.w);
+    const jc = juliaC(); gl.uniform2f(U.jc, jc[0], jc[1]);
+    gl.uniform1f(U.julia, mode === "julia" ? 1 : 0); gl.uniform1f(U.t, tt / 1000);
+    gl.uniform1i(U.iters, Math.min(1800, Math.round(90 + 60 * Math.max(0, Math.log10(3.6 / view.w)) ** 1.25)));
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  // ── Sierpinski: juego del caos
+  function sierReset() {
+    const s = Math.min((W - side() * 2) * .8, H - 120), cx = W / 2 + side(), top = 86;
+    sier = { v: [[cx, top], [cx - s * .58, top + s], [cx + s * .58, top + s]], x: W * Math.random(), y: H * Math.random(), n: 0 };
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = "#02040a"; ctx.fillRect(0, 0, W, H);
+    const cols = ["#5ef2ff", "#b18cff", "#ff8fd1"];
+    sier.v.forEach((p, i) => { ctx.fillStyle = cols[i]; ctx.beginPath(); ctx.arc(p[0], p[1], 6, 0, 7); ctx.fill(); });
+  }
+  function sierStep() {
+    if (!animate || !sier || sier.n > 260000) return;
+    const cols = ["rgba(94,242,255,.75)", "rgba(177,140,255,.75)", "rgba(255,143,209,.75)"];
+    const k = sier.n < 90 ? 1 : sier.n < 2000 ? 30 : 2500;            // al principio despacio, para que se vea el azar
+    for (let i = 0; i < k; i++) {
+      const j = (Math.random() * 3) | 0, v = sier.v[j]; sier.x = (sier.x + v[0]) / 2; sier.y = (sier.y + v[1]) / 2; sier.n++;
+      if (sier.n > 8) { ctx.fillStyle = cols[j]; ctx.fillRect(sier.x, sier.y, sier.n < 3000 ? 2.4 : 1, sier.n < 3000 ? 2.4 : 1); }
+    }
+    $("stats").textContent = `Puntos: ${sier.n.toLocaleString("es")}`;
+  }
+
+  // ── Copo de Koch
+  function kochDraw() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = "#02040a"; ctx.fillRect(0, 0, W, H);
+    const s = Math.min(W - side() * 2, H * 1.15) * .6, cx = W / 2 + side(), cy = H / 2 + 22, r = s / Math.sqrt(3);
+    let pts = [0, 1, 2].map((i) => [cx + r * Math.cos(-Math.PI / 2 + i * 2 * Math.PI / 3), cy + r * Math.sin(-Math.PI / 2 + i * 2 * Math.PI / 3)]);
+    pts.push(pts[0]);
+    for (let n = 0; n < kochN; n++) {
+      const out = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [ax, ay] = pts[i], [bx, by] = pts[i + 1], dx = (bx - ax) / 3, dy = (by - ay) / 3;
+        const p1 = [ax + dx, ay + dy], p3 = [ax + 2 * dx, ay + 2 * dy];
+        const p2 = [p1[0] + dx * .5 + dy * Math.sqrt(3) / 2, p1[1] + dy * .5 - dx * Math.sqrt(3) / 2];
+        out.push([ax, ay], p1, p2, p3);
+      }
+      out.push(pts[pts.length - 1]); pts = out;
+    }
+    const g = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r); g.addColorStop(0, "rgba(94,242,255,.16)"); g.addColorStop(1, "rgba(177,140,255,.16)");
+    ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+    ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#5ef2ff"; ctx.shadowColor = "#5ef2ff"; ctx.shadowBlur = 12; ctx.stroke(); ctx.shadowBlur = 0;
+    const lados = 3 * 4 ** kochN, per = 3 * (4 / 3) ** kochN, area = 1 + .6 * (1 - (4 / 9) ** kochN);
+    const f = (v) => v.toLocaleString("es", { maximumFractionDigits: 3 });
+    $("stats").textContent = `Nivel ${kochN}\nLados: ${lados.toLocaleString("es")}\nPerímetro: ${f(per)} (el triángulo inicial mide 3)\n` +
+                             `Área: ${f(area)} veces el triángulo inicial (nunca pasa de 8/5 = 1,6)`;
+  }
+
+  // ── modos
+  function setMode(m) {
+    mode = m; document.querySelectorAll("#top button").forEach((b) => b.classList.toggle("on", b.dataset.m === m));
+    $("name").textContent = NAMES[m]; $("desc").textContent = DESC[m]; $("stats").textContent = ""; $("warn").style.display = "none";
+    const fractal = m === "mandelbrot" || m === "julia";
+    gl_cv.style.display = fractal ? "block" : "none"; c2.style.display = fractal ? "none" : "block";
+    $("b-in").hidden = $("b-out").hidden = !fractal; $("b-poi").hidden = m !== "mandelbrot";
+    $("b-next").hidden = $("b-prev").hidden = m !== "koch"; $("b-reset").hidden = m === "koch"; $("b-anim").hidden = m !== "julia" && m !== "sierpinski";
+    if (m === "mandelbrot") Object.assign(target, { cx: -0.6, cy: 0, w: 3.6 }), Object.assign(view, target);
+    if (m === "julia") Object.assign(target, { cx: 0, cy: 0, w: 3.4 }), Object.assign(view, target);
+    if (m === "sierpinski") sierReset();
+    if (m === "koch") { kochN = 0; kochDraw(); }
+    alive();
+  }
+  function zoom(k, x, y) {
+    if (x !== undefined) { target.cx = x; target.cy = y; }
+    target.w = Math.max(1.5e-5, Math.min(4, target.w * k));
+    $("warn").style.display = target.w <= 2e-5 ? "block" : "none";
+  }
+  function goPoi() {
+    const p = POIS[poi++ % POIS.length];
+    Object.assign(target, { cx: p[0], cy: p[1], w: view.w });
+    let steps = 0; const t = setInterval(() => { if (mode !== "mandelbrot" || ++steps > 26 || target.w <= p[2]) return clearInterval(t); zoom(.62); }, 380);
+  }
+  function op(o) {
+    if (o === "zoom_in") (mode === "mandelbrot" && view.w > 3 && poi === 0) ? goPoi() : zoom(.4);
+    else if (o === "zoom_out") zoom(2.5);
+    else if (o === "poi") { if (mode !== "mandelbrot") setMode("mandelbrot"); target.w = 3.6; setTimeout(goPoi, 500); }
+    else if (o === "next" && mode === "koch") { kochN = Math.min(7, kochN + 1); kochDraw(); }
+    else if (o === "prev" && mode === "koch") { kochN = Math.max(0, kochN - 1); kochDraw(); }
+    else if (o === "reset") setMode(mode);
+  }
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+    gl_cv.width = W * DPR; gl_cv.height = H * DPR; c2.width = W * DPR; c2.height = H * DPR;
+    if (mode === "sierpinski") sierReset(); if (mode === "koch") kochDraw();
+  }
+  addEventListener("resize", resize); resize();
+
+  function frame(tt) {
+    if (mode === "mandelbrot" || mode === "julia") {
+      const k = .085; view.cx += (target.cx - view.cx) * k; view.cy += (target.cy - view.cy) * k; view.w *= Math.pow(target.w / view.w, k);
+      if (mode === "julia" && animate) juliaT += .0022;
+      drawGL(tt);
+      const jc = juliaC();
+      $("stats").textContent = mode === "julia" ? `c = ${jc[0].toFixed(3).replace(".", ",")} ${jc[1] < 0 ? "−" : "+"} ${Math.abs(jc[1]).toFixed(3).replace(".", ",")} i`
+        : `Aumento: ×${Math.round(3.6 / view.w).toLocaleString("es")}`;
+    } else if (mode === "sierpinski") sierStep();
+    requestAnimationFrame(frame);
+  }
+
+  // ── tocar y arrastrar (Mandelbrot y Julia)
+  let drag = null;
+  gl_cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, cx: target.cx, cy: target.cy, moved: false }; gl_cv.setPointerCapture(e.pointerId); });
+  gl_cv.addEventListener("pointermove", (e) => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+    if (drag.moved) { target.cx = drag.cx - dx / W * view.w; target.cy = drag.cy + dy / W * view.w; view.cx = target.cx; view.cy = target.cy; } });
+  gl_cv.addEventListener("pointerup", (e) => { if (drag && !drag.moved) zoom(.4, view.cx + (e.clientX - W / 2) / W * view.w, view.cy - (e.clientY - H / 2) / W * view.w); drag = null; });
+  gl_cv.addEventListener("wheel", (e) => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.4 : .7); }, { passive: false });
+
+  document.querySelectorAll("#top button").forEach((b) => b.onclick = () => setMode(b.dataset.m));
+  $("b-in").onclick = () => op("zoom_in"); $("b-out").onclick = () => op("zoom_out"); $("b-poi").onclick = () => op("poi");
+  $("b-next").onclick = () => op("next"); $("b-prev").onclick = () => op("prev"); $("b-reset").onclick = () => op("reset");
+  $("b-anim").onclick = () => { animate = !animate; $("b-anim").textContent = animate ? "⏸ Pausar" : "▶ Seguir"; };
+
+  const socket = typeof io === "function" ? io() : null;
+  function alive() { if (socket) socket.emit("fr94_alive", { mode }); }
+  if (socket) {
+    socket.on("fr94", (d) => { if (d.op === "mode" && NAMES[d.mode]) setMode(d.mode); else op(d.op); });
+    socket.on("connect", alive);
+    setInterval(alive, 5000);
+  }
+  $("b-say").onclick = () => socket && socket.emit("fr94_explain", { mode });
+  if (!prog) { NAMES.mandelbrot += " (sin tarjeta gráfica)"; }
+  setMode(mode);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

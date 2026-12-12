@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Debate · vota</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, html[data-look] body { background: #03060c !important; color: #e6f6ff; }
+  body { font-family: system-ui, "Segoe UI", sans-serif; padding: 22px 18px 40px; line-height: 1.45; }
+  .tag { font: 700 12px system-ui; letter-spacing: .16em; color: #7d95ab; text-transform: uppercase; }
+  h1 { font-size: 23px; margin: 6px 0 14px; }
+  #fase { color: #2ee6ff; font-weight: 600; margin-bottom: 16px; }
+  .opts { display: grid; gap: 12px; }
+  .opts button { font: 700 20px system-ui; padding: 18px; border-radius: 16px; border: 2px solid #1d3344; background: #071320; color: #e6f6ff; }
+  .opts button.si.sel { border-color: #2ee6c8; background: rgba(46, 230, 200, .15); }
+  .opts button.no.sel { border-color: #ffa24d; background: rgba(255, 162, 77, .15); }
+  .opts button.nose.sel { border-color: #8a9bb3; background: rgba(138, 155, 179, .15); }
+  .opts button:disabled { opacity: .45; }
+  #msg { margin-top: 16px; font-weight: 600; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<div class="tag">Debate entre dos IA</div>
+<h1>«{{ afirmacion }}»</h1>
+<p id="fase"></p>
+<div class="opts">
+  <button class="si" data-v="si">👍 {{ opciones.si }}</button>
+  <button class="no" data-v="no">👎 {{ opciones.no }}</button>
+  <button class="nose" data-v="nose">🤔 {{ opciones.nose }}</button>
+</div>
+<p id="msg"></p>
+<script>
+(() => {
+  const CODE = {{ code|tojson }};
+  const TXT = { antes: "¿Estás de acuerdo ANTES del debate?", debate: "Escucha el debate… la votación vuelve al terminar.",
+                despues: "Y ahora, DESPUÉS del debate, ¿qué piensas?", fin: "¡Gracias! Mira los resultados en la pantalla." };
+  let dev = "";
+  try { dev = localStorage.getItem("db94dev") || ""; } catch (e) { /* sin almacenamiento */ }
+  if (!dev) { dev = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
+    try { localStorage.setItem("db94dev", dev); } catch (e) { /* */ } }
+  let fase = "", mine = {};
+  const btns = document.querySelectorAll(".opts button"), msg = document.getElementById("msg");
+  function paint() {
+    document.getElementById("fase").textContent = TXT[fase] || "";
+    const open = fase === "antes" || fase === "despues";
+    btns.forEach((b) => { b.disabled = !open; b.classList.toggle("sel", mine[fase] === b.dataset.v); });
+  }
+  btns.forEach((b) => b.onclick = async () => {
+    const r = await fetch(`/db/${CODE}/votar`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fase, dev, voto: b.dataset.v }) }).then((x) => x.json()).catch(() => ({ ok: false, msg: "Sin conexión con Jarvis." }));
+    if (r.ok) mine[fase] = b.dataset.v;
+    msg.textContent = r.msg; paint();
+  });
+  async function poll() {
+    try { const d = await fetch(`/db/${CODE}/estado`).then((x) => x.json()); if (d.fase !== fase) { fase = d.fase; msg.textContent = ""; } paint(); }
+    catch (e) { msg.textContent = "Sin conexión con Jarvis."; }
+  }
+  poll(); setInterval(poll, 2500);
+})();
+</script>
+</body>
+</html>

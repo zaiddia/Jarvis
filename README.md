@@ -157,6 +157,27 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Cinco experiencias para el aula (v12.94)
+
+- **Escuchar las funciones.** «Escucha la parábola», «haz sonar y = 2x² − 3», «cómo suena sen x»: en la graficadora, un
+  punto recorre la gráfica y el tono sube y baja con ella (izquierda a derecha también en los parlantes); un clic marca
+  dónde cruza el eje x y el silencio, dónde no existe. Botón «🔊 Escuchar» en la graficadora. Y el juego
+  **«¿Qué función suena?»** («juguemos a qué función suena»): suena una función escondida y el curso elige entre cuatro.
+- **El estudiante virtual.** «Activa el estudiante virtual sobre suma de fracciones» (o «trae a Tomás para negativos»):
+  Tomás, de 13 años, tiene un error típico del tema (12 errores frecuentes listos: fracciones, decimales, negativos,
+  potencias, binomio, porcentajes, probabilidad…). El curso le explica en voz alta y Tomás solo cambia de idea cuando la
+  explicación ataca su error. Al entender, Jarvis lo celebra. «Termina con Tomás» para salir.
+- **Entrevista a matemáticos de la historia.** «Entrevista a Hipatia», «quiero hablar con Ramanujan»: Hipatia,
+  Pitágoras, Euclides, Arquímedes, Al-Juarismi, Fibonacci, Descartes, Euler, Gauss, Sophie Germain, Ada Lovelace,
+  Ramanujan, Emmy Noether y el colombiano Julio Garavito, cada uno con su voz. Jarvis aclara que es una recreación; los
+  personajes usan solo datos seguros y dicen cuando algo no se sabe o es leyenda. «Gracias, Hipatia» para terminar.
+- **Debate entre dos IA.** «Haz un debate sobre si 0,999… es igual a 1»: Ada (a favor) y Leo (en contra) debaten con
+  dos voces en el proyector. Los estudiantes votan desde el celular (código QR) antes y después; «resultados» muestra
+  cuántos cambiaron de opinión y el cierre de Jarvis (con la respuesta correcta si la afirmación la tiene).
+- **Fractales en vivo.** «Muéstrales los fractales»: Mandelbrot (con viaje a lugares bonitos), Julia en movimiento,
+  Sierpinski con el juego del caos y el copo de Koch con su perímetro infinito y su área finita. Por voz: «acércate»,
+  «aléjate», «otro lugar», «siguiente nivel», «cambia a Julia», «explícanos».
+
 ## Más rápido: conexión lista, voz antes y arranque más liviano (v12.93)
 
 - **Conexión lista con la IA de internet.** Antes cada pregunta abría una conexión segura nueva (unas décimas de

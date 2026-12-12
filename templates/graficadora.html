@@ -23,6 +23,22 @@
   .tools { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
   #info { font-size: 14px; color: #44506a; margin-top: 8px; line-height: 1.45; }
   #err { color: #e53935; font-size: 13px; min-height: 1em; }
+  /* 12.94: escuchar las funciones */
+  .tools button.snd { background: #1e88e5; color: #fff; border-color: #1e88e5; font-weight: 600; }
+  .tools button.snd.on { background: #e53935; border-color: #e53935; }
+  #game { display: none; margin-top: 4px; }
+  body.juego #fxs, body.juego #prms, body.juego #b-add, body.juego #b-roots, body.juego #err { display: none; }
+  body.juego #game { display: block; }
+  #game h2 { font-size: 22px; margin: 2px 0 6px; }
+  #game p { font-size: 15px; color: #44506a; margin: 6px 0; line-height: 1.4; }
+  #opts { display: grid; gap: 7px; margin: 10px 0; }
+  #opts button { text-align: left; font-size: 17px; padding: 10px 12px; border-radius: 11px; border: 1px solid #c9d1de; background: #fff; cursor: pointer; }
+  #opts button:hover { border-color: #1e88e5; }
+  #opts button.ok { background: #e8f5e9; border-color: #43a047; }
+  #opts button.bad { background: #ffebee; border-color: #e53935; }
+  #score { font: 700 15px system-ui; color: #1e88e5; }
+  #tap { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(255,255,255,.7); z-index: 5; }
+  #tap button { font: 700 26px system-ui; padding: 22px 34px; border-radius: 18px; border: 0; background: #1e88e5; color: #fff; cursor: pointer; box-shadow: 0 10px 30px rgba(30,136,229,.35); }
 </style>
 <style>{% include "_aurora.css" %}</style>
 </head>
@@ -35,11 +51,22 @@
   <div id="prms"></div>
   <div class="tools">
     <button id="b-add">＋ Función</button><button id="b-home">Centrar</button><button id="b-roots" class="on">Cortes con los ejes</button>
+    <button id="b-snd" class="snd" title="Un punto recorre la gráfica y el tono sube y baja con ella">🔊 Escuchar</button>
+    <button id="b-game" title="Suena una función escondida: ¿cuál es?">🎲 ¿Qué función suena?</button>
+  </div>
+  <div id="game">
+    <h2>🎲 ¿Qué función suena?</h2>
+    <p>Escuchen: el tono sube cuando la gráfica sube y baja cuando baja; el clic marca dónde cruza el eje x y el silencio, dónde no existe.</p>
+    <div id="opts"></div>
+    <p id="hint"></p>
+    <div class="tools"><button id="g-play" class="snd">▶ Escuchar otra vez</button><button id="g-next">Siguiente ➜</button><button id="g-exit">Salir del juego</button></div>
+    <p id="score"></p>
   </div>
   <div id="info"></div>
 </div>
+<div id="tap"><button id="tap-b">🔊 Toque para escuchar</button></div>
 <script>
-const INIT = {{ funcs|tojson }}, VALS = {{ vals|tojson }};
+const INIT = {{ funcs|tojson }}, VALS = {{ vals|tojson }}, MODO = {{ modo|default('')|tojson }}, GAME = {{ game|default([])|tojson }};
 const COLORS = ["#1e88e5", "#e53935", "#43a047"], FUN = ["sqrt", "sin", "cos", "tan", "abs", "log", "ln", "exp"], PARAMS = "abcdhkmnpqrst";
 // ---------------------------------------------------------------- analizador propio (lista cerrada de símbolos; nada de eval)
 function tokenize(s) {
@@ -92,7 +119,7 @@ function draw() {
     if (Math.abs(y) > 1e-9) ctx.fillText(fmt(y), Math.min(W - 40, Math.max(4, sx(0) + 4)), sy(y) - 3); }
   const info = [];
   funcs.forEach((F, k) => {
-    if (!F.c) return; const env = Object.assign({}, vals); ctx.strokeStyle = COLORS[k % 3]; ctx.lineWidth = 3; ctx.beginPath();
+    if (!F.c || hidden) return; const env = Object.assign({}, vals); ctx.strokeStyle = COLORS[k % 3]; ctx.lineWidth = 3; ctx.beginPath();
     let pen = false, prevY = null, prevX = null; const roots = [];
     for (let px = 0; px <= W; px += 1) { env.x = wx(px); const y = F.c.f(env);
       if (!isFinite(y) || Math.abs(y - view.cy) * view.ppu > 4 * H) { pen = false; prevY = null; continue; }
@@ -107,7 +134,13 @@ function draw() {
       env.x = 0; const y0 = F.c.f(env); if (isFinite(y0)) { ctx.beginPath(); ctx.arc(sx(0), sy(y0), 5, 0, 7); ctx.fill(); ctx.fillText("(0; " + fmt(y0) + ")", sx(0) + 6, sy(y0) - 8); }
       info.push(`<b style="color:${COLORS[k % 3]}">y = ${F.src.replace(/\*/g, "·")}</b>` + (uniq.length ? ` · corta el eje x en ${uniq.map(fmt).join("; ")}` : " · no corta el eje x aquí") + (isFinite(y0) ? ` · el eje y en ${fmt(y0)}` : "")); }
   });
-  document.getElementById("info").innerHTML = info.join("<br>");
+  document.getElementById("info").innerHTML = hidden ? "" : info.join("<br>");
+  if (cursor) {                                                     // 12.94: el punto que va sonando
+    ctx.setLineDash([6, 6]); ctx.strokeStyle = "rgba(30,136,229,.45)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(sx(cursor.x), 0); ctx.lineTo(sx(cursor.x), H); ctx.stroke(); ctx.setLineDash([]);
+    if (cursor.y !== null) { ctx.fillStyle = cursor.color; ctx.beginPath(); ctx.arc(sx(cursor.x), sy(cursor.y), 9, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.stroke(); }
+  }
 }
 // ---------------------------------------------------------------- funciones y deslizadores
 function rebuild() {
@@ -142,8 +175,98 @@ cv.addEventListener("pointerup", () => { drag = null; });
 cv.addEventListener("wheel", (e) => { e.preventDefault(); const k = e.deltaY > 0 ? .88 : 1.14, mx = wx(e.clientX), my = wy(e.clientY);
   view.ppu = Math.max(2, Math.min(2000, view.ppu * k)); view.cx = mx - (e.clientX - W / 2) / view.ppu; view.cy = my + (e.clientY - H / 2) / view.ppu; draw(); }, { passive: false });
 window.addEventListener("resize", resize);
+// ---------------------------------------------------------------- 12.94: escuchar las funciones
+// Un punto recorre lo que se ve de la gráfica de izquierda a derecha en ~5 s. El tono va de La3 (220 Hz) a La5 (880 Hz)
+// según la altura en la pantalla; suena a la izquierda o a la derecha según dónde va; un clic al cruzar el eje x;
+// silencio donde la función no existe o se sale de la pantalla. Con varias funciones, suenan una tras otra.
+let actx = null, cursor = null, hidden = false, sounding = null;
+const WAVES = ["sine", "triangle", "square"];
+function audio() {
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  if (actx.state === "suspended") actx.resume();
+  return actx;
+}
+function needTap() { return !actx || actx.state !== "running"; }
+function stopSound() {
+  if (sounding) { try { sounding.osc.stop(); } catch (e) { /* ya paró */ } cancelAnimationFrame(sounding.raf); sounding = null; }
+  cursor = null; bSnd.classList.remove("on"); bSnd.textContent = "🔊 Escuchar"; draw();
+}
+function click(a, when, pan) {
+  const o = a.createOscillator(), g = a.createGain(), p = a.createStereoPanner(); o.type = "square"; o.frequency.value = 1500;
+  g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(0.25, when + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, when + 0.05);
+  p.pan.value = pan; o.connect(g).connect(p).connect(a.destination); o.start(when); o.stop(when + 0.06);
+}
+function sonify(k, onEnd) {
+  const list = funcs.map((F, i) => [F, i]).filter(([F]) => F.c);
+  if (!list.length) return;
+  const a = audio();
+  if (a.state !== "running") { document.getElementById("tap").style.display = "flex"; pendingPlay = () => sonify(k, onEnd); return; }
+  const [F, ci] = list[Math.min(k, list.length - 1)];
+  const osc = a.createOscillator(), g = a.createGain(), pan = a.createStereoPanner();
+  osc.type = WAVES[ci % 3]; osc.frequency.value = 440; g.gain.value = 0;
+  osc.connect(g).connect(pan).connect(a.destination); osc.start();
+  const x0 = wx(0), x1 = wx(W), y0 = wy(H), y1 = wy(0), DUR = 5200, t0 = performance.now(), env = Object.assign({}, vals);
+  let prev = null;
+  sounding = { osc, raf: 0 };
+  bSnd.classList.add("on"); bSnd.textContent = "⏹ Parar";
+  const step = () => {
+    const p = Math.min(1, (performance.now() - t0) / DUR), x = x0 + (x1 - x0) * p; env.x = x; const y = F.c.f(env);
+    const ok = isFinite(y) && y >= y0 - (y1 - y0) * .02 && y <= y1 + (y1 - y0) * .02, now = a.currentTime;
+    pan.pan.setTargetAtTime(p * 1.6 - .8, now, .02);
+    if (ok) { const r = Math.max(0, Math.min(1, (y - y0) / (y1 - y0))); osc.frequency.setTargetAtTime(220 * Math.pow(4, r), now, .015);
+      g.gain.setTargetAtTime(ci % 3 === 2 ? .06 : .16, now, .02); }
+    else g.gain.setTargetAtTime(0, now, .02);
+    if (prev !== null && isFinite(y) && isFinite(prev) && Math.sign(y) !== Math.sign(prev) && Math.abs(y - prev) < (y1 - y0) / 4) click(a, now, p * 1.6 - .8);
+    prev = isFinite(y) ? y : null;
+    cursor = { x, y: ok ? y : null, color: COLORS[ci % 3] }; draw();
+    if (p < 1 && sounding) sounding.raf = requestAnimationFrame(step);
+    else if (sounding) {
+      g.gain.setTargetAtTime(0, a.currentTime, .03); setTimeout(() => { try { osc.stop(); } catch (e) { /* */ } }, 200);
+      sounding = null;
+      if (k + 1 < list.length) setTimeout(() => sonify(k + 1, onEnd), 450);
+      else { cursor = null; bSnd.classList.remove("on"); bSnd.textContent = "🔊 Escuchar"; draw(); if (onEnd) onEnd(); }
+    }
+  };
+  step();
+}
+let pendingPlay = null;
+document.getElementById("tap-b").onclick = () => { audio(); document.getElementById("tap").style.display = "none"; const f = pendingPlay; pendingPlay = null; if (f) setTimeout(f, 120); };
+const bSnd = document.getElementById("b-snd");
+bSnd.onclick = () => { if (sounding) { stopSound(); return; } audio(); sonify(0); };
+// ---------------------------------------------------------------- 12.94: ¿qué función suena?
+let round = null, score = { ok: 0, n: 0 }, saved = null;
+function newRound() {
+  stopSound();
+  const secret = Math.floor(Math.random() * GAME.length), pool = GAME.map((_, i) => i).filter((i) => i !== secret);
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const opts = pool.slice(0, 3).concat([secret]).sort(() => Math.random() - .5);
+  round = { secret, opts, done: false };
+  funcs = [{ src: GAME[secret][0], c: compile(GAME[secret][0]) }]; hidden = true; view.cx = 0; view.cy = 0; view.ppu = Math.min(W, H) / 12;
+  document.getElementById("hint").textContent = "";
+  const box = document.getElementById("opts"); box.innerHTML = "";
+  opts.forEach((i, n) => { const b = document.createElement("button"); b.textContent = "ABCD"[n] + ") " + GAME[i][1];
+    b.onclick = () => answer(i, b); box.appendChild(b); });
+  draw(); setTimeout(() => sonify(0), 350);
+}
+function answer(i, b) {
+  if (!round || round.done) return; round.done = true; score.n++;
+  const good = i === round.secret; if (good) score.ok++;
+  document.querySelectorAll("#opts button").forEach((x, n) => { if (round.opts[n] === round.secret) x.classList.add("ok"); });
+  if (!good) b.classList.add("bad");
+  document.getElementById("hint").textContent = (good ? "¡Correcto! " : "Era " + GAME[round.secret][1] + ". ") + GAME[round.secret][2];
+  document.getElementById("score").textContent = `Aciertos: ${score.ok} de ${score.n}`;
+  hidden = false; draw();
+}
+function startGame() { saved = funcs; document.body.classList.add("juego"); newRound(); }
+function exitGame() { stopSound(); document.body.classList.remove("juego"); hidden = false; funcs = saved || funcs; saved = null; round = null; rebuild(); }
+document.getElementById("b-game").onclick = () => { audio(); startGame(); };
+document.getElementById("g-play").onclick = () => { audio(); stopSound(); sonify(0); };
+document.getElementById("g-next").onclick = () => { audio(); newRound(); };
+document.getElementById("g-exit").onclick = exitGame;
 (INIT.length ? INIT : ["x^2"]).forEach(addFunc);
 resize(); rebuild();
+if (MODO === "sonar") setTimeout(() => { audio(); sonify(0); }, 600);
+if (MODO === "juego") setTimeout(() => { audio(); startGame(); }, 300);
 </script>
 </body>
 </html>
