@@ -157,6 +157,15 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Revisión completa de la conexión con el celular (v12.98)
+
+- La ventana «Pasar archivos» muestra una lista de chequeo: servidor del celular encendido, red privada o pública,
+  firewall de Windows, **otros firewalls** (McAfee, Norton, ESET, Avast… que vienen en muchos portátiles y bloquean al
+  celular aunque Windows lo permita) y si se ven **otros aparatos en la wifi** (si no se ve ninguno, el módem los está
+  aislando). La parte lenta del firewall ya no corta la revisión: se hace aparte y puede tardar un par de minutos.
+- Por voz: «¿por qué el celular no abre la página?» o «revisa la conexión con el celular» hace la revisión y dice lo que
+  encontró.
+
 ## Cuando el celular no abre la página de Jarvis (v12.97)
 
 - Al abrir «Pasar archivos», Jarvis revisa (solo lee, no cambia nada de Windows) si la wifi está marcada como **red

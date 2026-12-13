@@ -89,8 +89,15 @@ XF_FOLDER = re.compile(r"\babre\s+(?:la carpeta de\s+)?(?:lo que|las fotos que|l
                        r"(?:del|desde el)\s+celular\b|\babre (?:la carpeta )?(?:de )?(?:las fotos|los archivos) del celular\b")
 
 
+XF_CHECK = re.compile(r"\bpor ?que (?:el celular |mi celular |el telefono )?no (?:abre|entra|conecta|carga|se conecta|llega|funciona)\w*\b.*\b(?:pagina|codigo|qr|pasar archivos)\b|"
+                      r"\bpor ?que (?:el|mi) (?:celular|telefono) no (?:abre|entra|conecta|se conecta)\b|"
+                      r"\brevisa (?:la )?conexion (?:con|del) (?:el )?celular\b|\bel celular no (?:abre|entra|carga|conecta)\w* (?:la pagina|el codigo|el qr|a jarvis)\b")
+
+
 def xf_parse(t):
-    """→ 'abrir' | 'cerrar' | 'carpeta' | None (t ya normalizado)."""
+    """→ 'abrir' | 'cerrar' | 'carpeta' | 'revisar' | None (t ya normalizado)."""
+    if XF_CHECK.search(t):
+        return "revisar"
     if XF_CLOSE.search(t):
         return "cerrar"
     if XF_FOLDER.search(t):
@@ -637,11 +644,16 @@ def fw_verdict(rules, profile):
     return "bloqueado" if block else "permitido" if allow else "sin_regla"
 
 
-def xf_diagnosis(profile, verdict, ips, seen_phone):
-    """→ lista de consejos (el más probable primero) para cuando el celular no abre la página."""
+def xf_diagnosis(profile, verdict, ips, seen_phone, others_fw=(), neighbors=None, server_ok=True):
+    """→ lista de (id, consejo), el más probable primero, para cuando el celular no abre la página.
+    others_fw: firewalls de otros programas (McAfee, Norton…); neighbors: cuántos aparatos además del módem se ven en la
+    wifi (None = no se sabe); server_ok: el servidor del celular contesta en este computador."""
     tips = []
     if seen_phone:
         return tips
+    if not server_ok:
+        tips.append(("servidor", "El servidor del celular no está contestando en este computador. Cierre Jarvis por completo y "
+                     "vuelva a abrirlo; si sigue igual, puede que otro programa esté usando el puerto (cámbielo en Ajustes › Windows y celular)."))
     if profile.lower() == "public":
         tips.append(("red_publica", "Windows tiene esta wifi marcada como red pública y ahí no deja que el celular entre. "
                      "Cámbiela a privada: Configuración › Red e Internet › Wi-Fi › (su red) › Tipo de perfil de red: Privada."))
@@ -650,9 +662,45 @@ def xf_diagnosis(profile, verdict, ips, seen_phone):
                      "busque Jarvis (o Python) y marque la casilla «Privada»."))
     elif verdict == "sin_regla":
         tips.append(("firewall", "El firewall de Windows no tiene permiso para Jarvis. En «Permitir una aplicación a través del Firewall», "
-                     "agregue Jarvis y marque «Privada»."))
+                     "pulse «Cambiar la configuración», luego «Permitir otra aplicación», escoja Jarvis y marque «Privada»."))
+    others = [o for o in others_fw if o]
+    if others:
+        tips.append(("otro_firewall", f"Este computador tiene además el firewall de {_join(others)}, que puede bloquear al celular aunque "
+                     "Windows lo permita. Abra ese programa y permita a Jarvis en la red de la casa (o apague su firewall un momento "
+                     "para probar y vuelva a encenderlo)."))
+    if neighbors == 0:
+        tips.append(("aislamiento", "En su wifi no veo ningún otro aparato además del módem, ni siquiera el celular: lo más probable "
+                     "es que el módem no deje que los aparatos se vean entre sí («aislamiento de clientes» o «AP isolation»). "
+                     "Revise que el celular no esté en la red de invitados ni en otra wifi del mismo módem (por ejemplo la de 5G); "
+                     "si es la misma, pídale al operador que desactive el aislamiento, o conecte el computador a la zona Wi-Fi del celular."))
     if len(ips) > 1:
         tips.append(("otra_ip", "Este computador tiene varias direcciones; si el código no abre, pruebe con las otras (abajo)."))
-    tips.append(("aislamiento", "Algunas redes de invitados, del colegio o de algunos módems no dejan que los aparatos se vean "
-                 "entre sí. Si nada de lo anterior sirve, pruebe con la wifi principal de la casa o con la zona Wi-Fi del celular."))
+    if neighbors != 0:
+        tips.append(("aislamiento", "Algunas redes de invitados, del colegio o de algunos módems no dejan que los aparatos se vean "
+                     "entre sí. Si nada de lo anterior sirve, pruebe con la wifi principal de la casa o con la zona Wi-Fi del celular."))
     return tips
+
+
+URGENT_TIPS = ("servidor", "red_publica", "firewall", "otro_firewall")
+
+
+def xf_checklist(d):
+    """Resultado de la revisión → [(estado, texto)] con estado 'ok' | 'mal' | 'ojo' | '?' para mostrar en la ventana."""
+    out = []
+    if d.get("servidor") is not None:
+        out.append(("ok", "El servidor del celular está encendido") if d["servidor"] else ("mal", "El servidor del celular no contesta"))
+    p = (d.get("perfil") or "").lower()
+    out.append(("ok", "La wifi está como red privada") if p in ("private", "domainauthenticated")
+               else ("mal", "La wifi está como red pública") if p == "public" else ("?", "No pude saber si la red es pública o privada"))
+    fw = d.get("firewall")
+    out.append({"permitido": ("ok", "El firewall de Windows deja entrar a Jarvis"), "bloqueado": ("mal", "El firewall de Windows bloquea a Jarvis"),
+                "sin_regla": ("mal", "El firewall de Windows no tiene permiso para Jarvis"), "apagado": ("ok", "El firewall de Windows está apagado"),
+                }.get(fw, ("?", "Todavía no sé si el firewall de Windows deja entrar a Jarvis") if d.get("revisando") else
+                      ("?", "No pude revisar el firewall de Windows")))
+    others = [o for o in d.get("otros_fw") or [] if o]
+    out.append(("ojo", "Hay otro firewall: " + _join(others)) if others else ("ok", "No hay otro programa de firewall"))
+    n = d.get("vecinos")
+    if n is not None:
+        out.append(("ok", f"Veo {n} aparato{'s' if n != 1 else ''} más en la wifi (no hay aislamiento)") if n
+                   else ("mal", "No veo ningún otro aparato en la wifi: el módem parece aislarlos"))
+    return out

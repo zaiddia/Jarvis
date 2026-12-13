@@ -36,6 +36,9 @@
   #help { display: none; margin-top: 12px; border-radius: 14px; padding: 12px; background: rgba(255, 190, 90, .08); border: 1px solid rgba(255, 190, 90, .35); font-size: 13px; }
   #help b { display: block; color: #ffd27a; margin-bottom: 6px; font-size: 13.5px; }
   #help p { margin: 0 0 8px; color: #e9dcc5; } #help button { margin: 0 0 10px; width: 100%; }
+  #chk { list-style: none; margin: 0 0 10px; padding: 0; max-height: none; overflow: visible; display: block; }
+  #chk li { background: none; padding: 2px 0; gap: 7px; align-items: flex-start; font-size: 12.8px; }
+  #chk .ok { color: #7dffb0; } #chk .mal { color: #ff8f80; } #chk .ojo { color: #ffd27a; } #chk .q { color: #9fb4cc; }
   details { margin-top: 10px; font-size: 13px; color: #9fb4cc; } details summary { cursor: pointer; }
   .alt { margin-top: 8px; } .alt img { width: 120px; background: #fff; padding: 5px; border-radius: 8px; display: block; } .alt span { font: 11.5px ui-monospace, Consolas, monospace; word-break: break-all; }
 </style>
@@ -47,7 +50,7 @@
     <div class="qr"><img src="{{ qr }}" alt="Código QR para el celular"></div>
     <div class="url">{{ url }}</div>
     <div id="est"><i></i><span>Esperando a que el celular abra la página…</span></div>
-    <div id="help"><b>¿El celular no abre la página?</b><div id="tips"></div><button class="btn" id="recheck">Ya lo cambié: revisar otra vez</button></div>
+    <div id="help"><b>¿El celular no abre la página?</b><ul id="chk"></ul><div id="tips"></div><button class="btn" id="recheck">Ya lo cambié: revisar otra vez</button></div>
     {% if otras %}<details><summary>Otras direcciones de este computador</summary>
       {% for o in otras %}<div class="alt"><img src="{{ o.qr }}" alt="QR"><span>{{ o.url }}</span></div>{% endfor %}</details>{% endif %}
     <p class="hint">Escanéelo con la cámara del celular. El celular debe estar en la misma wifi que este computador. El código deja de servir al cerrar esta ventana con «Terminar» o tras una hora sin usarlo.</p>
@@ -78,9 +81,12 @@
     if (est) {
       est.classList.toggle("ok", !!s.celular);
       est.querySelector("span").textContent = s.celular ? "El celular ya entró ✓" : "Esperando a que el celular abra la página…";
-      const urgent = s.consejos.some((c) => c.id === "red_publica" || c.id === "firewall");
+      const urgent = s.consejos.some((c) => c.urgente) || s.chequeo.some((c) => c.e === "mal");
       const show = !s.celular && s.consejos.length && (urgent || Date.now() - t0 > 25000);
       $("#help").style.display = show ? "block" : "none";
+      const mark = { ok: ["ok", "✓"], mal: ["mal", "✗"], ojo: ["ojo", "!"], "?": ["q", "?"] };
+      $("#chk").innerHTML = s.chequeo.map((c) => `<li><span class="${mark[c.e][0]}">${mark[c.e][1]}</span><span>${esc(c.txt)}</span></li>`).join("")
+        + (s.revisando ? '<li><span class="q">…</span><span>Revisando el resto (puede tardar un par de minutos)…</span></li>' : "");
       const key = JSON.stringify(s.consejos);
       if (show && key !== lastTips) {
         lastTips = key;

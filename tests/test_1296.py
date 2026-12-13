@@ -430,25 +430,43 @@ def test_direcciones_y_firewall_puro():
     assert [k for k, _ in PU.xf_diagnosis("Private", "permitido", ["a"], 0)] == ["aislamiento"]
 
 
-def test_pasar_diagnostico(jv, ask, env, monkeypatch):
-    M = env["M"]
+def _fake_ps(jv, monkeypatch, perfil="Public", activo="True", otros=(), reglas=("Allow|Private", "Block|Public"), arp=ARP, calls=None):
     import json as _json
     monkeypatch.setattr(jv, "IS_WIN", True)
     monkeypatch.setattr(jv, "lan_ip", lambda: "192.168.1.10")
-    calls = []
+    monkeypatch.setattr(jv, "_xf96_server_ok", lambda ip: True)
+    monkeypatch.setattr(jv, "_lan96_wake", lambda hosts: None)
 
-    def fake_run(args, timeout=20):
-        calls.append(args)
-        return "\r\n" + _json.dumps({"perfil": "Public", "activo": "True", "reglas": ["Allow|Private", "Block|Public"]})
-    monkeypatch.setattr(jv, "_pu_run", fake_run)
+    def run(args, timeout=20):
+        if calls is not None:
+            calls.append(args)
+        if args[0] == "arp":
+            return arp
+        if args[0] == "ipconfig":
+            return IPCONFIG
+        script = args[-1]
+        if "SecurityCenter2" in script:
+            return "\r\n" + _json.dumps({"perfil": perfil, "activo": activo, "otros": list(otros)})
+        return _json.dumps({"reglas": list(reglas)})
+    monkeypatch.setattr(jv, "_pu_run", run)
+
+
+def test_pasar_diagnostico(jv, ask, env, monkeypatch):
+    M = env["M"]
+    calls = []
+    _fake_ps(jv, monkeypatch, calls=calls)
     monkeypatch.setattr(jv, "_xf96_check_job", M._xf96_check_job)
     rec = jv._rec
     ask("pasar archivos")
     assert _wait(lambda: any("red pública" in r for r, _ in rec.replies))
-    assert calls[0][0] == "powershell" and "192.168.1.10" in calls[0][-1]
+    ps = [c for c in calls if c[0] == "powershell"]
+    assert len(ps) == 2 and "192.168.1.10" in ps[0][-1] and "Get-NetFirewallApplicationFilter" in ps[1][-1]
+    assert _wait(lambda: not (M.xf96["diag"] or {}).get("revisando"))
     st = jv.app.test_client().get("/pasar/estado").get_json()
     assert st["perfil"] == "Public" and st["firewall"] == "bloqueado" and not st["celular"]
-    assert [c["id"] for c in st["consejos"]][:2] == ["red_publica", "firewall"]
+    assert [c["id"] for c in st["consejos"]][:2] == ["red_publica", "firewall"] and st["consejos"][0]["urgente"]
+    assert {"e": "mal", "txt": "La wifi está como red pública"} in st["chequeo"]
+    assert {"e": "ok", "txt": "Veo 2 aparatos más en la wifi (no hay aislamiento)"} in st["chequeo"]
     assert st["otras"] == [f"http://172.20.0.1:{jv.settings['mobile_port']}/pasa/{M.xf96['token']}"]
     html = jv.app.test_client().get("/pasar").get_data(as_text=True)
     assert html.count("data:image/png;base64,") == 2 and "Otras direcciones" in html
@@ -461,12 +479,38 @@ def test_pasar_diagnostico(jv, ask, env, monkeypatch):
     assert len([r for r, _ in rec.replies if "red pública" in r]) == n
 
 
+def test_diagnostico_otro_firewall_y_aislamiento(jv, ask, env, monkeypatch):
+    M = env["M"]
+    only_router = "\n  192.168.1.1           a4-2b-b0-11-22-33     dinámico\n"
+    _fake_ps(jv, monkeypatch, perfil="Private", otros=["McAfee Firewall"], reglas=["Allow|Private"], arp=only_router)
+    monkeypatch.setattr(jv, "_xf96_check_job", M._xf96_check_job)
+    rec = jv._rec
+    who, msg = ask("¿por qué el celular no abre la página?")
+    assert "Reviso por qué" in msg
+    assert _wait(lambda: any(r.startswith("Encontré esto") for r, _ in rec.replies))
+    said = next(r for r, _ in rec.replies if r.startswith("Encontré esto"))
+    assert "McAfee Firewall" in said
+    st = jv.app.test_client().get("/pasar/estado").get_json()
+    ids = [c["id"] for c in st["consejos"]]
+    assert ids[:2] == ["otro_firewall", "aislamiento"] and st["consejos"][1]["urgente"]
+    assert {"e": "ok", "txt": "El firewall de Windows deja entrar a Jarvis"} in st["chequeo"]
+    assert {"e": "mal", "txt": "No veo ningún otro aparato en la wifi: el módem parece aislarlos"} in st["chequeo"]
+
+
+def test_diagnostico_sin_nada_raro(jv, ask, env, monkeypatch):
+    M = env["M"]
+    _fake_ps(jv, monkeypatch, perfil="Private", reglas=["Allow|Private"])
+    monkeypatch.setattr(jv, "_xf96_check_job", M._xf96_check_job)
+    rec = jv._rec
+    ask("revisa la conexión con el celular")
+    assert _wait(lambda: any("no encontré nada bloqueando" in r for r, _ in rec.replies))
+
+
 def test_diagnostico_firewall_apagado(jv, env, monkeypatch):
-    import json as _json
-    monkeypatch.setattr(jv, "IS_WIN", True)
-    monkeypatch.setattr(jv, "lan_ip", lambda: "192.168.1.10")
-    monkeypatch.setattr(jv, "_pu_run", lambda args, timeout=20: _json.dumps({"perfil": "Private", "activo": "False", "reglas": []}))
+    _fake_ps(jv, monkeypatch, perfil="Private", activo="False", reglas=[])
     d = jv.xf96_diagnose(force=True)
-    assert d["perfil"] == "Private" and d["firewall"] == ""
+    assert d["perfil"] == "Private" and d["firewall"] == "apagado" and not d["revisando"]
     monkeypatch.setattr(jv, "_pu_run", lambda args, timeout=20: "basura")
-    assert jv.xf96_diagnose(force=True)["perfil"] == ""                     # si PowerShell falla, no inventa nada
+    d = jv.xf96_diagnose(force=True)
+    assert d["perfil"] == "" and d["firewall"] == ""                        # si PowerShell falla, no inventa nada
+    assert ("?", "No pude saber si la red es pública o privada") in PU.xf_checklist(d)
