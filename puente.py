@@ -387,6 +387,7 @@ def period_bounds(t, now):
     """«hoy», «ayer», «esta semana», «la semana pasada», «el mes pasado», «este mes» (por omisión) → (inicio, fin, nombre)."""
     dt = datetime.datetime.fromtimestamp(now)
     d0 = dt.replace(hour=0, minute=0, second=0, microsecond=0)
+    now = now + 1                       # «hasta ahora» incluye lo anotado en este mismo instante (el reloj de Windows es grueso)
     if re.search(r"\bhoy\b", t):
         return d0.timestamp(), now, "hoy"
     if re.search(r"\bayer\b", t):
