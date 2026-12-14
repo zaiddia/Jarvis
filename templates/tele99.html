@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Televisor · Jarvis</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, html[data-look] body { min-height: 100%; background: radial-gradient(1100px 700px at 15% -10%, #1b2a4a 0%, #070b14 62%) !important; background-attachment: fixed !important; color: #e8f0ff; }
+  body { font: 15px/1.45 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; padding: 20px; display: grid; grid-template-columns: 270px 1fr 1fr; gap: 18px; }
+  .card { background: rgba(255, 255, 255, .04); border: 1px solid rgba(140, 170, 255, .18); border-radius: 20px; padding: 16px; }
+  h1 { font-size: 18px; } h2 { font-size: 12.5px; letter-spacing: .14em; text-transform: uppercase; color: #8fb0ef; margin: 0 0 10px; }
+  #st { font-size: 13px; color: #9fb2d4; margin: 4px 0 12px; } #st.ok { color: #82f0b4; }
+  button { font: 600 13.5px system-ui; color: #e8f0ff; background: rgba(255, 255, 255, .06); border: 1px solid rgba(140, 170, 255, .28); border-radius: 12px; cursor: pointer; transition: .12s; }
+  button:hover { background: rgba(120, 150, 255, .18); } button:active { transform: scale(.94); }
+  .row { display: flex; gap: 8px; margin-bottom: 10px; } .row button { flex: 1; padding: 9px 4px; }
+  .pw { background: rgba(255, 90, 90, .16); border-color: rgba(255, 120, 120, .45); }
+  .pad { display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(3, 56px); gap: 6px; justify-content: center; margin: 14px 0; }
+  .pad button { font-size: 20px; border-radius: 16px; } .pad .ok { background: linear-gradient(135deg, #3a6cf5, #7a4df0); border: none; font-size: 14px; }
+  .rock { display: flex; gap: 10px; justify-content: center; margin: 8px 0 12px; }
+  .rock div { display: flex; flex-direction: column; gap: 6px; align-items: center; } .rock button { width: 64px; height: 40px; font-size: 18px; }
+  .rock small { color: #8ea3c7; font-size: 11.5px; letter-spacing: .1em; }
+  .apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+  .apps button { padding: 12px 6px; font-size: 13px; }
+  .yt { display: flex; gap: 8px; margin-top: 14px; } .yt input { flex: 1; font: 14px system-ui; padding: 9px 11px; border-radius: 11px; border: 1px solid rgba(140, 170, 255, .3); background: rgba(0, 0, 0, .3); color: #fff; }
+  .yt button { padding: 0 14px; background: #c4302b; border: none; white-space: nowrap; }
+  #drop { display: block; border: 2px dashed rgba(140, 170, 255, .45); border-radius: 16px; padding: 18px; text-align: center; cursor: pointer; margin-bottom: 12px; font-size: 13.5px; color: #b9c8e6; }
+  #drop.on { background: rgba(110, 140, 255, .14); } #drop b { display: block; color: #e8f0ff; font-size: 15px; }
+  #media { display: grid; grid-template-columns: 1fr; gap: 6px; max-height: calc(100vh - 290px); overflow-y: auto; }
+  .m { display: flex; gap: 8px; align-items: center; padding: 7px 10px; border-radius: 11px; background: rgba(255, 255, 255, .04); }
+  .m.on { outline: 2px solid #7a9bff; } .m span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .m button { padding: 4px 9px; font-size: 12.5px; }
+  #msg { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: rgba(20, 28, 50, .95); border: 1px solid rgba(140, 170, 255, .35); padding: 9px 16px; border-radius: 12px; font-size: 14px; opacity: 0; transition: .25s; pointer-events: none; }
+  #msg.show { opacity: 1; }
+  .hint { font-size: 12.5px; color: #8296bb; margin-top: 10px; }
+</style>
+</head>
+<body>
+<section class="card">
+  <h1>📺 <span id="name">Televisor</span></h1>
+  <div id="st">Revisando…</div>
+  <div class="row"><button class="pw" data-op="prender">⏻ Prender</button><button class="pw" data-op="apagar">Apagar</button></div>
+  <div class="pad">
+    <span></span><button data-k="KEY_UP">▲</button><span></span>
+    <button data-k="KEY_LEFT">◀</button><button class="ok" data-k="KEY_ENTER">OK</button><button data-k="KEY_RIGHT">▶</button>
+    <span></span><button data-k="KEY_DOWN">▼</button><span></span>
+  </div>
+  <div class="row"><button data-k="KEY_RETURN">↩ Atrás</button><button data-k="KEY_HOME">⌂ Inicio</button><button data-k="KEY_SOURCE">Fuente</button></div>
+  <div class="rock">
+    <div><button data-k="KEY_VOLUP">＋</button><small>VOL</small><button data-k="KEY_VOLDOWN">－</button></div>
+    <div><button data-k="KEY_MUTE" style="height:96px">🔇</button></div>
+    <div><button data-k="KEY_CHUP">⌃</button><small>CANAL</small><button data-k="KEY_CHDOWN">⌄</button></div>
+  </div>
+  <div class="row"><button data-k="KEY_REWIND">⏪</button><button data-k="KEY_PLAY">▶</button><button data-k="KEY_PAUSE">⏸</button><button data-k="KEY_FF">⏩</button></div>
+  <button id="find" style="width:100%;padding:9px">🔎 Buscar o volver a conectar la tele</button>
+  <p class="hint">Con esta ventana activa, las flechas, Enter y Retroceso del teclado también manejan la tele.</p>
+</section>
+<section class="card">
+  <h2>Aplicaciones</h2>
+  <div class="apps" id="apps"></div>
+  <div class="yt"><input id="q" placeholder="Buscar en YouTube o pegar un enlace…"><button id="ytb">▶ YouTube</button></div>
+  <p class="hint">También por voz: «abre Netflix en la tele», «pon el video de … en la tele».</p>
+</section>
+<section class="card">
+  <h2>Fotos y videos en la tele</h2>
+  <label id="drop"><b>Arrastre aquí fotos, videos o música</b>o haga clic para escoger. Toque uno para verlo en la tele.<input type="file" id="pick" multiple hidden accept="image/*,video/*,audio/*"></label>
+  <div class="row"><button id="slide">▶ Presentación de fotos</button><button id="stop">■ Quitar de la tele</button></div>
+  <div id="media"></div>
+</section>
+<div id="msg"></div>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const post = (u, d) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d || {}) }).then((r) => r.json());
+  let tm, state = { media: [] }, current = "", slideT = null;
+  const say = (t) => { if (!t) return; const m = $("#msg"); m.textContent = t; m.classList.add("show"); clearTimeout(tm); tm = setTimeout(() => m.classList.remove("show"), 3500); };
+  const key = (k) => post("/tele/tecla", { keys: [k] }).then((r) => { if (!r.ok) say(r.msg); });
+  const DEFAULT_APPS = [{ id: "111299001912", nombre: "YouTube" }, { id: "3201907018807", nombre: "Netflix" }, { id: "3201910019365", nombre: "Prime Video" }, { id: "3201901017640", nombre: "Disney+" }, { id: "3201606009684", nombre: "Spotify" }];
+  function draw(s) {
+    state = s;
+    $("#name").textContent = s.nombre || "Televisor";
+    $("#st").textContent = s.conectada ? `Conectada · ${s.modelo || ""} · ${s.ip}` : "Sin conectar: toque «Buscar» (abajo).";
+    $("#st").classList.toggle("ok", !!s.conectada);
+    const apps = (s.apps && s.apps.length ? s.apps : DEFAULT_APPS).slice(0, 24);
+    $("#apps").innerHTML = apps.map((a) => `<button data-app="${esc(a.id)}">${esc(a.nombre)}</button>`).join("");
+    $("#media").innerHTML = s.media.length ? s.media.map((m) => `<div class="m ${m.id === current ? "on" : ""}"><span>${m.tipo === "image" ? "🖼️" : m.tipo === "video" ? "🎬" : "🎵"} ${esc(m.nombre)}</span><button data-show="${esc(m.id)}">Ver en la tele</button><button data-del="${esc(m.id)}">✕</button></div>`).join("")
+      : '<p class="hint">Todavía no hay nada.</p>';
+  }
+  const load = () => fetch("/tele/estado").then((r) => r.json()).then(draw).catch(() => {});
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.k) key(b.dataset.k);
+    else if (b.dataset.op) { say(b.dataset.op === "prender" ? "Prendiendo…" : "Apagando…"); post("/tele/orden", { op: b.dataset.op }).then((r) => say(r.msg)); }
+    else if (b.dataset.app) post("/tele/orden", { op: "app", id: b.dataset.app }).then((r) => say(r.ok ? "Abriendo " + b.textContent + "…" : r.msg));
+    else if (b.dataset.show) show(b.dataset.show);
+    else if (b.dataset.del) post("/tele/quitar", { id: b.dataset.del }).then(load);
+  });
+  function show(id) { current = id; draw(state); return post("/tele/mostrar", { id }).then((r) => say(r.msg)); }
+  $("#find").onclick = () => post("/tele/buscar").then((r) => { say(r.msg); setTimeout(load, 8000); });
+  const yt = () => { const q = $("#q").value.trim(); if (!q) return; say("Buscando en YouTube…"); post("/tele/orden", { op: "youtube", q }).then((r) => say(r.msg)); };
+  $("#ytb").onclick = yt; $("#q").addEventListener("keydown", (e) => { if (e.key === "Enter") yt(); });
+  $("#stop").onclick = () => { clearInterval(slideT); slideT = null; $("#slide").textContent = "▶ Presentación de fotos"; post("/tele/parar").then((r) => say(r.ok ? "Listo." : r.msg)); };
+  $("#slide").onclick = () => {
+    if (slideT) { clearInterval(slideT); slideT = null; $("#slide").textContent = "▶ Presentación de fotos"; return; }
+    const photos = state.media.filter((m) => m.tipo === "image"); if (!photos.length) { say("Primero agregue fotos."); return; }
+    let i = 0; show(photos[0].id); $("#slide").textContent = "⏸ Detener presentación";
+    slideT = setInterval(() => { const p = state.media.filter((m) => m.tipo === "image"); if (!p.length) return; i = (i + 1) % p.length; show(p[i].id); }, 8000);
+  };
+  function send(files) {
+    if (!files.length) return; const fd = new FormData(); [...files].forEach((f) => fd.append("f", f));
+    fetch("/tele/subir", { method: "POST", body: fd }).then((r) => r.json()).then((r) => { say(r.msg); load(); });
+  }
+  const d = $("#drop");
+  ["dragenter", "dragover"].forEach((k) => d.addEventListener(k, (e) => { e.preventDefault(); d.classList.add("on"); }));
+  d.addEventListener("dragleave", () => d.classList.remove("on"));
+  d.addEventListener("drop", (e) => { e.preventDefault(); d.classList.remove("on"); send(e.dataTransfer.files); });
+  $("#pick").addEventListener("change", (e) => send(e.target.files));
+  const KB = { ArrowUp: "KEY_UP", ArrowDown: "KEY_DOWN", ArrowLeft: "KEY_LEFT", ArrowRight: "KEY_RIGHT", Enter: "KEY_ENTER", Backspace: "KEY_RETURN", Escape: "KEY_RETURN" };
+  document.addEventListener("keydown", (e) => { if (e.target.matches("input")) return; const k = KB[e.key]; if (k) { e.preventDefault(); key(k); } });
+  load(); setInterval(load, 4000);
+})();
+</script>
+</body>
+</html>

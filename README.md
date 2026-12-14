@@ -157,6 +157,21 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Jarvis maneja el televisor Samsung (v12.99)
+
+- «Conecta la tele»: Jarvis busca el televisor Samsung (Tizen) en la wifi de la casa y se empareja; la primera vez el
+  televisor pregunta en pantalla si permite a «Jarvis» (escoja «Permitir»). El permiso queda guardado.
+- Por voz: «prende / apaga la tele», «sube (o baja) el volumen de la tele» (con cantidad: «bájale a la tele 4», «un
+  poco», «mucho»), «silencia la tele», «pon el canal 7», «canal siguiente», «pausa la tele», «abre Netflix (YouTube,
+  Disney+, Prime Video, Max, Spotify…) en la tele», «pon el video de … en la tele» o «pon <enlace de YouTube> en la tele».
+- «Abre el control remoto de la tele»: una ventana con el control completo (flechas, OK, atrás, inicio, fuente,
+  volumen, canales, reproducir y pausar; también con el teclado), las aplicaciones instaladas en el televisor, buscador
+  de YouTube y «Fotos y videos en la tele»: se arrastran fotos, videos o música y se ven en la tele por DLNA, con
+  presentación automática de fotos.
+- Prender desde apagada usa Wake-on-LAN: en el televisor debe estar activo «Encender con dispositivo móvil». Las fotos y
+  videos los baja el televisor desde este computador por el panel del celular, así que necesitan que el firewall deje
+  entrar a Jarvis (lo mismo que «Pasar archivos»). Si no se entiende con la tele: «olvida la tele» y «conecta la tele».
+
 ## Revisión completa de la conexión con el celular (v12.98)
 
 - La ventana «Pasar archivos» muestra una lista de chequeo: servidor del celular encendido, red privada o pública,

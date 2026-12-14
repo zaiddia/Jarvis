@@ -52,7 +52,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.98"
+VERSION = "12.99"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1835,6 +1835,8 @@ def process_command(text):
             return
         if puente96_voice(text, t):                   # 12.96: pasar archivos, mi wifi, vigilante de internet, fondo del día
             return
+        if tele99_voice(text, t):                     # 12.99: el televisor Samsung (Tizen)
+            return
         if mapavivo88_voice(text, t):                 # 12.88: el mapa de Jarvis en vivo
             return
         if orbe89_voice(text, t):                     # 12.89: el orbe flotante (encender, modos y color)
@@ -2864,6 +2866,7 @@ from nucleo.conexion93 import *  # noqa: F401,F403,E402
 from nucleo.maravillas94 import *  # noqa: F401,F403,E402
 from nucleo.estelar95 import *  # noqa: F401,F403,E402
 from nucleo.puente96 import *  # noqa: F401,F403,E402
+from nucleo.tele99 import *  # noqa: F401,F403,E402
 
 # ── 12.0: turno de noche (prepara las clases de mañana, califica y redacta; todo queda por aprobar)
 # → nucleo/turnonoche.py (lógica en nocturno.py)
