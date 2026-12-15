@@ -550,7 +550,7 @@ def start_tray():
 
 
 def hotkey_loop():
-    """Atajos globales: Ctrl+Alt+J (mostrar/ocultar) y Ctrl+Alt+Espacio (hablar)."""
+    """Atajos globales: Ctrl+Alt+J (mostrar/ocultar), Ctrl+Alt+Espacio (hablar) y Ctrl+Alt+P (puntero que mira)."""
     if not J.IS_WIN:
         return
     import ctypes
@@ -559,6 +559,8 @@ def hotkey_loop():
     mods = 0x0001 | 0x0002 | 0x4000            # ALT | CTRL | NOREPEAT
     ok1 = user32.RegisterHotKey(None, 1, mods, ord("J"))
     ok2 = user32.RegisterHotKey(None, 2, mods, 0x20)
+    if not user32.RegisterHotKey(None, 3, mods, ord("P")):          # 12.100: el puntero que mira
+        J.log_terminal("Atajo ocupado por otro programa: Ctrl+Alt+P (puntero que mira). Puede decir «¿qué es esto?».", "AVISO")
     if not (ok1 and ok2):
         ocupados = [n for n, ok in (("Ctrl+Alt+J (mostrar/ocultar)", ok1),
                                     ("Ctrl+Alt+Espacio (hablar)", ok2)) if not ok]
@@ -573,6 +575,8 @@ def hotkey_loop():
                 elif msg.wParam == 2:
                     J.hud_show()
                     J.activate_listening()
+                elif msg.wParam == 3:
+                    threading.Thread(target=J.pt_hotkey, daemon=True, name="puntero").start()
             except Exception as e:
                 J.log_terminal(f"Error en atajo: {e}", "ERROR")
 

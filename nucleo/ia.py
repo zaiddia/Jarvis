@@ -1237,6 +1237,10 @@ def clear_memory():
 CAPABILITIES = [
     ("Control del PC", ["abre Spotify", "cierra esto", "cambia a Excel", "minimiza todo", "pantalla completa", "¿qué ventanas hay?"]),
     ("Leer en voz alta", ["selecciona un texto y di: lee esto", "léeme la selección"]),
+    ("Puntero que mira", ["pon el mouse sobre algo y di: ¿qué es esto?", "tradúceme esto", "hazme una gráfica con esta tabla",
+                          "¿cuánto es esto en pesos?", "Ctrl+Alt+P y pregunta"]),
+    ("Televisor y casa", ["conecta la tele", "abre Netflix en la tele", "pasar archivos", "¿quién está conectado a mi wifi?",
+                          "¿cómo estuvo el internet este mes?", "cámbiame el fondo de pantalla"]),
     ("Audio y música", ["sube el volumen", "volumen al 30", "silencio", "pausa", "siguiente canción"]),
     ("Clase y presentaciones", ["siguiente diapositiva", "inicia la presentación", "activa el videobeam", "abre el taller de estadística"]),
     ("Dictado por voz", ["inicia el dictado", "modo matemáticas", "marca la casilla", "siguiente campo", "terminar dictado"]),

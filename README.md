@@ -157,6 +157,19 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## El puntero que mira (v12.100)
+
+- Ponga el mouse sobre algo y diga «Jarvis, ¿qué es esto?», «explícame esto», «tradúceme esto (al inglés)», «resume
+  esto», «corrige esto», «¿qué dice aquí?», «hazme una gráfica con esta tabla» (abre una gráfica de barras, líneas o
+  torta con los números de la tabla, para guardar como imagen o imprimir) o «¿cuánto es esto en pesos?» (con la tasa
+  del día).
+- Atajo **Ctrl+Alt+P**: Jarvis mira en ese instante lo que señala el puntero y escucha la pregunta; si no dice nada,
+  explica qué es. Con el programa del mouse (Logitech Options u otro) se puede poner ese atajo en un botón lateral: un
+  «botón de IA» sin comprar otro mouse.
+- Jarvis solo MIRA: lee dónde está el puntero y toma la imagen de un recuadro de 1000×640 alrededor (marcando con un
+  círculo rojo lo señalado). Nunca mueve el mouse, no hace clic ni escribe, y no mira ventanas privadas (contraseñas,
+  bancos, pagos). Necesita una IA con visión (la misma de «¿qué hay en la pantalla?»).
+
 ## Jarvis maneja el televisor Samsung (v12.99)
 
 - «Conecta la tele»: Jarvis busca el televisor Samsung (Tizen) en la wifi de la casa y se empareja; la primera vez el

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ chart.titulo }} · Jarvis</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, html[data-look] body { background: #fbfcfe !important; color: #1d2433; }
+  body { font: 15px/1.45 "Segoe UI", system-ui, sans-serif; padding: 24px 28px; max-width: 1000px; margin: 0 auto; }
+  h1 { font-size: 22px; margin-bottom: 4px; } .sub { color: #5b6477; font-size: 13px; margin-bottom: 14px; }
+  .bar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .bar button { font: 600 13px system-ui; padding: 7px 12px; border-radius: 9px; border: 1px solid #c9d1de; background: #fff; cursor: pointer; }
+  .bar button.on { background: #1e5bd8; color: #fff; border-color: #1e5bd8; }
+  svg { width: 100%; height: 420px; display: block; background: #fff; border: 1px solid #e3e8f0; border-radius: 14px; }
+  table { border-collapse: collapse; margin-top: 16px; font-size: 13.5px; } th, td { border: 1px solid #e3e8f0; padding: 5px 10px; }
+  th { background: #f3f6fb; } td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .warn { margin-top: 12px; font-size: 12.5px; color: #7a5a12; background: #fff7e0; border: 1px solid #f1dc9c; padding: 8px 10px; border-radius: 9px; }
+  @media print { .bar { display: none; } }
+</style>
+</head>
+<body>
+<h1>{{ chart.titulo }}</h1>
+<p class="sub">Hecha por Jarvis con la tabla que usted señaló.</p>
+<div class="bar"><button data-t="barras">Barras</button><button data-t="lineas">Líneas</button><button data-t="torta">Torta</button>
+  <button id="png">Guardar imagen</button><button onclick="print()">Imprimir</button></div>
+<svg id="c" viewBox="0 0 960 420" xmlns="http://www.w3.org/2000/svg"></svg>
+<table id="tb"></table>
+<p class="warn">Jarvis leyó los números de una imagen de la pantalla: compárelos con la tabla original antes de usar la gráfica.</p>
+<script>
+(() => {
+  const D = {{ chart|tojson }};
+  const C = ["#1e5bd8", "#e8590c", "#2b8a3e", "#9c36b5", "#c2255c", "#0b7285"];
+  const el = document.getElementById("c"), W = 960, H = 420, L = 70, R = 24, T = 26, B = 70;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const fmt = (v) => v == null ? "" : (Math.abs(v) >= 1000 ? v.toLocaleString("es-CO") : String(+v.toFixed(2)).replace(".", ","));
+  let kind = D.tipo;
+  if (D.series.length > 1 || D.series[0].valores.some((v) => v != null && v < 0)) document.querySelector('[data-t="torta"]').style.display = "none";
+  function axis(min, max) {
+    let s = "", steps = 5;
+    for (let i = 0; i <= steps; i++) {
+      const v = min + (max - min) * i / steps, y = H - B - (H - T - B) * i / steps;
+      s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#eef1f6"/><text x="${L - 8}" y="${y + 4}" text-anchor="end" font-size="12" fill="#5b6477">${fmt(v)}</text>`;
+    }
+    return s;
+  }
+  function draw() {
+    document.querySelectorAll(".bar [data-t]").forEach((b) => b.classList.toggle("on", b.dataset.t === kind));
+    const n = D.etiquetas.length, all = D.series.flatMap((s) => s.valores).filter((v) => v != null);
+    let s = "";
+    if (kind === "torta") {
+      const vals = D.series[0].valores.map((v) => v || 0), tot = vals.reduce((a, b) => a + b, 0) || 1;
+      let a0 = -Math.PI / 2; const cx = 330, cy = 210, r = 170;
+      vals.forEach((v, i) => {
+        const a1 = a0 + 2 * Math.PI * v / tot, big = a1 - a0 > Math.PI ? 1 : 0;
+        s += `<path d="M${cx},${cy} L${cx + r * Math.cos(a0)},${cy + r * Math.sin(a0)} A${r},${r} 0 ${big} 1 ${cx + r * Math.cos(a1)},${cy + r * Math.sin(a1)} Z" fill="${C[i % C.length]}" stroke="#fff" stroke-width="2"><title>${esc(D.etiquetas[i])}: ${fmt(v)}</title></path>`;
+        s += `<rect x="560" y="${40 + i * 26}" width="14" height="14" rx="3" fill="${C[i % C.length]}"/><text x="582" y="${52 + i * 26}" font-size="14" fill="#1d2433">${esc(D.etiquetas[i])} · ${fmt(v)} (${Math.round(100 * v / tot)} %)</text>`;
+        a0 = a1;
+      });
+    } else {
+      const max = Math.max(0, ...all) * 1.1 || 1, min = Math.min(0, ...all);
+      const y = (v) => H - B - (H - T - B) * (v - min) / (max - min), slot = (W - L - R) / n;
+      s += axis(min, max) + `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="#9aa4b5"/>`;
+      D.etiquetas.forEach((lab, i) => { s += `<text x="${L + slot * (i + .5)}" y="${H - B + 18}" text-anchor="middle" font-size="12" fill="#1d2433">${esc(lab.length > 14 ? lab.slice(0, 13) + "…" : lab)}</text>`; });
+      D.series.forEach((se, k) => {
+        if (kind === "barras") {
+          const bw = slot * .8 / D.series.length;
+          se.valores.forEach((v, i) => { if (v == null) return; const x = L + slot * (i + .1) + bw * k, y0 = y(Math.max(v, 0)), h = Math.abs(y(v) - y(0));
+            s += `<rect x="${x}" y="${y0}" width="${bw - 2}" height="${h}" rx="3" fill="${C[k % C.length]}"><title>${esc(se.nombre)} ${esc(D.etiquetas[i])}: ${fmt(v)}</title></rect>`; });
+        } else {
+          const pts = se.valores.map((v, i) => v == null ? null : [L + slot * (i + .5), y(v)]).filter(Boolean);
+          s += `<polyline fill="none" stroke="${C[k % C.length]}" stroke-width="3" points="${pts.map((p) => p.join(",")).join(" ")}"/>` + pts.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="${C[k % C.length]}"/>`).join("");
+        }
+        if (D.series.length > 1) s += `<rect x="${L + k * 170}" y="${H - 28}" width="14" height="14" rx="3" fill="${C[k % C.length]}"/><text x="${L + 20 + k * 170}" y="${H - 16}" font-size="13">${esc(se.nombre)}</text>`;
+      });
+    }
+    el.innerHTML = s;
+  }
+  document.getElementById("tb").innerHTML = `<tr><th></th>${D.series.map((s) => `<th>${esc(s.nombre || "Valor")}</th>`).join("")}</tr>` +
+    D.etiquetas.map((lab, i) => `<tr><td>${esc(lab)}</td>${D.series.map((s) => `<td class="n">${fmt(s.valores[i])}</td>`).join("")}</tr>`).join("");
+  document.querySelectorAll(".bar [data-t]").forEach((b) => b.onclick = () => { kind = b.dataset.t; draw(); });
+  document.getElementById("png").onclick = () => {
+    const img = new Image(), url = URL.createObjectURL(new Blob([el.outerHTML], { type: "image/svg+xml" }));
+    img.onload = () => { const cv = document.createElement("canvas"); cv.width = W * 2; cv.height = H * 2; const x = cv.getContext("2d");
+      x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(img, 0, 0, cv.width, cv.height);
+      const a = document.createElement("a"); a.download = (D.titulo || "grafica") + ".png"; a.href = cv.toDataURL("image/png"); a.click(); URL.revokeObjectURL(url); };
+    img.src = url;
+  };
+  draw();
+})();
+</script>
+</body>
+</html>
