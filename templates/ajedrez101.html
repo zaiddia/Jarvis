@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ajedrez con Jarvis</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, html[data-look] body { min-height: 100%; background: radial-gradient(1000px 700px at 20% -10%, #2a2340 0%, #0b0a12 62%) !important; background-attachment: fixed !important; color: #ece8ff; }
+  body { font: 15px/1.45 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; padding: 20px; display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; }
+  #board { width: min(78vh, 620px); aspect-ratio: 1; display: grid; grid-template-columns: repeat(8, 1fr); border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.5), 0 0 0 3px #3b3256; }
+  .sq { position: relative; display: grid; place-items: center; cursor: pointer; user-select: none; font-size: min(7.2vh, 56px); line-height: 1; }
+  .l { background: #ebe3d0; } .d { background: #7a6a9a; }
+  .sq.last { box-shadow: inset 0 0 0 999px rgba(255, 214, 90, .35); } .sq.sel { box-shadow: inset 0 0 0 999px rgba(120, 220, 160, .5); }
+  .sq.chk { box-shadow: inset 0 0 25px 8px rgba(255, 50, 50, .85); }
+  .sq.to::after { content: ""; width: 26%; height: 26%; border-radius: 50%; background: rgba(30, 30, 30, .32); position: absolute; }
+  .sq.to.cap::after { width: 86%; height: 86%; background: none; border: 5px solid rgba(30, 30, 30, .32); }
+  .w { color: #fff; text-shadow: 0 0 2px #000, 0 2px 3px rgba(0,0,0,.6); } .b { color: #1b1626; text-shadow: 0 1px 1px rgba(255,255,255,.4); }
+  .co { position: absolute; font-size: 11px; font-weight: 700; opacity: .65; } .co.f { right: 4px; bottom: 2px; } .co.r { left: 4px; top: 2px; } .l .co { color: #6b5b8c; } .d .co { color: #f3ecdc; }
+  aside { width: 300px; display: flex; flex-direction: column; gap: 12px; }
+  .card { background: rgba(255,255,255,.05); border: 1px solid rgba(180,160,255,.2); border-radius: 16px; padding: 14px; }
+  h1 { font-size: 19px; } #msg { font-size: 15px; margin-top: 6px; min-height: 44px; } #msg.think { color: #c9b8ff; }
+  #res { color: #ffd76a; font-weight: 700; margin-top: 6px; }
+  select, button { font: 600 13.5px system-ui; color: #ece8ff; background: rgba(255,255,255,.07); border: 1px solid rgba(180,160,255,.3); border-radius: 10px; padding: 8px 10px; }
+  button { cursor: pointer; } button:hover { background: rgba(160,130,255,.2); }
+  .row { display: flex; gap: 8px; } .row > * { flex: 1; }
+  #moves { list-style: none; max-height: 240px; overflow-y: auto; font-size: 13.5px; color: #cfc6ee; } #moves li { padding: 2px 0; }
+  #rev { font-size: 13.5px; color: #ffe7a8; white-space: pre-wrap; }
+  .hint { font-size: 12.5px; color: #9a90bd; }
+</style>
+</head>
+<body>
+<div id="board"></div>
+<aside>
+  <div class="card"><h1>♞ Ajedrez con Jarvis</h1><div id="msg">Diga «juguemos ajedrez» o toque «Nueva partida».</div><div id="res"></div></div>
+  <div class="card">
+    <div class="row"><select id="lv"><option value="principiante">Principiante</option><option value="intermedio" selected>Intermedio</option><option value="dificil">Difícil</option></select>
+      <select id="col"><option value="w">Blancas</option><option value="b">Negras</option></select></div>
+    <div class="row" style="margin-top:8px"><button id="new">Nueva partida</button></div>
+    <div class="row" style="margin-top:8px"><button data-op="retroceder">↶ Retroceder</button><button data-op="rendirse">Rendirse</button></div>
+    <div class="row" style="margin-top:8px"><button data-op="analizar">¿Dónde me equivoqué?</button></div>
+  </div>
+  <div class="card"><ul id="moves"></ul><div id="rev"></div></div>
+  <p class="hint">Por voz: «e4», «caballo a f3», «peón come en d5», «enroque corto», «¿cómo voy?», «retrocede la jugada», «me rindo».</p>
+</aside>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const G = { K: "♚", Q: "♛", R: "♜", B: "♝", N: "♞", P: "♟" };
+  const F = "abcdefgh";
+  let st = null, sel = null, key = "";
+  const post = (u, d) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d || {}) }).then((r) => r.json());
+  const nm = (i) => F[i % 8] + (Math.floor(i / 8) + 1);
+  function draw() {
+    const b = $("#board"); b.innerHTML = "";
+    if (!st || !st.tablero) { for (let i = 0; i < 64; i++) { const d = document.createElement("div"); d.className = "sq " + (((i >> 3) + i) % 2 ? "l" : "d"); b.appendChild(d); } return; }
+    const flip = st.usuario === "b";
+    const targets = sel ? st.legales.filter((u) => u.slice(0, 2) === sel).map((u) => u.slice(2, 4)) : [];
+    for (let k = 0; k < 64; k++) {
+      const r = flip ? Math.floor(k / 8) : 7 - Math.floor(k / 8), f = flip ? 7 - (k % 8) : k % 8, i = r * 8 + f, n = nm(i), p = st.tablero[i];
+      const d = document.createElement("div");
+      d.className = "sq " + ((r + f) % 2 ? "l" : "d") + (st.ultima && (st.ultima.slice(0, 2) === n || st.ultima.slice(2, 4) === n) ? " last" : "")
+        + (sel === n ? " sel" : "") + (targets.includes(n) ? " to" + (p !== "." ? " cap" : "") : "") + (st.jaque && st.rey === n ? " chk" : "");
+      d.dataset.sq = n;
+      if (p !== ".") d.innerHTML = `<span class="${p === p.toUpperCase() ? "w" : "b"}">${G[p.toUpperCase()]}</span>`;
+      if ((flip ? 7 - f : f) === 0) d.innerHTML += `<span class="co r">${r + 1}</span>`;
+      if ((flip ? 7 - r : r) === 0) d.innerHTML += `<span class="co f">${F[f]}</span>`;
+      b.appendChild(d);
+    }
+  }
+  $("#board").addEventListener("click", (e) => {
+    const c = e.target.closest(".sq"); if (!c || !st || !st.legales.length) return; const n = c.dataset.sq;
+    if (sel && st.legales.some((u) => u.slice(0, 4) === sel + n)) { const u = sel + n; sel = null; post("/ajedrez/jugar", { uci: u }).then(load); return; }
+    sel = st.legales.some((u) => u.slice(0, 2) === n) ? n : null; draw();
+  });
+  function load() {
+    fetch("/ajedrez/estado").then((r) => r.json()).then((s) => {
+      const k = JSON.stringify(s); if (k === key) return; key = k; st = s;
+      $("#msg").textContent = s.tablero ? (s.pensando ? "Pensando…" : s.mensaje) : "Diga «juguemos ajedrez» o toque «Nueva partida».";
+      $("#msg").classList.toggle("think", !!s.pensando);
+      $("#res").textContent = s.resultado || ""; $("#rev").textContent = s.revision || "";
+      $("#moves").innerHTML = (s.jugadas || []).map((x) => `<li>${x.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</li>`).join("");
+      if (s.nivel) $("#lv").value = s.nivel; if (s.usuario) $("#col").value = s.usuario;
+      draw();
+    }).catch(() => {});
+  }
+  $("#new").onclick = () => { sel = null; post("/ajedrez/nueva", { nivel: $("#lv").value, color: $("#col").value }).then(load); };
+  document.querySelectorAll("[data-op]").forEach((b) => b.onclick = () => post("/ajedrez/accion", { op: b.dataset.op }).then((r) => { $("#msg").textContent = r.msg; setTimeout(load, 300); }));
+  draw(); load(); setInterval(load, 700);
+})();
+</script>
+</body>
+</html>

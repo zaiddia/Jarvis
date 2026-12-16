@@ -52,7 +52,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.100"
+VERSION = "12.101"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -983,6 +983,11 @@ DEFAULT_SETTINGS = {
     "lan_watch": False,            # 12.96: avisar si se conecta un aparato nuevo a la wifi de la casa
     "wall_daily": False,           # 12.96: fondo de pantalla nuevo cada día
     "wall_source": "bing",         # 12.96: bing, nasa o alternar
+    "cine_app": "netflix",         # 12.101: la app que abre «modo cine» en la tele
+    "cine_apagar_tele": True,      # 12.101: «se acabó la película» apaga la tele
+    "cine_wait": 6,                # 12.101: segundos que espera a que la tele prenda antes de abrir la app
+    "oficios_recordar": True,      # 12.101: recordatorio diario de los oficios que faltan
+    "oficios_hora": "18:00",       # 12.101: a qué hora
     "hud_hide_secs": 5,            # 12.13: segundos sin usarlo antes de esconderse
     "dnd_auto": True,              # 12.16: no molestar solo en clase y en videollamadas
     "drive_auto": False,           # 8.7: subir a tu Drive cada material que Jarvis cree
@@ -1838,6 +1843,10 @@ def process_command(text):
         if tele99_voice(text, t):                     # 12.99: el televisor Samsung (Tizen)
             return
         if puntero100_voice(text, t):                 # 12.100: el puntero que mira («¿qué es esto?», Ctrl+Alt+P)
+            return
+        if ajedrez101_voice(text, t):                 # 12.101: ajedrez por voz
+            return
+        if velada101_voice(text, t):                  # 12.101: modo cine, proyectar, sonidos y oficios de la casa
             return
         if mapavivo88_voice(text, t):                 # 12.88: el mapa de Jarvis en vivo
             return
@@ -2870,6 +2879,8 @@ from nucleo.estelar95 import *  # noqa: F401,F403,E402
 from nucleo.puente96 import *  # noqa: F401,F403,E402
 from nucleo.tele99 import *  # noqa: F401,F403,E402
 from nucleo.puntero100 import *  # noqa: F401,F403,E402
+from nucleo.velada101 import *  # noqa: F401,F403,E402
+from nucleo.ajedrez101 import *  # noqa: F401,F403,E402
 
 # ── 12.0: turno de noche (prepara las clases de mañana, califica y redacta; todo queda por aprobar)
 # → nucleo/turnonoche.py (lógica en nocturno.py)
@@ -3140,6 +3151,7 @@ def main():
         threading.Timer(35.0, mates.preload).start()         # 8.4: SymPy se carga después, sin frenar el arranque
         threading.Timer(6.0, of_boot).start()                # 12.89: el orbe flotante, si está encendido
         threading.Timer(40.0, pu96_start).start()            # 12.96: vigilante de internet, del wifi y fondo del día
+        threading.Timer(45.0, vl101_start).start()           # 12.101: recordatorio de los oficios de la casa
         threading.Timer(25.0, perezoso.resolve_all).start()   # 12.93: lo pesado, ya con Jarvis abierto y en segundo plano
         if not start_hidden:
             threading.Timer(2.5, welcome_at_start).start()   # la primera vez: la bienvenida

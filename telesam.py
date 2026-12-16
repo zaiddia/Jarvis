@@ -179,7 +179,7 @@ def tv_parse(t):
     if TV_REMOTE.search(t):
         return ("control", None)
     m = TV_PLAY.search(t)
-    if m:
+    if m and not re.search(r"\bpantalla\b", t):                  # «proyecta mi pantalla en la tele» es otra cosa
         q = m.group(1).strip()
         if q in ("youtube", "netflix") or not q:
             return ("app", q or "youtube")

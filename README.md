@@ -157,6 +157,28 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Modo cine, proyectar, sonidos, oficios de la casa y ajedrez (v12.101)
+
+- **Modo cine**: «modo cine» (o «noche de película», «modo cine en Disney») prende la tele, abre la app (Netflix por
+  omisión, se cambia en Ajustes), pone «no molestar» hasta 4 horas y apaga los sonidos. «Se acabó la película» apaga la
+  tele, quita el «no molestar» y cuenta los avisos que llegaron mientras tanto.
+- **Proyectar la pantalla en la tele**: «proyecta mi pantalla en la tele» prende la tele si hace falta y abre el panel
+  «Transmitir» de Windows, donde usted toca el televisor (Jarvis no toca el mouse). «Pon la pantalla extendida /
+  duplicada», «solo en la tele» y «deja de proyectar» cambian el modo con la herramienta de Windows (como Win+P).
+- **Sonidos para concentrarse o dormir**: lluvia, olas del mar, río, viento, fogata, ventilador y ruido blanco, rosa o
+  marrón. «Pon lluvia por 30 minutos», «sonidos para dormir» (45 minutos), «baja el sonido», «quita el sonido»,
+  «pon lluvia en la tele». Jarvis los genera él mismo (sin internet ni derechos de autor), se repiten sin que se note el
+  empalme, entran y salen suave y bajan solos mientras Jarvis habla.
+- **Oficios de la casa**: «agrega el oficio lavar la loza para Sofía, Juan y Ana cada día», «sacar la basura se turnan
+  Sofía y Juan» (cada semana), «¿a quién le toca…?», «a Juan le toca barrer esta semana», «Sofía ya lavó la loza»,
+  «¿qué le toca a Juan?», «¿qué oficios faltan?» (abre la ventana «Oficios» con la semana completa). Recordatorio diario
+  a las 18:00 de lo que falta (se cambia en Ajustes).
+- **Ajedrez por voz**: «juguemos ajedrez» (con «nivel principiante / difícil» y «con negras»). Usted dice «e4»,
+  «caballo a f3», «peón come en d5», «enroque corto», «corona en dama», o toca las piezas en el tablero; Jarvis contesta
+  su jugada en voz alta. «¿Cómo voy?», «¿qué jugaste?», «retrocede la jugada», «me rindo» y «¿dónde me equivoqué?» (sus
+  tres errores más grandes y qué era mejor). Motor propio con las reglas completas (verificado con las posiciones de
+  prueba estándar «perft»).
+
 ## El puntero que mira (v12.100)
 
 - Ponga el mouse sobre algo y diga «Jarvis, ¿qué es esto?», «explícame esto», «tradúceme esto (al inglés)», «resume

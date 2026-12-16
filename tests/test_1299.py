@@ -105,7 +105,7 @@ def tv(jv, monkeypatch, tmp_path):
     ("pausa la tele", ("tecla", ["KEY_PAUSE"])), ("abre Netflix en la tele", ("app", "netflix")),
     ("pon el video de gatos graciosos en la tele", ("youtube", "gatos graciosos")), ("pasa las fotos a la tele", ("fotos", None)),
     ("abre el control remoto de la tele", ("control", None)), ("olvida la tele", ("olvidar", None)),
-    ("sube el volumen", None), ("apaga el computador", None), ("pon el video de gatos", None), ("pon la emisora canal 5", None),
+    ("sube el volumen", None), ("proyecta mi pantalla en la tele", None), ("apaga el computador", None), ("pon el video de gatos", None), ("pon la emisora canal 5", None),
 ])
 def test_frases(jv, frase, esperado):
     assert TS.tv_parse(jv.normalize(frase)) == esperado

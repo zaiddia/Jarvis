@@ -551,4 +551,4 @@ __all__ = ["tv99", "tv99_cfg", "tv99_info", "tv99_discover", "tv99_pair", "tv99_
            "tv99_power_on", "tv99_power_off", "tv99_avt", "tv99_show", "tv99_serve", "tele99_voice", "tv99_page", "tv99_state",
            "tv99_key_route", "tv99_cmd_route", "tv99_find_route", "tv99_upload", "tv99_show_route", "tv99_stop_route",
            "tv99_remove_route", "_tv99_save", "_tv99_ssdp", "_tv99_arp_mac", "_tv99_connect", "_tv99_wol", "_tv99_soap",
-           "_tv99_job_pair", "_tv99_do", "_tv99_job"]
+           "_tv99_job_pair", "_tv99_do", "_tv99_job", "_tv99_err"]

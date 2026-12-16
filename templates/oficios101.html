@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oficios de la casa · Jarvis</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, html[data-look] body { min-height: 100%; background: linear-gradient(160deg, #0f2a26, #081412 70%) !important; background-attachment: fixed !important; color: #e8fff8; }
+  body { font: 15px/1.45 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; padding: 22px; max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 21px; margin-bottom: 4px; } #sum { color: #a9d6c9; font-size: 14px; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0 6px; }
+  th { text-align: left; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #7fc4b0; padding: 0 8px; }
+  td { padding: 10px 8px; background: rgba(255,255,255,.04); } td:first-child { border-radius: 12px 0 0 12px; } td:last-child { border-radius: 0 12px 12px 0; }
+  .who { font-weight: 700; } .wk { font-size: 12.5px; color: #b9d9cf; text-align: center; } .wk.today { color: #fff; font-weight: 700; }
+  button { font: 600 13px system-ui; color: #e8fff8; background: rgba(255,255,255,.07); border: 1px solid rgba(120,230,200,.3); border-radius: 9px; padding: 6px 10px; cursor: pointer; }
+  button.ok { background: #2fae86; border-color: #2fae86; } button.del { border-color: rgba(255,140,130,.4); color: #ffb8b0; }
+  form { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; } input, select { font: 14px system-ui; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(120,230,200,.3); background: rgba(0,0,0,.25); color: #fff; }
+  input[name=nombre] { flex: 1; min-width: 180px; } input[name=personas] { flex: 1.4; min-width: 220px; }
+  .hint { font-size: 12.5px; color: #86b5a7; margin-top: 10px; }
+</style>
+</head>
+<body>
+<h1>🧹 Oficios de la casa</h1>
+<p id="sum"></p>
+<table><thead id="head"></thead><tbody id="rows"></tbody></table>
+<form id="add"><input name="nombre" placeholder="Oficio (p. ej. lavar la loza)" required><input name="personas" placeholder="Quiénes se turnan: Sofía, Juan, Ana" required>
+  <select name="frecuencia"><option value="dia">Cada día</option><option value="semana">Cada semana</option></select><button class="ok">Agregar</button></form>
+<p class="hint">Por voz: «agrega el oficio barrer para Sofía y Juan cada semana», «¿a quién le toca sacar la basura?», «Sofía ya lavó la loza», «a Juan le toca barrer esta semana», «¿qué oficios faltan?».</p>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const post = (d) => fetch("/oficios/datos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) }).then((r) => r.json()).then(draw);
+  function draw(d) {
+    $("#sum").textContent = d.resumen;
+    $("#head").innerHTML = `<tr><th>Oficio</th><th>Le toca</th>${d.dias.map((x, i) => `<th class="wk${i ? "" : " today"}">${i ? esc(x) : "hoy"}</th>`).join("")}<th></th></tr>`;
+    $("#rows").innerHTML = d.oficios.map((c) => `<tr><td>${esc(c.nombre)}<br><small style="color:#86b5a7">${c.frecuencia === "dia" ? "cada día" : "cada semana"} · ${esc(c.personas.join(", "))}</small></td>
+      <td class="who">${esc(c.hoy)}</td>${c.semana.map((w, i) => `<td class="wk${i ? "" : " today"}">${esc(w)}</td>`).join("")}
+      <td style="white-space:nowrap"><button class="${c.hecho ? "" : "ok"}" data-op="${c.hecho ? "deshecho" : "hecho"}" data-n="${esc(c.nombre)}">${c.hecho ? "✓ Hecho" : "Marcar hecho"}</button>
+      <button class="del" data-op="quitar" data-n="${esc(c.nombre)}">✕</button></td></tr>`).join("") || '<tr><td colspan="10">Todavía no hay oficios.</td></tr>';
+  }
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-op]"); if (b) post({ op: b.dataset.op, nombre: b.dataset.n }); });
+  $("#add").addEventListener("submit", (e) => { e.preventDefault(); const f = new FormData(e.target); post({ op: "agregar", nombre: f.get("nombre"), personas: f.get("personas"), frecuencia: f.get("frecuencia") }); e.target.reset(); });
+  fetch("/oficios/datos").then((r) => r.json()).then(draw);
+})();
+</script>
+</body>
+</html>
