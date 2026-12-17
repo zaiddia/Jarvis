@@ -1520,6 +1520,9 @@ def _skip_think(chunks):
 def answer_question_streaming(prompt):
     """Responde una pregunta hablando por frases a medida que el modelo las genera."""
     J.mv_pulse("ia", prompt)                              # 12.88: el mapa en vivo
+    if J.settings.get("consejo_auto") and J.RZ104_hard(prompt) and not J._is_local_ai() and not J.privacy_names_in(prompt):
+        J.cj104_answer(prompt)                         # 12.104: lo difícil, con el consejo de IA
+        return
     if J.settings.get("privacy_students", True) and J.privacy_names_in(prompt + " " + json.dumps(J.chat_history[-8:], ensure_ascii=False)):
         J.reply(J.ask_ai(prompt, route=False)[1])      # 12.32: con nombres de estudiantes, por la vía que los protege
         return

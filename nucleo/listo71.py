@@ -51,7 +51,8 @@ def c71_facts(prompt):
         return ""
     if facts:
         J.log_terminal("Datos exactos para la IA: " + " | ".join(facts), "RAZONAR")
-    return RZ.facts_block(facts)
+        return RZ.facts_block(facts)
+    return J.cx104_facts(prompt)                       # 12.104: lo demás, con un programa que Jarvis corre aparte
 
 
 # ============================================================================ 2. PENSAR MÁS

@@ -157,6 +157,12 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Jarvis más inteligente: cuentas exactas, agente de pasos y consejo de IA (v12.104)
+
+- **Cuentas exactas con código**: en una pregunta con cuentas que Jarvis no sabía hacer de fábrica (primos, estadística, interés compuesto, ecuaciones, probabilidad…), la IA escribe un programa corto en Python, Jarvis lo revisa y lo corre **en un proceso aparte** (solo funciones de matemáticas, sin archivos ni internet, con tiempo máximo) y la respuesta usa el resultado exacto. «¿Cómo lo calculaste?» muestra el programa.
+- **Agente de pasos**: «busca a cuánto está el dólar, calcula cuánto son 300 dólares y anótalo en mis gastos». La IA decide cada paso (buscar en internet, calcular, darle una orden a Jarvis), ve el resultado y sigue, hasta 6 pasos. Lo que borra, apaga, envía o paga algo que usted no dijo, lo pregunta. También «por pasos: …».
+- **Consejo de IA**: «consulta con todas las IA: ¿…?». Varias IA con clave responden por separado y la principal escribe la respuesta final, diciendo en qué no coincidieron. «Activa el consejo para lo difícil» lo usa solo en las preguntas difíciles; «que el consejo use la misma IA» pregunta varias veces a la principal. Con nombres de estudiantes no se usa.
+
 ## Stickers y recortables sin fondo, y GIF animados (v12.103)
 
 - **«Hazme stickers de los planetas»** (o recortables, pegatinas, calcomanías): Jarvis dibuja las figuras sobre fondo blanco, les quita el fondo en el PC, guarda cada una como PNG transparente y arma una **hoja carta para imprimir y recortar** (PDF) con una línea punteada alrededor de cada figura. «Dibuja un perro sin fondo» hace una sola.

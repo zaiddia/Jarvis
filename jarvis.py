@@ -22,6 +22,10 @@ nombres de aquí como J.<nombre>, así que todo sigue siendo un mismo programa.
 import os
 import re
 import sys
+
+if len(sys.argv) > 2 and sys.argv[1] == "--calc104":   # 12.104: el proceso aparte de las cuentas exactas (nada más)
+    import calcexacto
+    sys.exit(calcexacto.child_main(sys.argv[2]))
 import ast
 import json
 import time
@@ -52,7 +56,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.103"
+VERSION = "12.104"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -959,6 +963,7 @@ DEFAULT_SETTINGS = {
     "turn_smart": True,            # 12.1: espera a que termines si la frase quedó colgando («haz un quiz de… eh…»)
     "turn_hold": 1.6,              # 12.1: cuántos segundos espera
     "chain_enabled": True,         # 12.1: varias órdenes en una frase
+    "calc_code": True, "agent_enabled": True, "consejo_auto": False, "consejo_modo": "varias",   # 12.104: más inteligente
     "brain_enabled": True,         # 12.1: dos cerebros (modelo rápido para lo simple)
     "ai_fast_model": "",           # 12.1: el modelo rápido ("" = lo elige solo; "off" = nunca)
     "panel_enabled": True,         # 12.1: respuestas interactivas en el HUD
@@ -1180,6 +1185,7 @@ def _validate(key, value):
                "stt_refine": ("auto", "gemini", "whisper", "parakeet", "off"), "calendar_create": ("google", "ics"),
                "listen_mode": ("auto", "vivo", "clasico"),
                "live_provider": ("gemini", "openai", "deepgram"),
+               "consejo_modo": ("varias", "misma"),
                "image_provider": ("auto", "gemini", "chatgpt", "sensenova", "nvidia", "local", "qwen", "qwenor"),
                "img_local_backend": ("gpu", "cpu"),
                "ai_lite": ("auto", "on", "off"),
@@ -1947,6 +1953,8 @@ def process_command(text):
     if humano56_voice(text, t):                        # 12.56: «usa la voz con emoción», «pon la voz colombiana», «voz de mujer»
         return
     if rapido55_voice(text, t):                        # 12.55: al instante sin la IA («gracias», «habla más despacio»…), avisos al celular
+        return
+    if not getattr(_tl, "live", False) and not getattr(_tl, "nl_pass", False) and cerebro104_voice(text, t):   # 12.104: agente de pasos, consejo de IA
         return
     if not getattr(_tl, "live", False) and nl_understand(text, t, early=True):   # 12.29: lo conversacional, primero la IA
         return
@@ -2886,6 +2894,7 @@ from nucleo.velada101 import *  # noqa: F401,F403,E402
 from nucleo.ajedrez101 import *  # noqa: F401,F403,E402
 from nucleo.qwenimg102 import *  # noqa: F401,F403,E402
 from nucleo.recorte103 import *  # noqa: F401,F403,E402
+from nucleo.cerebro104 import *  # noqa: F401,F403,E402
 
 # ── 12.0: turno de noche (prepara las clases de mañana, califica y redacta; todo queda por aprobar)
 # → nucleo/turnonoche.py (lógica en nocturno.py)
