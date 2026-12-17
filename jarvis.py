@@ -52,7 +52,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.102"
+VERSION = "12.103"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -2042,6 +2042,8 @@ def process_command(text):
         return
     if rehearsal_voice(text, t):                       # 12.0: «ensaya la clase de factorización con 9A»
         return
+    if recorte103_voice(text, t):                      # 12.103: stickers sin fondo, «quítale el fondo», GIF animados
+        return
     if studio_voice(text, t):                          # 11.7: «otra versión», «cámbiale el fondo a azul», «hazla horizontal», «imprímela»
         return
     if attachment_voice(text, t):                      # 11.6: «¿qué dice este PDF?», «pásalo a Word», «únelos en un PDF» (lo que subiste al chat)
@@ -2883,6 +2885,7 @@ from nucleo.puntero100 import *  # noqa: F401,F403,E402
 from nucleo.velada101 import *  # noqa: F401,F403,E402
 from nucleo.ajedrez101 import *  # noqa: F401,F403,E402
 from nucleo.qwenimg102 import *  # noqa: F401,F403,E402
+from nucleo.recorte103 import *  # noqa: F401,F403,E402
 
 # ── 12.0: turno de noche (prepara las clases de mañana, califica y redacta; todo queda por aprobar)
 # → nucleo/turnonoche.py (lógica en nocturno.py)

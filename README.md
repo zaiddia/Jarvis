@@ -157,6 +157,13 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Stickers y recortables sin fondo, y GIF animados (v12.103)
+
+- **«Hazme stickers de los planetas»** (o recortables, pegatinas, calcomanías): Jarvis dibuja las figuras sobre fondo blanco, les quita el fondo en el PC, guarda cada una como PNG transparente y arma una **hoja carta para imprimir y recortar** (PDF) con una línea punteada alrededor de cada figura. «Dibuja un perro sin fondo» hace una sola.
+- **«Quítale el fondo»** a la última imagen o a una foto que usted subió. Si el fondo no es liso, primero le pide al generador que lo deje blanco.
+- **«Hazme un gif del ciclo del agua en 5 pasos»**: la IA planea los cuadros, cada cuadro se dibuja editando el anterior (para que se parezcan) y se arma un GIF que se repite. Cada cuadro es una imagen, así que tarda y gasta como varias imágenes.
+- Funciona con cualquier generador que tenga (Gemini, ChatGPT, FLUX, Qwen o el del PC); no necesita tarjeta de video.
+
 ## Qwen Image: el generador de imágenes bueno (v12.102)
 
 - **«Jarvis, instala el generador bueno»** (o «instala Qwen»): revisa la tarjeta gráfica, la RAM y el disco. Si alcanza, baja la versión más nueva del motor stable-diffusion.cpp y **Qwen-Image-2.1-Turbo** (unos 16 GB, verificados con su huella SHA-256), hace una imagen de prueba y desde ahí lo usa antes que el generador sencillo, también sin internet. Imágenes de 1024 px, buen texto dentro de la imagen y edición de fotos.
