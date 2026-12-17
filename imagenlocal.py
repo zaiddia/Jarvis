@@ -22,7 +22,7 @@ NV_SIZES = {"1:1": (1024, 1024), "16:9": (1344, 768), "3:4": (896, 1152)}
 LOCAL_SIZES = {"1:1": (512, 512), "16:9": (704, 384), "3:4": (448, 576)}
 
 NAMES = {"gemini": "Gemini", "chatgpt": "ChatGPT", "sensenova": "SenseNova", "nvidia": "FLUX (NVIDIA)",
-         "local": "el generador de tu PC"}
+         "local": "el generador de tu PC", "qwen": "Qwen Image (tu PC)", "qwenor": "Qwen Image (OpenRouter)"}
 # Cuánto se deja descansar a uno que falló, para no esperar por él en cada imagen (segundos)
 COOL = {"quota": 20 * 60, "server": 5 * 60, "net": 2 * 60, "balance": 6 * 3600, "key": 6 * 3600, "perm": 6 * 3600,
         "region": 24 * 3600, "model": 30 * 60, "bad": 10 * 60}
@@ -111,7 +111,8 @@ def texty(tema):
     return bool(_TEXTY.search(str(tema or "")))
 
 
-def order(available, chosen="auto", ai_provider="", tema="", own_photo=False, offline=False, private=False, cool=None, now=None):
+def order(available, chosen="auto", ai_provider="", tema="", own_photo=False, offline=False, private=False, cool=None, now=None,
+          qwen_fast=True, qwen_edits=True):
     """El orden en que se intenta: [nombres]. available: los que tienen clave o están instalados.
     · chosen distinto de "auto": ese primero (si está) y los demás detrás para no quedarse parado.
     · Sin internet o en modo privado con una foto tuya: solo el del PC.
@@ -120,7 +121,8 @@ def order(available, chosen="auto", ai_provider="", tema="", own_photo=False, of
     now = time.time() if now is None else now
     av = [a for a in available]
     if offline or (private and own_photo):
-        return ["local"] if "local" in av else []
+        pcs = (["qwen"] if qwen_edits or not own_photo else []) + ["local"]     # 12.102: Qwen Image primero (dibuja mucho mejor)
+        return [p for p in pcs if p in av]
     if own_photo and chosen != "sensenova":
         av = [a for a in av if a != "sensenova"]
     if texty(tema):
@@ -129,6 +131,12 @@ def order(available, chosen="auto", ai_provider="", tema="", own_photo=False, of
         base = ["gemini", "chatgpt", "sensenova", "local", "nvidia"]          # editar una foto: los que la entienden
     else:
         base = (["chatgpt", "gemini"] if ai_provider == "chatgpt" else ["gemini", "chatgpt"]) + ["nvidia", "sensenova", "local"]
+    # 12.102: Qwen Image (texto en español, 1024 px). En el PC y rápido: primero; lento: después de Gemini/ChatGPT.
+    # Por OpenRouter: después de Gemini/ChatGPT y antes de los gratis sencillos.
+    cloud = [b for b in base if b in ("gemini", "chatgpt")]
+    rest = [b for b in base if b not in ("gemini", "chatgpt")]
+    pcq = ["qwen"] if (qwen_edits or not own_photo) else []
+    base = (pcq + cloud + ["qwenor"] if qwen_fast else cloud + ["qwenor"] + pcq) + rest
     if own_photo:
         base = [b for b in base if b != "nvidia"]                             # FLUX schnell no edita fotos
     seq = [b for b in base if b in av]

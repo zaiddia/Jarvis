@@ -188,7 +188,7 @@ def e73_api(accion):
             return jsonify({"ok": True, "msg": "Instalando el generador de tu PC; tarda unos minutos." if started else "Ya se está instalando."})
         elif accion == "generador":
             pid = str(d.get("id") or "auto")
-            if pid not in ("auto", "gemini", "chatgpt", "sensenova", "nvidia", "local"):
+            if pid not in ("auto", "gemini", "chatgpt", "sensenova", "nvidia", "local", "qwen", "qwenor"):
                 raise ValueError("generador desconocido")
             J.apply_settings({"image_provider": pid})
             return jsonify({"ok": True})

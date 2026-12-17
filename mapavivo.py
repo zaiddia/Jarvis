@@ -23,7 +23,7 @@ AREAS = [
      r"salon.*|diarioclase|portafolio|asignaturas|catalogo_docente|entregas|formularios|drivedocente|acumulado|ano70|anual|informes|enclase|"
      r"particular|cursopersonal|vocacional|pasoapaso|procedimiento|solucion|kit|comision|ascenso|areas|clausura|cierre54|banco|semana|"
      r"semanal|exposicion|proyectos|ticket|tareas|accesible|consolidar|maravillas\d*|estelar\d*)$"),
-    ("crear", "Crear (documentos, imágenes, video)", r"^(documentos|adjuntos|adjuntar|estudio.*|imagen.*|imagenes|graficadora|graficas|"
+    ("crear", "Crear (documentos, imágenes, video)", r"^(documentos|adjuntos|adjuntar|estudio.*|imagen.*|imagenes|qwenimg\d*|graficadora|graficas|"
      r"diagrama.*|infografia|generador|videos|videomate|videoia63|estudiocine|cine|escena.*|solidos3d|phet|libro|exportar|conversiones|"
      r"mathtext|mates|pictos|misherramientas|modocodigo|codigo|humanizar|pulido|estilo.*|oficina|paginas|mezclas|guiaviva|animar|"
      r"crear_accesos)$"),

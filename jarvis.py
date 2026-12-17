@@ -52,7 +52,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.101"
+VERSION = "12.102"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -887,6 +887,7 @@ DEFAULT_SETTINGS = {
     "whatsapp_apikey": "",
     "whatsapp_alerts": True,
     "image_model": "",             # 7.9: modelo de imágenes de Gemini (vacío = el que tenga tu cuenta)
+    "qwen_img_file": "", "qwen_img_secs": 0, "qwen_img_offload": False,     # 12.102: Qwen Image en tu PC
     "image_provider": "auto",      # 11.7: "auto" (Gemini o ChatGPT, el que tenga clave), "gemini" o "chatgpt"
     "image_model_sensenova": "",   # 12.61: modelo de imágenes de SenseNova (vacío = sensenova-u1.5-lite)
     "fish_api_key": "",            # 12.68: voz de Fish Audio (clave de fish.audio)
@@ -1179,7 +1180,7 @@ def _validate(key, value):
                "stt_refine": ("auto", "gemini", "whisper", "parakeet", "off"), "calendar_create": ("google", "ics"),
                "listen_mode": ("auto", "vivo", "clasico"),
                "live_provider": ("gemini", "openai", "deepgram"),
-               "image_provider": ("auto", "gemini", "chatgpt", "sensenova", "nvidia", "local"),
+               "image_provider": ("auto", "gemini", "chatgpt", "sensenova", "nvidia", "local", "qwen", "qwenor"),
                "img_local_backend": ("gpu", "cpu"),
                "ai_lite": ("auto", "on", "off"),
                "hud_text_size": ("normal", "grande", "proyector"),
@@ -1917,7 +1918,7 @@ def process_command(text):
         return
     if colegio53_voice(text, t):                       # 12.53: convivencia (Ley 1620), reglas, documentos del colegio, portafolio
         return
-    if imagen73_voice(text, t) or estudio73_voice(text, t) or ligero74_voice(text, t) or diagrama75_voice(text, t):   # 12.74/12.75
+    if qwenimg102_voice(text, t) or imagen73_voice(text, t) or estudio73_voice(text, t) or ligero74_voice(text, t) or diagrama75_voice(text, t):   # 12.74/12.75
         return
     if seguro76_voice(text, t) or rapido76_voice(text, t) or biblio76_voice(text, t) or guia76_voice(text, t):   # 12.76
         return
@@ -2881,6 +2882,7 @@ from nucleo.tele99 import *  # noqa: F401,F403,E402
 from nucleo.puntero100 import *  # noqa: F401,F403,E402
 from nucleo.velada101 import *  # noqa: F401,F403,E402
 from nucleo.ajedrez101 import *  # noqa: F401,F403,E402
+from nucleo.qwenimg102 import *  # noqa: F401,F403,E402
 
 # ── 12.0: turno de noche (prepara las clases de mañana, califica y redacta; todo queda por aprobar)
 # → nucleo/turnonoche.py (lógica en nocturno.py)

@@ -157,6 +157,13 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Qwen Image: el generador de imágenes bueno (v12.102)
+
+- **«Jarvis, instala el generador bueno»** (o «instala Qwen»): revisa la tarjeta gráfica, la RAM y el disco. Si alcanza, baja la versión más nueva del motor stable-diffusion.cpp y **Qwen-Image-2.1-Turbo** (unos 16 GB, verificados con su huella SHA-256), hace una imagen de prueba y desde ahí lo usa antes que el generador sencillo, también sin internet. Imágenes de 1024 px, buen texto dentro de la imagen y edición de fotos.
+- Con 10 GB de video o más va completo en la tarjeta; con 4 a 9 GB se ayuda de la RAM (cada imagen tarda unos minutos); con menos, no lo instala y lo dice.
+- **Por internet**: si hay una clave de OpenRouter en Ajustes › Inteligencia artificial, el mismo modelo se usa por ahí (unos 80 pesos por imagen).
+- «Usa Qwen para las imágenes», o en Ajustes › Imágenes › «Quién crea las imágenes». Licencia Qwen Research: uso personal y educativo, no comercial.
+
 ## Modo cine, proyectar, sonidos, oficios de la casa y ajedrez (v12.101)
 
 - **Modo cine**: «modo cine» (o «noche de película», «modo cine en Disney») prende la tele, abre la app (Netflix por

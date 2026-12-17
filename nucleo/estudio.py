@@ -41,8 +41,14 @@ def image_backend(allow_cn=True):
     local = {"label": "PC"} if J.im73_ready() else None
     if pref == "nvidia":                                   # 12.74: FLUX en NVIDIA Build (gratis con la clave de NVIDIA)
         return ("nvidia", nv) if nv else (None, "para crear imágenes con FLUX necesito la clave de NVIDIA (Ajustes › Inteligencia artificial)")
+    if pref in ("qwen", "qwenor"):                         # 12.102: Qwen Image (en tu PC o por OpenRouter)
+        c = J.im73_cfgs().get(pref)
+        return (pref, c) if c else (None, "Qwen Image no está listo: di «instala el generador bueno» o pon una clave de OpenRouter "
+                                          "(Ajustes › Inteligencia artificial)")
     if pref == "local":                                    # 12.74: el generador de tu PC
         return ("local", local) if local else (None, "el generador de imágenes de tu PC no está instalado (di «instala el generador de imágenes»)")
+    if J.qi102_ready() and (J.net.get("offline") or (J.settings.get("img_private") and not allow_cn)):
+        return "qwen", {"label": "PC"}                     # 12.102
     if J.net.get("offline") or (J.settings.get("img_private") and not allow_cn):
         return ("local", local) if local else (None, "sin internet (o con una foto protegida) solo puedo con el generador de tu PC, "
                                                      "y no está instalado: di «instala el generador de imágenes»")
@@ -53,6 +59,10 @@ def image_backend(allow_cn=True):
         if name == "gemini" and not J.image_model():
             continue
         return name, cfg
+    qc = J.im73_cfgs()
+    for q in ("qwen", "qwenor"):                           # 12.102: Qwen Image antes que FLUX y SenseNova
+        if q in qc:
+            return q, qc[q]
     if nv and not allow_cn and local:
         return "local", local                              # 12.74: una foto tuya: FLUX no edita fotos; la de tu PC sí
     if nv and allow_cn:
@@ -134,6 +144,10 @@ def _one_image(prov, cfg, prompt, aspect="", src=None):
         return J.im73_nvidia(cfg, J.im73_english(prompt), aspect)
     if prov == "local":
         return J.im73_local(J.im73_english(prompt), aspect, src)
+    if prov == "qwen":                                 # 12.102: Qwen entiende español y escribe bien las letras
+        return J.qi102_local(J.im73_english(prompt), aspect, src)
+    if prov == "qwenor":
+        return J.qi102_openrouter(cfg, J.im73_english(prompt), aspect, src)
     if prov == "gemini":
         b64 = base64.b64encode(_png_bytes(src)).decode() if src else ""
 

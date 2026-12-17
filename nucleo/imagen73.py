@@ -213,6 +213,11 @@ def im73_cfgs():
             out[pid] = c
     if J.im73_ready():
         out["local"] = {"label": "PC"}
+    if J.qi102_ready():                                    # 12.102: Qwen Image en tu PC
+        out["qwen"] = {"label": "PC"}
+    orc = J._ai_cfg({"ai_provider": "openrouter"})
+    if orc.get("key"):                                     # 12.102: Qwen Image por OpenRouter
+        out["qwenor"] = orc
     return out
 
 
@@ -220,7 +225,12 @@ def im73_order(tema="", own_photo=False):
     """[(nombre, cfg)] en el orden en que se intentan."""
     cfgs = J.im73_cfgs()
     seq = IL.order(list(cfgs), getattr(J._tl, "img_pref", "") or J.settings.get("image_provider", "auto"), J.settings.get("ai_provider", ""), tema, own_photo,
-                   offline=bool(J.net.get("offline")), private=bool(J.settings.get("img_private")), cool=im73["cool"])
+                   offline=bool(J.net.get("offline")), private=bool(J.settings.get("img_private")), cool=im73["cool"],
+                   qwen_fast=int(J.settings.get("qwen_img_secs") or 0) <= 90,
+                   qwen_edits=J.qi102_can_edit())
+    if J.settings.get("battery_smart", True) and len(seq) > 1 and not J.net.get("offline") and not J.settings.get("img_private") \
+            and "qwen" in seq and J.bat_on_battery():
+        seq = [n for n in seq if n != "qwen"] or seq      # 12.102: Qwen en el PC gasta todavía más
     if "local" in seq and len(seq) > 1 and not J.net.get("offline") and not J.settings.get("img_private") \
             and J.settings.get("battery_smart", True) and J.bat_on_battery():
         seq = [n for n in seq if n != "local"]         # 12.76: con batería, el generador del PC no (gasta mucho)
@@ -236,8 +246,8 @@ def im73_status():
     cfgs = J.im73_cfgs()
     now = time.time()
     items = []
-    for n in ("gemini", "chatgpt", "nvidia", "sensenova", "local"):
-        st = "listo" if n in cfgs else ("instalando" if n == "local" and im73["job"] else "sin configurar")
+    for n in ("gemini", "chatgpt", "qwen", "qwenor", "nvidia", "sensenova", "local"):
+        st = "listo" if n in cfgs else ("instalando" if (n == "local" and im73["job"]) or (n == "qwen" and J.qi102["job"]) else "sin configurar")
         if n in cfgs and im73["cool"].get(n, 0) > now:
             st = f"descansando {int((im73['cool'][n] - now) / 60) + 1} min"
         items.append({"id": n, "nombre": IL.NAMES[n][:1].upper() + IL.NAMES[n][1:], "estado": st})
@@ -249,8 +259,9 @@ def im73_status():
 _IM73_INST = re.compile(r"\b(?:instala|descarga|baja|prepara)(?:me)?\s+(?:el\s+)?generador\s+de\s+imagenes(?:\s+(?:integrado|local|en mi (?:pc|equipo|computador)|de mi (?:pc|equipo|computador)|sin internet))?\b")
 _IM73_ASK = re.compile(r"\b(?:que|cuales)\s+generadores?\s+de\s+imagenes\s+(?:tengo|hay|usas|tienes)\b|\bcon\s+que\s+(?:creas|haces|generas)\s+(?:las\s+)?imagenes\b")
 _IM73_USE = re.compile(r"^(?:jarvis\s+)?(?:usa|pon|crea las imagenes con|haz las imagenes con|genera las imagenes con)\s+(?:el\s+)?(?:generador\s+(?:de\s+imagenes\s+)?)?"
-                       r"(?:de\s+)?(flux|nvidia|gemini|chatgpt|sensenova|mi pc|mi equipo|mi computador|local|automatico)(?:\s+para\s+(?:las\s+)?imagenes)?$")
-_IM73_MAP = {"flux": "nvidia", "nvidia": "nvidia", "gemini": "gemini", "chatgpt": "chatgpt", "sensenova": "sensenova", "mi pc": "local",
+                       r"(?:de\s+)?(qwen(?: image)?(?: por openrouter| en openrouter)?|flux|nvidia|gemini|chatgpt|sensenova|mi pc|mi equipo|mi computador|local|automatico)(?:\s+para\s+(?:las\s+)?imagenes)?$")
+_IM73_MAP = {"qwen": "qwen", "qwen image": "qwen", "qwen por openrouter": "qwenor", "qwen en openrouter": "qwenor",
+             "qwen image por openrouter": "qwenor", "qwen image en openrouter": "qwenor", "flux": "nvidia", "nvidia": "nvidia", "gemini": "gemini", "chatgpt": "chatgpt", "sensenova": "sensenova", "mi pc": "local",
              "mi equipo": "local", "mi computador": "local", "local": "local", "automatico": "auto"}
 
 
@@ -282,6 +293,15 @@ def imagen73_voice(text, t):
         pid = _IM73_MAP[m.group(1)]
         if pid == "local" and not J.im73_ready():
             J.reply("Primero hay que instalarlo: di «instala el generador de imágenes».", "IMAGEN")
+            return True
+        if pid == "qwen" and not J.qi102_ready():
+            if J.im73_cfgs().get("qwenor"):
+                pid = "qwenor"                              # no está en el PC pero sí hay OpenRouter
+            else:
+                J.reply("Qwen Image no está instalado: di «instala el generador bueno» (o pon una clave de OpenRouter en Ajustes).", "IMAGEN")
+                return True
+        if pid == "qwenor" and not J.im73_cfgs().get("qwenor"):
+            J.reply("Para Qwen Image por internet necesito una clave de OpenRouter (Ajustes › Inteligencia artificial).", "IMAGEN")
             return True
         J.apply_settings({"image_provider": pid})
         J.reply("Listo: las imágenes las elijo yo según lo que pidas." if pid == "auto" else
