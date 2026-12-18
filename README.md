@@ -157,6 +157,12 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Cine y planes, de una foto al mercado, y fuentes a la vista (v12.105)
+
+- **«¿Qué hay en cine hoy?»**, **«¿qué planes hay este fin de semana en Cali?»** (o en otra ciudad, hoy, mañana, esta semana): busca en internet, la IA saca solo lo que dicen los resultados (fecha, hora, lugar) y Jarvis lo dice y abre una página con un botón **Agendar** que lo anota en su agenda con aviso. No compra boletas.
+- **«Mira esta foto de la nevera y agrega lo que falta a la lista del mercado»**, **«pasa los ingredientes de esta receta a la lista del mercado»**: con la foto que usted subió (nevera, alacena, receta o lista escrita a mano). Solo arma la lista.
+- **Fuentes a la vista**: debajo de cada respuesta que usó internet o una cuenta con código, el chat muestra «Fuentes: …» (no se dice en voz alta). Se apaga con el ajuste show_sources.
+
 ## Jarvis más inteligente: cuentas exactas, agente de pasos y consejo de IA (v12.104)
 
 - **Cuentas exactas con código**: en una pregunta con cuentas que Jarvis no sabía hacer de fábrica (primos, estadística, interés compuesto, ecuaciones, probabilidad…), la IA escribe un programa corto en Python, Jarvis lo revisa y lo corre **en un proceso aparte** (solo funciones de matemáticas, sin archivos ni internet, con tiempo máximo) y la respuesta usa el resultado exacto. «¿Cómo lo calculaste?» muestra el programa.

@@ -1520,6 +1520,7 @@ def _skip_think(chunks):
 def answer_question_streaming(prompt):
     """Responde una pregunta hablando por frases a medida que el modelo las genera."""
     J.mv_pulse("ia", prompt)                              # 12.88: el mapa en vivo
+    J.src105_reset()                                      # 12.105: las fuentes de esta respuesta
     if J.settings.get("consejo_auto") and J.RZ104_hard(prompt) and not J._is_local_ai() and not J.privacy_names_in(prompt):
         J.cj104_answer(prompt)                         # 12.104: lo difícil, con el consejo de IA
         return
@@ -1629,7 +1630,7 @@ def answer_question_streaming(prompt):
         J.speak(J._clean_for_speech(buf))
     full = full.strip() or "No estoy seguro de cómo responder."
     J.log_terminal(full, "JARVIS")
-    J.push_chat("jarvis", full, "JARVIS")
+    J.push_chat("jarvis", full + J.src105_line(), "JARVIS")     # 12.105: con las fuentes debajo (no se dicen)
     J.rc_put(prompt, full)                             # 12.76: si es de saber general, la próxima vez va al instante
     J.chat_history.extend([user_msg, {"role": "assistant", "content": full}])
     del J.chat_history[:-max(keep, 2)]

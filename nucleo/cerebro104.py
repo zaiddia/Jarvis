@@ -89,6 +89,7 @@ def cx104_facts(prompt):
         return ""
     finally:
         J._tl.cx104_busy = False
+    J.src105_add("calculado con un programa")           # 12.105: fuentes a la vista
     return RZ.facts_block([CX.fact_line(what, out)])
 
 

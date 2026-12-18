@@ -60,6 +60,7 @@ def facts_ctx(prompt):
         return (" Para esta pregunta no se pudo buscar en internet: si depende de datos recientes, dilo con honestidad en vez "
                 "de adivinar.")
     J.log_terminal(f"Verifiqué con {min(len(results), 5)} resultados de internet antes de responder.", "VERIFICAR")
+    J.src105_add(*[str(r.get("fuente") or "").strip() for r in results[:4]])     # 12.105: fuentes a la vista
     return humano.FACTS_RULE + confianza.RULE + "\n" + confianza.wrap(txt, "RESULTADOS DE INTERNET")
 
 

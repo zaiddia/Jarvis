@@ -56,7 +56,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.104"
+VERSION = "12.105"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -963,6 +963,7 @@ DEFAULT_SETTINGS = {
     "turn_smart": True,            # 12.1: espera a que termines si la frase quedó colgando («haz un quiz de… eh…»)
     "turn_hold": 1.6,              # 12.1: cuántos segundos espera
     "chain_enabled": True,         # 12.1: varias órdenes en una frase
+    "show_sources": True,          # 12.105: fuentes debajo de las respuestas (en el chat, no se dicen)
     "calc_code": True, "agent_enabled": True, "consejo_auto": False, "consejo_modo": "varias",   # 12.104: más inteligente
     "brain_enabled": True,         # 12.1: dos cerebros (modelo rápido para lo simple)
     "ai_fast_model": "",           # 12.1: el modelo rápido ("" = lo elige solo; "off" = nunca)
@@ -1954,6 +1955,8 @@ def process_command(text):
         return
     if rapido55_voice(text, t):                        # 12.55: al instante sin la IA («gracias», «habla más despacio»…), avisos al celular
         return
+    if not getattr(_tl, "live", False) and not getattr(_tl, "nl_pass", False) and planes105_hooks(text, t):   # 12.105: cine y planes, foto → mercado
+        return
     if not getattr(_tl, "live", False) and not getattr(_tl, "nl_pass", False) and cerebro104_voice(text, t):   # 12.104: agente de pasos, consejo de IA
         return
     if not getattr(_tl, "live", False) and nl_understand(text, t, early=True):   # 12.29: lo conversacional, primero la IA
@@ -2895,6 +2898,7 @@ from nucleo.ajedrez101 import *  # noqa: F401,F403,E402
 from nucleo.qwenimg102 import *  # noqa: F401,F403,E402
 from nucleo.recorte103 import *  # noqa: F401,F403,E402
 from nucleo.cerebro104 import *  # noqa: F401,F403,E402
+from nucleo.planes105 import *  # noqa: F401,F403,E402
 
 # ── 12.0: turno de noche (prepara las clases de mañana, califica y redacta; todo queda por aprobar)
 # → nucleo/turnonoche.py (lógica en nocturno.py)
