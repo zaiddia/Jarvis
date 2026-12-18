@@ -7,6 +7,7 @@ import threading
 
 import adjuntos
 import humano
+import investigar
 import notas
 import planes as PL
 import vidadiaria as vd
@@ -15,9 +16,45 @@ from nucleo import J
 pl105 = {"last": None, "lock": threading.Lock()}
 
 
+def _pl105_run(fn, label):
+    if getattr(J._tl, "capture", None) is not None:
+        fn()
+    else:
+        J.start_job(label, fn, "planes")
+
+
 # ============================================================================ CINE Y PLANES
+def _pl105_get(url, timeout=15):
+    return J._get_public(url, timeout=timeout)[:1500000]
+
+
+def pl105_cine_page(city):
+    """La cartelera de la ciudad, directo de la fuente. → (texto, [(sala, url)], url) o ("", [], "")."""
+    url = ""
+    try:
+        url = PL.cine_city_url(PL.cine_city_links(_pl105_get(PL.CINE_HOME)), city)
+    except Exception as e:                              # noqa: BLE001
+        J.log_terminal(f"Cartelera: no abrió la página general ({str(e)[:80]})", "AVISO")
+        url = PL.CINE_KNOWN.get(PL.norm(PL.short_city(city)), "")
+    for u in ([url] if url else []) + [PL.CINE_HOME]:
+        try:
+            raw = _pl105_get(u)
+        except Exception as e:                          # noqa: BLE001
+            J.log_terminal(f"Cartelera: {u} no abrió ({str(e)[:80]})", "AVISO")
+            continue
+        txt = PL.html_text(raw)
+        if len(txt) > 200:
+            return txt, (PL.sala_links(raw, city) if u == url else []), u
+    return "", [], ""
+
+
 def pl105_search(kind, city, start, end):
-    """→ lista de planes validados (de lo que dicen los resultados de internet)."""
+    """→ (planes validados, salas con horarios). Solo con lo que dicen las páginas (no inventa)."""
+    blocks, salas = [], []
+    if kind == "cine":
+        txt, salas, url = J.pl105_cine_page(city)
+        if txt:
+            blocks.append(f"PÁGINA DE CARTELERA ({url}):\n{txt}")
     results, seen = [], set()
     for q in PL.queries(kind, city, start, end, datetime.date.today()):
         try:
@@ -27,11 +64,21 @@ def pl105_search(kind, city, start, end):
                     results.append(r)
         except Exception as e:                          # noqa: BLE001
             J.log_terminal(f"Planes: la búsqueda falló ({str(e)[:80]})", "AVISO")
-    if not results:
-        return []
-    raw = J.ai_chat([{"role": "user", "content": PL.extract_prompt(kind, city, start, end, humano.facts_text(results, n=12))}],
+    if results:
+        blocks.append("RESULTADOS DEL BUSCADOR:\n" + humano.facts_text(results, n=12))
+    if kind == "planes":                                # los resúmenes casi nunca traen fecha y lugar: se leen las páginas
+        for r in results[:3]:
+            try:
+                page = investigar.page_text(_pl105_get(r["url"], 10), 5000)
+            except Exception:                           # noqa: BLE001
+                continue
+            if page:
+                blocks.append(f"PÁGINA {r.get('fuente') or r['url']}:\n{page}")
+    if not blocks:
+        return [], salas
+    raw = J.ai_chat([{"role": "user", "content": PL.extract_prompt(kind, city, start, end, "\n\n".join(blocks))}],
                     json_mode=True, max_tokens=2500)
-    return PL.parse_items(J._extract_json(raw), start, end, kind)
+    return PL.parse_items(J._extract_json(raw), start, end, kind), salas
 
 
 def planes105_voice(text, t):
@@ -47,20 +94,24 @@ def planes105_voice(text, t):
 
     def work():
         try:
-            items = J.pl105_search(kind, city, start, end)
+            items, salas = J.pl105_search(kind, city, start, end)
         except Exception as e:                          # noqa: BLE001
             J.reply(f"No pude buscar: {str(e)[:120]}.", "PLANES")
             return
         with pl105["lock"]:
-            pl105["last"] = {"kind": kind, "city": city, "when": when, "items": items, "t": datetime.datetime.now().isoformat(timespec="minutes")}
-        J.reply(PL.say_items(items, kind, city, when) + (" Le abrí la página con los detalles" + ("" if kind == "cine" else
-                " y un botón para agendar") + "." if items else ""), "PLANES")
+            pl105["last"] = {"kind": kind, "city": city, "when": when, "items": items, "salas": salas,
+                             "t": datetime.datetime.now().isoformat(timespec="minutes")}
         if items:
+            msg = PL.say_items(items, kind, city, when) + " Le abrí la página con los detalles" + (
+                f" y los horarios de las {len(salas)} salas." if salas else "." if kind == "cine" else " y un botón para agendar.")
+        elif salas:
+            msg = f"No pude leer los títulos de la cartelera, pero le abrí las {len(salas)} salas de {city} con sus horarios."
+        else:
+            msg = PL.say_items(items, kind, city, when)
+        J.reply(msg, "PLANES")
+        if items or salas:
             J.open_window("/planes", "Cine y planes")
-    if getattr(J._tl, "capture", None) is not None:
-        work()
-    else:
-        threading.Thread(target=work, daemon=True).start()
+    _pl105_run(work, "Buscando planes")
     return True
 
 
@@ -72,6 +123,20 @@ def pl105_page():
         abort(403)
     last = pl105["last"] or {"kind": "planes", "city": "", "when": "", "items": [], "t": ""}
     return render_template("planes105.html", look=J.settings.get("look", "clasico"), data=last)
+
+
+@J.app.route("/planes/abrir", methods=["POST"])
+def pl105_open():
+    """Abre en el navegador los horarios de una sala (solo páginas de la cartelera)."""
+    from flask import abort, jsonify
+    from flask import request as rq
+    if rq.remote_addr not in ("127.0.0.1", "::1"):
+        abort(403)
+    url = str((rq.get_json(silent=True) or {}).get("url") or "")
+    if url not in [u for _n, u in (pl105["last"] or {}).get("salas", [])]:
+        return jsonify({"ok": False})
+    J.webbrowser.open(url)
+    return jsonify({"ok": True})
 
 
 @J.app.route("/planes/agendar", methods=["POST"])
@@ -122,10 +187,7 @@ def pl105_photo_voice(text, t):
                     "«quita … de la lista del mercado».", "LISTAS")
         else:
             J.reply(f"{de}: {', '.join(items)}. Todo eso ya estaba en la lista del mercado.", "LISTAS")
-    if getattr(J._tl, "capture", None) is not None:
-        work()
-    else:
-        threading.Thread(target=work, daemon=True).start()
+    _pl105_run(work, "Leyendo la foto")
     return True
 
 
@@ -151,5 +213,5 @@ def planes105_hooks(text, t):
     return J.pl105_photo_voice(text, t) or J.planes105_voice(text, t)
 
 
-__all__ = ["pl105", "pl105_search", "planes105_voice", "pl105_page", "pl105_add", "pl105_photo_voice", "src105_reset",
+__all__ = ["pl105", "pl105_search", "planes105_voice", "pl105_page", "pl105_add", "pl105_open", "pl105_cine_page", "pl105_photo_voice", "src105_reset",
            "src105_add", "src105_line", "planes105_hooks"]

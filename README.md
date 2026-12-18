@@ -157,6 +157,12 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Cartelera que sí aparece (v12.106)
+
+- «¿Qué hay en cine hoy?» ya no depende del buscador (que devolvía artículos viejos): Jarvis lee la cartelera de la ciudad directo en colombia.com, con las películas y las salas. La página de planes trae botones con los **horarios de cada sala**.
+- La ciudad se busca con su nombre corto («Santiago de Cali» → «Cali»).
+- Para «¿qué planes hay…?» lee también las primeras páginas encontradas, no solo los resúmenes del buscador.
+
 ## Cine y planes, de una foto al mercado, y fuentes a la vista (v12.105)
 
 - **«¿Qué hay en cine hoy?»**, **«¿qué planes hay este fin de semana en Cali?»** (o en otra ciudad, hoy, mañana, esta semana): busca en internet, la IA saca solo lo que dicen los resultados (fecha, hora, lugar) y Jarvis lo dice y abre una página con un botón **Agendar** que lo anota en su agenda con aviso. No compra boletas.

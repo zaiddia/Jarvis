@@ -43,11 +43,19 @@ def plans_request(t):
     return None
 
 
+def short_city(name):
+    """«Santiago de Cali, Valle» → «Cali» (las carteleras y los buscadores usan el nombre corto)."""
+    c = re.split(r"[,(]", str(name or ""))[0].strip()
+    c = re.sub(r"^(?:santiago de|san sebastian de|san jose de|santa fe de)\s+", "", c, flags=re.I).strip()
+    c = re.sub(r"\s+(?:d\.?\s*c\.?|distrito capital)$", "", c, flags=re.I).strip()
+    return c[:1].upper() + c[1:] if c else "Cali"
+
+
 def city_in(t, default="Cali"):
     m = re.search(r"\ben (cali|bogota|medellin|barranquilla|cartagena|bucaramanga|pereira|manizales|popayan|pasto|palmira|jamundi|"
                   r"tulua|buga|armenia|ibague|cucuta|santa marta|villavicencio|neiva)\b", t)
     if not m:
-        return default or "Cali"
+        return short_city(default or "Cali")
     c = m.group(1)
     return {"bogota": "Bogotá", "medellin": "Medellín", "popayan": "Popayán", "jamundi": "Jamundí", "tulua": "Tuluá",
             "ibague": "Ibagué", "cucuta": "Cúcuta"}.get(c, c.title())
@@ -160,6 +168,59 @@ def agenda_text(it):
         if it["hora"]:
             s += f" a las {it['hora']}"
     return s
+
+
+# ──────────────────────────────────────────────── la cartelera, directo de la fuente
+# Los buscadores devuelven artículos viejos de «cartelera»; colombia.com publica la de cada ciudad en una página que se
+# lee sin navegador (películas en cartelera y las salas con sus horarios).
+CINE_HOME = "https://www.colombia.com/cine/cartelera"
+CINE_KNOWN = {"cali": "https://www.colombia.com/cine/cali-c5"}
+_CITY_LINK = re.compile(r'href="((?:https://www\.colombia\.com)?/cine/([a-z0-9-]+)-c(\d+))"', re.I)
+_SALA_LINK = re.compile(r'href="((?:https://www\.colombia\.com)?/cine/([a-z0-9-]+)-s(\d+))"', re.I)
+
+
+def _abs(url):
+    return url if url.startswith("http") else "https://www.colombia.com" + url
+
+
+def cine_city_links(html):
+    """Página general de cartelera → {«cali»: url de la cartelera de Cali, …}."""
+    out = {}
+    for url, slug, _n in _CITY_LINK.findall(html or ""):
+        out.setdefault(norm(slug.replace("-", " ")), _abs(url))
+    return out
+
+
+def cine_city_url(links, city):
+    c = norm(short_city(city))
+    return links.get(c) or next((u for k, u in links.items() if k.startswith(c + " ") or k == c), "") or CINE_KNOWN.get(c, "")
+
+
+def sala_links(html, city=""):
+    """Las salas con su página de horarios: [(«Cine Colombia Chipichape», url)], sin repetidas."""
+    c = norm(short_city(city)).replace(" ", "-") if city else ""
+    out, seen = [], set()
+    for url, slug, _n in _SALA_LINK.findall(html or ""):
+        if slug in seen:
+            continue
+        seen.add(slug)
+        name = re.sub(rf"-{re.escape(c)}$", "", slug) if c else slug
+        name = " ".join(w.capitalize() if w not in ("de", "del", "la", "el", "los", "las") else w for w in name.split("-"))
+        out.append((name.replace("Cinepolis", "Cinépolis").replace("Vip", "VIP"), _abs(url)))
+    return out[:30]
+
+
+def html_text(raw_html, limit=14000):
+    """Todo el texto visible, renglón por renglón (también los títulos cortos, que son los de las películas)."""
+    import html as _h
+    h = re.sub(r"<(script|style|noscript|svg|iframe|head)\b.*?</\1\s*>", " ", raw_html or "", flags=re.I | re.S)
+    h = re.sub(r"<(?:br|/p|/div|/li|/h\d|/tr|/a|/span)\b[^>]*>", "\n", h, flags=re.I)
+    lines = []
+    for ln in _h.unescape(re.sub(r"<[^>]+>", " ", h)).splitlines():
+        ln = re.sub(r"\s+", " ", ln).strip()
+        if ln and (not lines or lines[-1] != ln):
+            lines.append(ln)
+    return "\n".join(lines)[:limit]
 
 
 # ──────────────────────────────────────────────── de una foto a la lista del mercado

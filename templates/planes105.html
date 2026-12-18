@@ -20,6 +20,7 @@
   button:disabled { background: #3b8f6c; cursor: default; }
   .msg { font-size: 12.5px; color: #c9f5de; } .empty { color: #d4b9dc; margin-top: 30px; }
   .note { color: #9c86a5; font-size: 12px; margin-top: 20px; }
+  .salas { display: flex; flex-wrap: wrap; gap: 8px; } .sala { background: rgba(255,255,255,.08); border: 1px solid rgba(230,160,255,.3); margin: 0; }
 </style>
 </head>
 <body>
@@ -39,8 +40,12 @@
     </div>
     {% endfor %}
   </div>
-  {% else %}
+  {% elif not data.salas %}
   <div class="empty">Todavía no hay resultados. Pregúntele a Jarvis «¿qué planes hay este fin de semana?» o «¿qué hay en cine hoy?».</div>
+  {% endif %}
+  {% if data.salas %}
+  <h2 style="font-size:16px;margin:22px 0 10px">🎟 Horarios por sala en {{ data.city }}</h2>
+  <div class="salas">{% for s in data.salas %}<button class="sala" data-url="{{ s[1] }}">{{ s[0] }}</button>{% endfor %}</div>
   {% endif %}
   <div class="note">Jarvis no compra boletas: «Agendar» lo anota en su agenda y le avisa antes.</div>
 <script>
@@ -53,6 +58,8 @@
     if (el.dataset.hora) { const [h, mi] = el.dataset.hora.split(":").map(Number); s += ` · ${(h % 12) || 12}${mi ? ":" + String(mi).padStart(2, "0") : ""} ${h < 12 ? "a. m." : "p. m."}`; }
     el.textContent = "🗓 " + s.charAt(0).toUpperCase() + s.slice(1);
   });
+  document.querySelectorAll("button.sala").forEach((b) => b.addEventListener("click", () =>
+    fetch("/planes/abrir", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: b.dataset.url }) })));
   document.querySelectorAll("button[data-i]").forEach((b) => b.addEventListener("click", async () => {
     b.disabled = true;
     const r = await fetch("/planes/agendar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ i: Number(b.dataset.i) }) }).then((x) => x.json()).catch(() => ({ ok: false, msg: "No pude conectarme con Jarvis." }));

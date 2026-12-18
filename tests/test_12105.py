@@ -9,6 +9,12 @@ import planes as PL
 HOY = datetime.date(2026, 12, 17)       # jueves
 
 
+@pytest.fixture(autouse=True)
+def _sync(jv, monkeypatch):
+    """Que los trabajos corran aquí mismo: nada queda andando para la prueba siguiente."""
+    monkeypatch.setattr(jv, "start_job", lambda label, fn, name="": fn())
+
+
 # ─────────────────────────────────────────────── lógica pura
 @pytest.mark.parametrize("frase,kind", [
     ("¿qué hay en cine hoy?", "cine"), ("¿qué películas hay en cartelera?", "cine"), ("cartelera de cine en Cali", "cine"),
@@ -81,6 +87,7 @@ def test_linea_de_fuentes():
 # ─────────────────────────────────────────────── en Jarvis
 def test_planes_por_voz_y_agendar(jv, ask, monkeypatch, tmp_path):
     monkeypatch.setattr(jv, "is_offline", lambda: False)
+    monkeypatch.setattr(jv, "_get_public", lambda url, timeout=12: "<html><p>" + "Concierto de Niche el sábado en el Coliseo. " * 3 + "</p></html>")
     monkeypatch.setattr(jv, "_web_results", lambda q: [{"titulo": "Agenda Cali", "url": "u1", "fuente": "elpais.com.co", "resumen": "Niche el sábado"}])
     fin = PL.date_range("fin de semana", datetime.date.today())
     sab = fin[0].isoformat()
@@ -149,3 +156,68 @@ def test_fuentes_debajo_de_una_respuesta_real(jv, monkeypatch):
     ia.answer_question_streaming("¿quién es el presidente de Colombia?")
     assert pushed[-1] == ("jarvis", "El presidente es Fulano.\n\nFuentes: eltiempo.com")
     assert jv.chat_history[-1]["content"] == "El presidente es Fulano."         # en la memoria de la charla, sin la línea
+
+
+HOME = """<html><head><script>var x=1</script></head><body><nav><a href="/cine/bogota-c1">Bogotá</a>
+<a href="https://www.colombia.com/cine/cali-c5">Cali</a><a href="/cine/medellin-c3">Medellín</a></nav></body></html>"""
+CALI = """<html><body><h2>Películas en Cartelera</h2><ul><li><a href="/cine/dune-parte-3-p1"><h3>Dune: Parte 3</h3></a></li>
+<li><h3>El Ángel Guardián</h3></li></ul><h2>Salas en Cali</h2>
+<a href="https://www.colombia.com/cine/cine-colombia-chipichape-cali-s18">Chipichape</a>
+<a href="/cine/cinepolis-limonar-vip-cali-s172">Limonar VIP</a><a href="/cine/cine-colombia-chipichape-cali-s18">Horarios</a>
+<p>Texto de relleno para que la página tenga contenido suficiente y se vea como una página de verdad con muchas cosas.</p>
+<p>Más texto de relleno para que la página tenga contenido suficiente y se vea como una página de verdad.</p></body></html>"""
+
+
+def test_ciudad_corta():
+    assert PL.short_city("Santiago de Cali") == "Cali"
+    assert PL.short_city("Santiago de Cali, Valle del Cauca") == "Cali"
+    assert PL.short_city("Bogotá D.C.") == "Bogotá"
+    assert PL.city_in("que hay en cine hoy", "Santiago de Cali") == "Cali"
+
+
+def test_lector_de_cartelera():
+    links = PL.cine_city_links(HOME)
+    assert links["cali"] == "https://www.colombia.com/cine/cali-c5" and links["bogota"].endswith("/cine/bogota-c1")
+    assert PL.cine_city_url(links, "Santiago de Cali") == "https://www.colombia.com/cine/cali-c5"
+    assert PL.cine_city_url({}, "Cali") == PL.CINE_KNOWN["cali"]
+    salas = PL.sala_links(CALI, "Cali")
+    assert salas == [("Cine Colombia Chipichape", "https://www.colombia.com/cine/cine-colombia-chipichape-cali-s18"),
+                     ("Cinépolis Limonar VIP", "https://www.colombia.com/cine/cinepolis-limonar-vip-cali-s172")]
+    txt = PL.html_text(CALI)
+    assert "Dune: Parte 3" in txt.splitlines() and "El Ángel Guardián" in txt and "var x" not in txt
+
+
+def test_cartelera_por_voz(jv, ask, monkeypatch):
+    monkeypatch.setattr(jv, "is_offline", lambda: False)
+    monkeypatch.setitem(jv.settings, "weather_city", "Santiago de Cali")
+    pages = {PL.CINE_HOME: HOME, "https://www.colombia.com/cine/cali-c5": CALI}
+    monkeypatch.setattr(jv, "_get_public", lambda url, timeout=12: pages[url])
+    monkeypatch.setattr(jv, "_web_results", lambda q: [])
+    seen = []
+    monkeypatch.setattr(jv, "ai_chat", lambda msgs, **k: seen.append(msgs[-1]["content"]) or json.dumps({"items": [
+        {"titulo": "Dune: Parte 3", "tipo": "película"}, {"titulo": "El Ángel Guardián", "tipo": "película"}]}))
+    opened, browsed = [], []
+    monkeypatch.setattr(jv, "open_window", lambda *a, **k: opened.append(a[0]))
+    monkeypatch.setattr(jv.webbrowser, "open", lambda u: browsed.append(u))
+    who, msg = ask("¿qué hay en cine hoy?")
+    said = jv._rec.said()
+    assert "En cartelera en Cali: Dune: Parte 3 y El Ángel Guardián" in said and "2 salas" in said
+    assert "Dune: Parte 3" in seen[0] and "de Cali" in seen[0]
+    c = jv.app.test_client()
+    page = c.get("/planes", environ_base={"REMOTE_ADDR": "127.0.0.1"}).get_data(as_text=True)
+    assert "Horarios por sala" in page and "Cinépolis Limonar VIP" in page
+    url = "https://www.colombia.com/cine/cine-colombia-chipichape-cali-s18"
+    assert c.post("/planes/abrir", json={"url": url}, environ_base={"REMOTE_ADDR": "127.0.0.1"}).get_json()["ok"]
+    assert not c.post("/planes/abrir", json={"url": "https://malo.com"}, environ_base={"REMOTE_ADDR": "127.0.0.1"}).get_json()["ok"]
+    assert browsed == [url]
+
+
+def test_cartelera_sin_titulos_abre_las_salas(jv, ask, monkeypatch):
+    monkeypatch.setattr(jv, "is_offline", lambda: False)
+    pages = {PL.CINE_HOME: HOME, "https://www.colombia.com/cine/cali-c5": CALI}
+    monkeypatch.setattr(jv, "_get_public", lambda url, timeout=12: pages[url])
+    monkeypatch.setattr(jv, "_web_results", lambda q: [])
+    monkeypatch.setattr(jv, "ai_chat", lambda *a, **k: json.dumps({"items": []}))
+    monkeypatch.setattr(jv, "open_window", lambda *a, **k: None)
+    ask("¿qué películas hay en cartelera en Cali?")
+    assert "le abrí las 2 salas de Cali con sus horarios" in jv._rec.said()
