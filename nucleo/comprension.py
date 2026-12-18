@@ -266,6 +266,39 @@ def _nl_do(orden, text, t):
     return nl_run(orden)
 
 
+def un107_ok(text, t):
+    """12.107: ¿se puede entender y responder en una sola llamada? No en vivo (Gemini habla), no desde el celular (va por
+    el enrutador), no con la IA del equipo, no con conectores MCP (necesitan el enrutador), no con nombres de estudiantes
+    (van por la vía que los protege) ni en temas que se revisan antes de decirlos (salud, dinero, leyes)."""
+    if not J.settings.get("one_call", True) or getattr(J._tl, "live", False) or getattr(J._tl, "remote", False):
+        return False
+    try:
+        if J._is_local_ai():
+            return False
+        if J.settings.get("ai_router") and J.mcp_hub.catalog(1):
+            return False
+        if J.privacy_names_in(text) or J.c71_review_topic(text):
+            return False
+    except Exception:                                     # noqa: BLE001
+        return False
+    return True
+
+
+def un107_try(text):
+    """Responde hablando; si la IA ve que era una orden, devuelve el dict de la orden (sin haber dicho nada). → True | dict."""
+    level = J.c71_prepare(text)                           # lo difícil piensa más (como en el camino de siempre)
+    J._tl.fast_model = "" if level == "dificil" else J.brain_for(text)
+    try:
+        r = J.answer_question_streaming(text, dual=nl_catalog(text))
+        if isinstance(r, dict):
+            return r
+        J.c71_after_answer(text)
+        return True
+    finally:
+        J._tl.fast_model = ""
+        J.c71_clear()
+
+
 def nl_understand(text, t, early=False):
     """La capa de comprensión. → True si ya quedó atendido; False para seguir (con las reglas si early, si no con la IA de siempre).
     early (12.29): se llama ANTES de las reglas para frases que suenan a conversación."""
@@ -278,14 +311,29 @@ def nl_understand(text, t, early=False):
     if early and not nl_conversational(t):
         return False
     J._tl.nl_tried = t                                    # una sola vez por frase (si la primera pasada no la hizo, no repite)
-    ack = J.ack_start(text)
-    try:
-        d = _nl_ask(text)
-    except Exception as e:
-        J.log_terminal(f"Comprensión: no pude preguntarle a la IA ({getattr(e, 'why', e)}); sigo como siempre.", "COMPRENSIÓN")
-        return False
-    finally:
-        ack.done()
+    d = None
+    if J.un107_ok(text, t):                               # 12.107: entender y responder en una sola llamada
+        try:
+            r = J.un107_try(text)
+        except Exception as e:                            # noqa: BLE001
+            J.log_terminal(f"Comprensión (una llamada): {getattr(e, 'why', e)}; pruebo como antes.", "COMPRENSIÓN")
+            r = None
+        if r is True:
+            J._tl.nl_verdict = "pregunta"
+            nl_state["last"] = {"tipo": "pregunta", "orden": "", "opciones": [], "seguro": True, "frase": text, "antes": early,
+                                "una_llamada": True}
+            return True
+        if isinstance(r, dict):
+            d = r
+    if d is None:
+        ack = J.ack_start(text)
+        try:
+            d = _nl_ask(text)
+        except Exception as e:
+            J.log_terminal(f"Comprensión: no pude preguntarle a la IA ({getattr(e, 'why', e)}); sigo como siempre.", "COMPRENSIÓN")
+            return False
+        finally:
+            ack.done()
     nl_state["last"] = dict(d, frase=text, antes=early)
     J._tl.nl_verdict = d["tipo"]                          # 12.36: si no era orden, la respuesta va directo (sin enrutador)
     if d["tipo"] == "aclarar":
@@ -446,4 +494,4 @@ def nl_test_voice(text, t):
 
 
 __all__ = ['_LEAD', 'NL_K', 'NL_TEST_N', 'NL_TEST_WAIT', '_closest', 'NL_TEST_PAUSE', '_NLT', 'nl_test_report', 'nl_test_run', 'nl_test_state', 'nl_test_voice', '_CHAT', '_FILLER', '_KNOW', '_PICK', '_RETRY', '_RISKY', '_nl_ask', '_nl_do', '_starters', 'nl_catalog', 'nl_conversational', 'nl_offer', 'nl_pending', 'nl_pick', 'nl_starters', 'nl_examples', 'nl_parse', 'nl_prompt', 'nl_risky', 'nl_run', 'nl_should_try',
-           'nl_state', 'nl_understand']
+           'nl_state', 'nl_understand', 'un107_ok', 'un107_try']

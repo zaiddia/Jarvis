@@ -157,6 +157,11 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Más rápido: una sola llamada a la IA y calculadora siempre lista (v12.107)
+
+- **Una sola llamada**: las frases que suenan a conversación («¿puedes explicarme la fotosíntesis?», «ayúdame con la clase de mañana») antes pasaban por dos llamadas a la IA en fila (una para ver si era una orden y otra para responder). Ahora la IA responde de una vez; si en realidad era una orden, empieza con «ORDEN:», Jarvis lo ve antes de decir nada y la hace por el camino de siempre (lo delicado lo pregunta; si duda entre dos, ofrece las dos). Se ahorra una llamada completa (de 1 a 2 segundos). No aplica en vivo, desde el celular, con la IA del equipo, con conectores MCP, con nombres de estudiantes ni en temas de salud, dinero o leyes (siguen como antes). Ajuste: one_call.
+- **Calculadora siempre lista**: las cuentas exactas (12.104) ya no abren un proceso nuevo cada vez: uno queda abierto, con SymPy cargado, y atiende cuenta tras cuenta (con el mismo encierro). Se abre solo al minuto de arrancar Jarvis; si un programa se pasa de tiempo, se cierra y se abre otro; cada 40 cuentas se renueva. Ajuste: calc_warm.
+
 ## Cartelera que sí aparece (v12.106)
 
 - «¿Qué hay en cine hoy?» ya no depende del buscador (que devolvía artículos viejos): Jarvis lee la cartelera de la ciudad directo en colombia.com, con las películas y las salas. La página de planes trae botones con los **horarios de cada sala**.

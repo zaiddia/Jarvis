@@ -26,6 +26,9 @@ import sys
 if len(sys.argv) > 2 and sys.argv[1] == "--calc104":   # 12.104: el proceso aparte de las cuentas exactas (nada más)
     import calcexacto
     sys.exit(calcexacto.child_main(sys.argv[2]))
+if len(sys.argv) > 3 and sys.argv[1] == "--calc104serve":   # 12.107: el mismo, pero se queda abierto y ya cargado
+    import calcexacto
+    sys.exit(calcexacto.serve(sys.argv[2], sys.argv[3]))
 import ast
 import json
 import time
@@ -56,7 +59,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.106"
+VERSION = "12.107"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -963,6 +966,7 @@ DEFAULT_SETTINGS = {
     "turn_smart": True,            # 12.1: espera a que termines si la frase quedó colgando («haz un quiz de… eh…»)
     "turn_hold": 1.6,              # 12.1: cuántos segundos espera
     "chain_enabled": True,         # 12.1: varias órdenes en una frase
+    "one_call": True, "calc_warm": True,              # 12.107: entender y responder en una sola llamada a la IA
     "show_sources": True,          # 12.105: fuentes debajo de las respuestas (en el chat, no se dicen)
     "calc_code": True, "agent_enabled": True, "consejo_auto": False, "consejo_modo": "varias",   # 12.104: más inteligente
     "brain_enabled": True,         # 12.1: dos cerebros (modelo rápido para lo simple)
@@ -3170,6 +3174,7 @@ def main():
         threading.Timer(6.0, of_boot).start()                # 12.89: el orbe flotante, si está encendido
         threading.Timer(40.0, pu96_start).start()            # 12.96: vigilante de internet, del wifi y fondo del día
         threading.Timer(45.0, vl101_start).start()           # 12.101: recordatorio de los oficios de la casa
+        threading.Timer(75.0, cxw_warm).start()              # 12.107: la calculadora exacta, abierta y cargada
         threading.Timer(25.0, perezoso.resolve_all).start()   # 12.93: lo pesado, ya con Jarvis abierto y en segundo plano
         if not start_hidden:
             threading.Timer(2.5, welcome_at_start).start()   # la primera vez: la bienvenida

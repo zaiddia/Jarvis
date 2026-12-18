@@ -113,6 +113,8 @@ def check(code):
             raise ValueError(f"nombre no permitido: {node.id}")
         if isinstance(node, ast.Attribute) and (node.attr.startswith("_") or node.attr in _BAD_ATTRS):
             raise ValueError(f"atributo no permitido: {node.attr}")
+        if isinstance(node, ast.Attribute) and not isinstance(node.ctx, ast.Load):
+            raise ValueError(f"no se puede cambiar {node.attr} (solo leer)")
         if isinstance(node, (ast.FunctionDef, ast.arg)) and getattr(node, "name", getattr(node, "arg", "")).startswith("_"):
             raise ValueError("nombre no permitido")
         if isinstance(node, ast.FunctionDef) and node.decorator_list:
@@ -214,6 +216,31 @@ def child_main(path):
     return 0
 
 
+def serve(port, key_hex):
+    """12.107: el proceso de cálculo que se queda abierto (con SymPy ya cargado) y atiende un programa tras otro.
+    Se conecta a Jarvis por 127.0.0.1 con una clave de un solo uso; solo viajan textos JSON (nada de pickle)."""
+    import decimal
+    from multiprocessing.connection import Client
+    _safe_env()                                         # carga SymPy y lo demás ANTES de avisar que está listo
+    conn = Client(("127.0.0.1", int(port)), authkey=bytes.fromhex(key_hex))
+    while True:
+        try:
+            raw = conn.recv_bytes()
+        except (EOFError, OSError):
+            break
+        try:
+            code = json.loads(raw.decode("utf-8"))["codigo"]
+            decimal.setcontext(decimal.Context())       # cada cuenta empieza limpia
+            res, err = run_here(code)
+        except Exception as e:                          # noqa: BLE001
+            res, err = "", f"{type(e).__name__}: {e}"[:500]
+        try:
+            conn.send_bytes(json.dumps({"salida": res, "error": err}, ensure_ascii=False).encode("utf-8"))
+        except (EOFError, OSError):
+            break
+    return 0
+
+
 def fact_line(what, output):
     out = output.strip()
     return f"Calculado con un programa (resultado exacto{': ' + what if what else ''}):\n{out}" if out else ""
@@ -225,3 +252,5 @@ SHOW_RX = re.compile(r"^(?:jarvis[\s,]+)?(?:muestrame|ensename|dame|pasame|ver)\
 
 if __name__ == "__main__" and len(sys.argv) > 2 and sys.argv[1] == "--run":
     sys.exit(child_main(sys.argv[2]))
+if __name__ == "__main__" and len(sys.argv) > 3 and sys.argv[1] == "--serve":
+    sys.exit(serve(sys.argv[2], sys.argv[3]))

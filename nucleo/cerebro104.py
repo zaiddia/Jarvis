@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import agentico as AG
@@ -25,9 +26,112 @@ cx104 = {"last": None}
 
 
 # ============================================================================ CUENTAS EXACTAS
+cxw = {"proc": None, "conn": None, "runs": 0, "lock": threading.Lock(), "fails": 0}
+CXW_MAX_RUNS = 40                                       # después de tantas cuentas se cambia por uno nuevo (memoria limpia)
+CXW_CONNECT = 25                                        # segundos para que el proceso nuevo se conecte
+
+
+def _cxw_cmd(port, key_hex):
+    if getattr(sys, "frozen", False):
+        return [sys.executable, "--calc104serve", str(port), key_hex]
+    return [sys.executable, "-I", os.path.join(J.APP_DIR, "calcexacto.py"), "--serve", str(port), key_hex]
+
+
+def cxw_stop():
+    p, c = cxw["proc"], cxw["conn"]
+    cxw.update(proc=None, conn=None, runs=0)
+    try:
+        if c:
+            c.close()
+    except OSError:
+        pass
+    try:
+        if p and p.poll() is None:
+            p.kill()
+    except OSError:
+        pass
+
+
+def cxw_start():
+    """Abre el proceso de cálculo y espera a que se conecte (con SymPy ya cargado). → True si quedó listo."""
+    from multiprocessing.connection import Listener
+    cxw_stop()
+    key = os.urandom(16)
+    lis = Listener(("127.0.0.1", 0), authkey=key)
+    got = {}
+
+    def accept():
+        try:
+            got["conn"] = lis.accept()
+        except Exception as e:                          # noqa: BLE001
+            got["err"] = e
+    th = threading.Thread(target=accept, daemon=True)
+    th.start()
+    try:
+        proc = subprocess.Popen(_cxw_cmd(lis.address[1], key.hex()), cwd=tempfile.gettempdir(), stdin=subprocess.DEVNULL,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except OSError as e:
+        lis.close()
+        J.log_terminal(f"Calculadora: no pude abrir el proceso ({e}).", "AVISO")
+        return False
+    th.join(CXW_CONNECT)
+    if "conn" not in got:
+        try:
+            proc.kill()
+        except OSError:
+            pass
+        lis.close()
+        cxw["fails"] += 1
+        J.log_terminal("Calculadora: el proceso no se conectó; uso uno nuevo por cuenta.", "AVISO")
+        return False
+    lis.close()
+    cxw.update(proc=proc, conn=got["conn"], runs=0, fails=0)
+    return True
+
+
+def cxw_run(code):
+    """La cuenta en el proceso que ya está abierto. → (salida, error), o None si el proceso no está disponible."""
+    with cxw["lock"]:
+        if cxw["fails"] >= 3:
+            return None                                 # no logra abrirse en este equipo: sigue con uno por cuenta
+        if cxw["proc"] is None or cxw["proc"].poll() is not None or cxw["runs"] >= CXW_MAX_RUNS:
+            if not cxw_start():
+                return None
+        conn = cxw["conn"]
+        try:
+            conn.send_bytes(json.dumps({"codigo": code}).encode("utf-8"))
+            if not conn.poll(CX.TIMEOUT):
+                cxw_stop()                              # se pasó de tiempo: se cierra (la próxima abre otro)
+                return "", "el programa tardó demasiado (lo detuve)"
+            d = json.loads(conn.recv_bytes().decode("utf-8"))
+        except (EOFError, OSError, ValueError):
+            cxw_stop()
+            return None
+        cxw["runs"] += 1
+        return str(d.get("salida") or ""), str(d.get("error") or "")
+
+
+def cxw_warm():
+    """Al rato de arrancar: deja la calculadora abierta y cargada, para que la primera cuenta no espere."""
+    if J.settings.get("calc_code", True):
+        with cxw["lock"]:
+            if cxw["proc"] is None:
+                cxw_start()
+
+
 def cx104_run(code):
-    """Corre el programa (ya revisado) en otro proceso. → (salida, error)."""
+    """Corre el programa (ya revisado) aparte: en el proceso que ya está abierto y cargado, o en uno nuevo si ese no
+    está disponible. → (salida, error)."""
     CX.check(code)
+    if J.settings.get("calc_warm", True):
+        r = J.cxw_run(code)
+        if r is not None:
+            return r
+    return _cx104_run_once(code)
+
+
+def _cx104_run_once(code):
     tmp = tempfile.mkdtemp(prefix="jarvis-calc-")
     path = os.path.join(tmp, "programa.json")
     with open(path, "w", encoding="utf-8") as f:
@@ -280,5 +384,5 @@ def cerebro104_voice(text, t):
     return J.cx104_show_voice(text, t) or J.cj104_voice(text, t) or J.ag104_voice(text, t)
 
 
-__all__ = ["cx104", "cx104_run", "cx104_compute", "cx104_facts", "ag104_tool", "ag104_run", "ag104_voice", "cj104_answer",
+__all__ = ["cxw", "cxw_start", "cxw_stop", "cxw_run", "cxw_warm", "cx104", "cx104_run", "cx104_compute", "cx104_facts", "ag104_tool", "ag104_run", "ag104_voice", "cj104_answer",
            "cj104_voice", "cx104_show_voice", "cerebro104_voice", "RZ104_hard"]

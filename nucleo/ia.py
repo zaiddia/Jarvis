@@ -13,6 +13,7 @@ import time
 import urllib.request
 
 import visual as VIS
+import unallamada as UNA
 from nucleo import J
 
 
@@ -1517,16 +1518,18 @@ def _skip_think(chunks):
                 yield rest
 
 
-def answer_question_streaming(prompt):
-    """Responde una pregunta hablando por frases a medida que el modelo las genera."""
+def answer_question_streaming(prompt, dual=None):
+    """Responde una pregunta hablando por frases a medida que el modelo las genera.
+    dual (12.107): (frases de Jarvis parecidas, una de cada habilidad). Entender y responder en una sola llamada: si la
+    frase era una orden, la IA empieza con «ORDEN:»/«ACLARAR:» y se devuelve ese dict (sin decir nada). Si no, True."""
     J.mv_pulse("ia", prompt)                              # 12.88: el mapa en vivo
     J.src105_reset()                                      # 12.105: las fuentes de esta respuesta
     if J.settings.get("consejo_auto") and J.RZ104_hard(prompt) and not J._is_local_ai() and not J.privacy_names_in(prompt):
         J.cj104_answer(prompt)                         # 12.104: lo difícil, con el consejo de IA
-        return
+        return True
     if J.settings.get("privacy_students", True) and J.privacy_names_in(prompt + " " + json.dumps(J.chat_history[-8:], ensure_ascii=False)):
         J.reply(J.ask_ai(prompt, route=False)[1])      # 12.32: con nombres de estudiantes, por la vía que los protege
-        return
+        return True
     hit = J.rc_get(prompt)                             # 12.76: una pregunta de saber general que ya respondí hoy
     if hit:
         J.log_terminal("(respuesta guardada: al instante)", "RAPIDEZ")
@@ -1535,14 +1538,14 @@ def answer_question_streaming(prompt):
         J.chat_history.extend([{"role": "user", "content": prompt}, {"role": "assistant", "content": hit}])
         del J.chat_history[:-max(keep, 2)]
         J.save_memory()
-        return
+        return True
     cfg = J._ai_cfg()
     if not J._is_local_ai(cfg) and J.net_preflight():  # 12.20: se cayó el internet: cambia ya a la IA de tu equipo
         cfg = J._ai_cfg()
     cfg = J.bat_cloud(cfg) or cfg                      # 12.76: con batería, la IA de la nube en vez de la del PC
     if cfg["kind"] == "ollama" and (J.ollama is None or not cfg["model"]):
         J.reply(J.ask_ai(prompt, route=False)[1])
-        return
+        return True
     local = J._is_local_ai(cfg)
     dynamic = J.facts_ctx(prompt) + J._notes_ctx() + J._user_ctx(prompt) + J.lessons_ctx() + J.tutor_ctx() + J.study_ctx() + J.persona_ctx() + J.human_ctx(prompt)   # 9.4 y 12.56 (cómo suenas)
     bib = J.bib_ctx(prompt)                            # 12.76: lo que dicen los documentos de tu biblioteca
@@ -1558,6 +1561,8 @@ def answer_question_streaming(prompt):
         system = (J.settings["system_prompt"] + J.ACTION_RULE + J.AUTO_RULE + J.VOICE_RULE + J.style_rule()
                   + f" Hoy es {J.fecha_hablada(datetime.date.today())}." + dynamic)
     system += J.c71_facts(prompt) + bib                # 12.71: cuentas exactas (nunca se recortan) · 12.76: biblioteca
+    if dual is not None:
+        system += UNA.rule(*dual)                    # 12.107: si era una orden, que la marque (una llamada en vez de dos)
     user_msg = {"role": "user", "content": prompt}
     keep = J.settings["history_turns"] * 2
     history = J.chat_history[-keep:] if keep else []
@@ -1576,10 +1581,17 @@ def answer_question_streaming(prompt):
     escalate = False
     spoke = False
     fence = {}                                         # 12.81: desde un ``` (dibujo o código) no se lee en voz alta
+    marked = False                                     # 12.107: la IA dijo que era una orden
     try:
         for chunk in J._stream_chunks(cfg, msgs):
             full += chunk
             buf += chunk
+            if dual is not None and not spoke:
+                if UNA.is_marked(full):
+                    marked = True
+                    continue                           # se lee hasta el final, sin decir nada
+                if UNA.maybe_mark(full):
+                    continue                           # va escribiendo «ORD…»: espera a verlo entero
             if cfg.get("fast"):
                 head = full.strip().strip("*").upper()
                 if head and J.cerebro.ESCALATE.startswith(head):
@@ -1600,7 +1612,7 @@ def answer_question_streaming(prompt):
                     spoke = True
                     J.speak(J._clean_for_speech(sent))
                 m = J._SENT_END.search(buf)
-        if cfg.get("fast") and J.cerebro.escalated(full):
+        if cfg.get("fast") and J.cerebro.escalated(full) and not marked:
             escalate = True
     except Exception as e:
         ack.done()
@@ -1608,22 +1620,30 @@ def answer_question_streaming(prompt):
         if (not full.strip() and getattr(e, "kind", "") == "net" and cfg["kind"] != "ollama"
                 and J.net_recheck() and J._ai_cfg()["kind"] == "ollama"):
             J.reply(J.ask_ai(prompt, route=False)[1])     # sin internet: responde la IA del equipo
-            return
+            return True
         threading.Thread(target=J.check_ai, daemon=True).start()
-        if full.strip():                              # ya había dicho parte: se queda ahí
+        if full.strip() and not marked:               # ya había dicho parte: se queda ahí
             J.push_chat("jarvis", full.strip(), "JARVIS")
         else:
             J.reply(J.ai_error_reply(e))
-        return
+        return True
     finally:
         J.thinking -= 1
         J.refresh_mode()
 
+    if marked:
+        d = UNA.parse_marked(full)
+        if d:
+            ack.done()
+            J.log_terminal(f"(una sola llamada) era una orden: «{d.get('orden') or ' | '.join(d['opciones'])}»", "COMPRENSIÓN")
+            return d
+        buf = UNA.strip_mark(full)                   # marcada pero vacía: se dice lo que haya
+        full = buf
     if escalate:
         ack.done()
         J.log_terminal("El modelo rápido pasó la pregunta al potente.", "IA")
         J._tl.fast_model = ""
-        return answer_question_streaming(prompt)
+        return answer_question_streaming(prompt, dual)
     ack.done()
     buf = VIS.speakable(buf, fence)
     if buf.strip():
@@ -1635,6 +1655,7 @@ def answer_question_streaming(prompt):
     J.chat_history.extend([user_msg, {"role": "assistant", "content": full}])
     del J.chat_history[:-max(keep, 2)]
     J.save_memory()
+    return True
 
 
 __all__ = [
