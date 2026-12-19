@@ -157,6 +157,13 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Stark 2: cristal de verdad en todo el HUD (v12.109)
+
+- Detrás de todo flotan, despacio, tres luces muy difuminadas (cian, violeta y magenta) que se avivan cuando Jarvis escucha, piensa o habla; por eso ahora el cristal **se nota**: cada superficie es un vidrio con brillo arriba, borde de luz, sombra y el fondo difuminado detrás.
+- Cubre todo el HUD: cabecera (los botones de ventana en una cápsula de vidrio), pestañas en un control segmentado, burbujas de la conversación, bienvenida, panel «Hoy», menú, avisos, búsqueda de órdenes (Ctrl+K), elegir IA, tarjeta holográfica, temporizadores, trabajos, sugerencias, registro, barra de órdenes, modo compacto y orbe (ahora redondo).
+- Arreglo: en Stark (12.108) no aparecía el aviso «Suelta aquí tus archivos» al arrastrar un archivo.
+- Si Windows tiene apagados los «efectos de animación», las luces y el reactor se quedan quietos.
+
 ## Estilo Stark para el HUD (v12.108)
 
 - Un tercer estilo de interfaz, además de Clásico y Aurora: **Stark** — cristal oscuro sobre una aurora suave, cian eléctrico para Jarvis, violeta para usted, magenta en los botones de acción y en los avisos, reactor con anillos que giran y letra fácil de leer en la conversación (los títulos siguen en letra futurista).

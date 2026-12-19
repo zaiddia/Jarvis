@@ -8,7 +8,7 @@ def test_el_hud_carga_la_capa_stark(jv):
     page = jv.app.test_client().get("/?size=expandido", environ_base={"REMOTE_ADDR": "127.0.0.1"}).get_data(as_text=True)
     assert "css/hud3.css" in page and "Escribe o pregunta…" in page
     css = open(os.path.join(jv.APP_DIR, "static", "css", "hud3.css"), encoding="utf-8").read()
-    rules = [ln for ln in css.splitlines() if "{" in ln and not ln.lstrip().startswith(("@", "/*", "to ", "from "))]
+    rules = [ln for ln in css.splitlines() if "{" in ln and not ln.lstrip().startswith(("@", "/*", "to ", "from ", "0%", "50%", "100%"))]
     assert rules and all('[data-look="stark"]' in ln for ln in rules)        # no cambia los otros estilos
 
 
