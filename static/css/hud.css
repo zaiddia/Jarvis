@@ -709,3 +709,10 @@ body.pill-mode #pill { visibility: visible !important; pointer-events: auto !imp
 .pill[data-mic="wait"] .pill-dot { opacity: .5; animation-duration: 1.2s; }
 body:not([data-size="expandido"]) .win-btns .xonly { display: none; }
 .midia-btns { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+
+/* ---------- 12.110: el orbe 3D (static/js/orbe3d.js) ---------- */
+.reactor .orb3d-cv { position: absolute; left: 50%; top: 50%; width: 150%; height: 150%; transform: translate(-50%, -50%); pointer-events: none; }
+body.orb3d .reactor { position: relative; filter: none !important; }
+body.orb3d .reactor-svg { visibility: hidden; }
+body.orb3d .reactor::before, body.orb3d .reactor::after { display: none !important; }
+body.orb3d[data-size="orbe"] .reactor .orb3d-cv { width: 128%; height: 128%; }

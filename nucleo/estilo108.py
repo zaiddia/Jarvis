@@ -25,6 +25,7 @@ def es108_voice(text, t):
             J.reply(f"Ya está en el estilo {ESTILOS[look if look != 'futuristanuevo' else 'stark']}.", "ESTILO")
             return True
         J.apply_settings({"look": look})
+        J.socketio.emit("settings_updated", J.public_settings())      # el HUD cambia al instante
         J.reply(f"Listo, profesor: estilo {ESTILOS[look]}." + (" Cristal oscuro con cian, violeta y magenta." if look == "stark" else ""),
                 "ESTILO")
         return True

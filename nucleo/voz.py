@@ -159,7 +159,7 @@ def speak(text, voice=None, rate=None, volume=None, pitch=None, force=False, bac
             "backend": backend, "gemini": gemini or {}, "gen": J.tts_gen["n"], "prompt": prompt}
     # La voz se genera YA, en paralelo, mientras suena la frase anterior: así no hay
     # pausas entre frases aunque el motor (p. ej. Gemini) tarde un segundo en responder.
-    item["future"] = J._synth_pool.submit(J._synthesize, item)
+    item["future"] = J._synth_pool.submit(J.ob110_synth, item)     # 12.110: y su ritmo, para el orbe
     J.tts_queue.put(item)
 
 
@@ -421,6 +421,7 @@ def _tts_worker():
                                 J.log_terminal(rapidez.line(r), "TIEMPOS")
                         J._mixer_fresh()
                         J.socketio.emit("tts_now", {"text": item["text"][:300]})   # 12.18.1: el HUD marca lo que dice
+                        J.ob110_play(item)                     # 12.110: el orbe late con esta frase
                         J._play_file(path)
                         J._mix["last"] = time.time()
         except Exception as e:

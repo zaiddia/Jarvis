@@ -148,6 +148,7 @@
   const vuEl = $(".vu");
   let lvlLast = -1;
   function setLevel(v) {
+    if (orb3d) orb3d.level(v);
     v = Math.round((Number(v) || 0) * 12) / 12;
     if (v === lvlLast || body.classList.contains("pill-mode") || window.innerWidth < 80) return;
     lvlLast = v;
@@ -203,6 +204,7 @@
   function applyState(s) {
     st = { ...st, ...s };
     if (face) face.mode(st.mode);
+    if (orb3d) { orb3d.mode(st.mode); if (st.mode !== "speaking") orb3d.stopEnv(); }
     body.dataset.state = st.mode || "idle";
     if (dictating) { el.mode.textContent = "✎ DICTANDO"; } else
     el.mode.textContent = (tutorOn ? "🎓 TUTOR · " : "") + (st.resting ? "· DESCANSANDO · " : st.viewing ? (st.viewing === "camara" ? "◉ VIENDO CÁMARA · " : "◉ VIENDO PANTALLA · ")
@@ -231,12 +233,50 @@
     return String(m.titulo || "").toUpperCase();
   }
   setInterval(() => { if (momentInfo) applyState({}); }, 30000);
+  /* 12.110: el orbe 3D (static/js/orbe3d.js) y el latido con la voz de Jarvis («tts_env»: el ritmo real de cada frase) */
+  let orb3d = null, orb3dCv = null, beatEnv = null, beatT0 = 0, beatRaf = 0;
+  function orbColors() {
+    const cs = getComputedStyle(root);
+    const a = (cs.getPropertyValue("--a") || "#00e5ff").trim(), a2 = (cs.getPropertyValue("--a2") || "#8b5cff").trim();
+    const hot = (cs.getPropertyValue("--hot") || "").trim() || "#ff3dcb";
+    return [a, a2, hot];
+  }
+  function setOrb3d(on) {
+    if (on && !window.Orbe3D) on = false;
+    body.classList.toggle("orb3d", on);
+    if (on && !orb3d) {
+      orb3dCv = document.createElement("canvas");
+      orb3dCv.className = "orb3d-cv"; orb3dCv.setAttribute("aria-hidden", "true");
+      el.reactor.appendChild(orb3dCv);
+      orb3d = window.Orbe3D.create(orb3dCv, { colors: orbColors(), points: body.dataset.size === "orbe" ? 420 : 340 });
+      orb3d.mode(st.mode);
+    } else if (!on && orb3d) {
+      orb3d.destroy(); orb3dCv.remove(); orb3d = null; orb3dCv = null;
+    }
+    if (orb3d) requestAnimationFrame(() => orb3d && orb3d.colors(orbColors()));     // el tema o el estilo pudo cambiar
+  }
+  function beatStep() {
+    beatRaf = 0;
+    if (!beatEnv || st.mode !== "speaking") { beatEnv = null; if (!orb3d) el.reactor.style.setProperty("--lvl", 0); return; }
+    const t = (performance.now() / 1000 - beatT0) * beatEnv.fps, i = Math.floor(t);
+    if (i >= beatEnv.v.length) { beatEnv = null; el.reactor.style.setProperty("--lvl", 0); return; }
+    el.reactor.style.setProperty("--lvl", beatEnv.v[Math.max(0, i)] || 0);
+    beatRaf = requestAnimationFrame(beatStep);
+  }
+  function onBeat(d) {
+    if (!current.orb_beat || !d || !Array.isArray(d.v)) return;
+    if (orb3d) { orb3d.env(d); return; }
+    beatEnv = { fps: +d.fps || 30, v: d.v }; beatT0 = performance.now() / 1000;
+    if (!beatRaf) beatRaf = requestAnimationFrame(beatStep);
+  }
+
   function applySettings(s) {
     current = s || {};
     setTheme(current.theme);
     root.dataset.look = current.look || "clasico";                                // 12.6: estilo Aurora o Clásico
     body.dataset.text = current.hud_text_size || "normal";                       // 11.8: tamaño de la letra
     setFace(!!current.hud_avatar);                                                // 12.0: rostro holográfico en vez del reactor
+    setOrb3d(!!current.orb_3d && !current.hud_avatar);                            // 12.110: el orbe 3D
     el.shell.style.setProperty("--alpha", body.classList.contains("solid")
       ? 0.96 : (current.hud_opacity || 82) / 100);
     const on = !!current.mic_enabled;
@@ -1826,6 +1866,7 @@
     addChat(item); poke();
   });
   /* 12.18.1: la respuesta que está sonando se ilumina en el chat */
+  socket.on("tts_env", onBeat);                                                  // 12.110: el ritmo de la frase que va a sonar
   socket.on("tts_now", (d) => {
     $$(".msg.speaking", el.chat).forEach((x) => x.classList.remove("speaking"));
     if (d && d.text) $(".msg.lastj", el.chat)?.classList.add("speaking");

@@ -59,7 +59,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.109"
+VERSION = "12.110"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -951,6 +951,8 @@ DEFAULT_SETTINGS = {
     "update_night": True,          # 8.3: instalar de noche las versiones nuevas (con copia de seguridad)
     "google_scopes": "",           # 8.5: permisos que diste al conectar tu cuenta de Google (Gmail, Classroom, Forms)
     "hud_text_size": "normal",     # 11.8: tamaño de la letra del HUD: "normal", "grande" o "proyector"
+    "orb_3d": False,               # 12.110: el orbe como esfera 3D de partículas con anillos
+    "orb_beat": False,             # 12.110: el orbe palpita al ritmo de la voz de Jarvis
     "hud_avatar": False,           # 12.0: rostro holográfico en lugar del reactor
     "night_shift": False,          # 12.0: turno de noche (prepara las clases de mañana, califica y redacta; todo con aprobación)
     "night_hour": 21,              # 12.0: desde qué hora trabaja de noche
@@ -1959,7 +1961,7 @@ def process_command(text):
         return
     if rapido55_voice(text, t):                        # 12.55: al instante sin la IA («gracias», «habla más despacio»…), avisos al celular
         return
-    if es108_voice(text, t):                           # 12.108: «pon el estilo Stark»
+    if es108_voice(text, t) or orbe110_voice(text, t):   # 12.108: «pon el estilo Stark» · 12.110: «activa el orbe 3D»
         return
     if not getattr(_tl, "live", False) and not getattr(_tl, "nl_pass", False) and planes105_hooks(text, t):   # 12.105: cine y planes, foto → mercado
         return
@@ -2906,6 +2908,7 @@ from nucleo.recorte103 import *  # noqa: F401,F403,E402
 from nucleo.cerebro104 import *  # noqa: F401,F403,E402
 from nucleo.planes105 import *  # noqa: F401,F403,E402
 from nucleo.estilo108 import *  # noqa: F401,F403,E402
+from nucleo.orbe110 import *  # noqa: F401,F403,E402
 
 # ── 12.0: turno de noche (prepara las clases de mañana, califica y redacta; todo queda por aprobar)
 # → nucleo/turnonoche.py (lógica en nocturno.py)

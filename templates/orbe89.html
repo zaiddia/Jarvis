@@ -42,10 +42,12 @@
   <div id="txt"></div>
 </div>
 <script src="{{ url_for('static', filename='vendor/socket.io.min.js', v=asset_v) }}"></script>
+<script src="{{ url_for('static', filename='js/orbe3d.js', v=asset_v) }}"></script>
 <script>
 (() => {
   "use strict";
   const COLORS = {{ colors|tojson }}, SOLID = {{ 'true' if solid else 'false' }}, BG = "#04090f";
+  const ORB3D = {{ 'true' if orb3d else 'false' }} && !!window.Orbe3D, BEAT = {{ 'true' if beat else 'false' }};   // 12.110
   let pal = COLORS[{{ color|tojson }}] || COLORS.aurora;
   const $ = (id) => document.getElementById(id);
   const cv = $("orb"), ctx = cv.getContext("2d"), panel = $("panel");
@@ -75,7 +77,13 @@
     }
     return { start: performance.now() / 1000, parts, end: t };
   }
+  let realEnv = null;                                    // 12.110: el ritmo real de la frase que suena («tts_env»)
   function envAt(now) {
+    if (realEnv) {
+      const i = Math.floor((now - realEnv.t0) * realEnv.fps);
+      if (i < realEnv.v.length) return realEnv.v[Math.max(0, i)] || 0;
+      realEnv = null;
+    }
     if (!speech) return mode === "speaking" ? .45 + .35 * Math.abs(Math.sin(now * 9.1) * Math.sin(now * 3.7)) : 0;
     const t = now - speech.start; if (t > speech.end + .6) { speech = null; return 0; }
     let v = 0;
@@ -141,7 +149,12 @@
     }
     requestAnimationFrame(draw);
   }
-  requestAnimationFrame(draw);
+  // 12.110: el orbe 3D (mismo lienzo: tocar, mantener y arrastrar siguen igual)
+  let o3 = null;
+  if (ORB3D) {
+    if (SOLID) document.body.style.background = BG;
+    o3 = window.Orbe3D.create(cv, { colors: pal, points: 520 });
+  } else requestAnimationFrame(draw);
 
   // ── el panel
   let pinned = false, hideT = 0, lastText = {{ last|tojson }}, lastAsk = "";
@@ -205,8 +218,9 @@
 
   // ── conexión con Jarvis
   const socket = io();
-  socket.on("state", (s) => setMode(s.mode));
-  socket.on("mic_level", ({ v }) => { const was = level; level = Math.max(0, Math.min(1, +v || 0)); if (level - was > .25 && (mode === "listening" || mode === "awaiting")) ripples.push({ t: performance.now() / 1000 }); });
+  socket.on("state", (s) => { setMode(s.mode); if (o3) { o3.mode(s.mode); if (s.mode !== "speaking") o3.stopEnv(); } });
+  socket.on("tts_env", (d) => { if (!BEAT || !d || !Array.isArray(d.v)) return; if (o3) o3.env(d); else realEnv = { fps: +d.fps || 30, v: d.v, t0: performance.now() / 1000 }; });
+  socket.on("mic_level", ({ v }) => { if (o3) o3.level(v); const was = level; level = Math.max(0, Math.min(1, +v || 0)); if (level - was > .25 && (mode === "listening" || mode === "awaiting")) ripples.push({ t: performance.now() / 1000 }); });
   // mientras la IA va diciendo la respuesta frase por frase, el panel la va mostrando; al terminar queda la completa
   let spoken = "", final = true;
   socket.on("tts_now", (d) => {
@@ -223,7 +237,10 @@
   socket.on("chat_partial", (d) => { if (d && d.text) showPanel(clean(d.text), lastAsk); });
   socket.on("notice", () => { flash = 1; flashCol = "#ffd36e"; });
   socket.on("orb_side", ({ side }) => { document.body.className = side === "izq" ? "izq" : "der"; });
-  socket.on("settings_updated", (s) => { if (s && COLORS[s.orb_color]) { pal = COLORS[s.orb_color]; applyPal(); } });
+  socket.on("settings_updated", (s) => {
+    if (s && (!!s.orb_3d !== ORB3D || !!s.orb_beat !== BEAT) && "orb_3d" in s) { location.reload(); return; }   // 12.110
+    if (s && COLORS[s.orb_color]) { pal = COLORS[s.orb_color]; applyPal(); if (o3) o3.colors(pal); }
+  });
   socket.on("connect", () => report());
 })();
 </script>

@@ -157,6 +157,13 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Orbe 3D que late con la voz (v12.110)
+
+- **Orbe 3D** («Jarvis, activa el orbe 3D»): una esfera de partículas que gira en 3D con perspectiva, núcleo de plasma, tres anillos inclinados con una chispa cada uno y un reflejo de cristal. Acelera cuando piensa, se agita con el micrófono cuando escucha y destella al empezar a hablar. Está en el HUD (orbe, compacto y expandido) y en el orbe flotante. «Quita el orbe 3D» vuelve al de siempre.
+- **Late con la voz** («que el orbe palpite con mi voz»): cada frase se genera como audio antes de sonar; ahí mismo (en paralelo, sin demora) se calcula su ritmo —qué tan fuerte suena cada 1/30 de segundo— y se le manda al HUD justo cuando empieza a sonar. El orbe late en cada sílaba y se calma en las pausas. Funciona también con el reactor de siempre y con el orbe flotante. No usa el micrófono. «Que el orbe se quede quieto» lo apaga.
+- Arreglo: cambiar el estilo por voz («pon el estilo Stark») ahora se ve en el HUD al instante.
+- Se dibuja en un lienzo 2D (sin WebGL ni librerías); en tamaño pequeño usa menos partículas. Con los «efectos de animación» de Windows apagados, no gira.
+
 ## Stark 2: cristal de verdad en todo el HUD (v12.109)
 
 - Detrás de todo flotan, despacio, tres luces muy difuminadas (cian, violeta y magenta) que se avivan cuando Jarvis escucha, piensa o habla; por eso ahora el cristal **se nota**: cada superficie es un vidrio con brillo arriba, borde de luz, sombra y el fondo difuminado detrás.

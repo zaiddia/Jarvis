@@ -272,7 +272,8 @@ def of_page():
     color = J.settings.get("orb_color", "aurora")
     return render_template("orbe89.html", version=J.VERSION, side=of89["side"], solid=request.args.get("solid") == "1",
                            colors=OF.COLORS, color=color if color in OF.COLORS else "aurora", panel_w=OF.PANEL_W, orb=OF.ORB,
-                           gap=OF.GAP, win_h=OF.WIN_H, last=OF.bubble_text(_of_last_reply()))
+                           gap=OF.GAP, win_h=OF.WIN_H, last=OF.bubble_text(_of_last_reply()),
+                           orb3d=bool(J.settings.get("orb_3d")), beat=bool(J.settings.get("orb_beat")))      # 12.110
 
 
 def _of_last_reply():
