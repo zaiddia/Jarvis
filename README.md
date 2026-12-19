@@ -157,6 +157,13 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Estilo Stark para el HUD (v12.108)
+
+- Un tercer estilo de interfaz, además de Clásico y Aurora: **Stark** — cristal oscuro sobre una aurora suave, cian eléctrico para Jarvis, violeta para usted, magenta en los botones de acción y en los avisos, reactor con anillos que giran y letra fácil de leer en la conversación (los títulos siguen en letra futurista).
+- Se elige en Ajustes › Apariencia o por voz: «pon el estilo Stark» (también «estilo Iron Man»), «cambia el estilo a clásico», «¿qué estilos hay?».
+- Es solo una capa visual (static/css/hud3.css): no cambia cómo funciona el HUD.
+- En los tres estilos, la caja de escritura dice «Escribe o pregunta…» y ya no se corta (los atajos quedan al pasar el mouse).
+
 ## Más rápido: una sola llamada a la IA y calculadora siempre lista (v12.107)
 
 - **Una sola llamada**: las frases que suenan a conversación («¿puedes explicarme la fotosíntesis?», «ayúdame con la clase de mañana») antes pasaban por dos llamadas a la IA en fila (una para ver si era una orden y otra para responder). Ahora la IA responde de una vez; si en realidad era una orden, empieza con «ORDEN:», Jarvis lo ve antes de decir nada y la hace por el camino de siempre (lo delicado lo pregunta; si duda entre dos, ofrece las dos). Se ahorra una llamada completa (de 1 a 2 segundos). No aplica en vivo, desde el celular, con la IA del equipo, con conectores MCP, con nombres de estudiantes ni en temas de salud, dinero o leyes (siguen como antes). Ajuste: one_call.

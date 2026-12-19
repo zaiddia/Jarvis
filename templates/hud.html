@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/katex/katex.min.css', v=asset_v) }}">
 <style>{% include "_aurora.css" %}</style>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/hud2.css', v=asset_v) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/hud3.css', v=asset_v) }}">
 </head>
 <body class="hud-body" data-size="compacto" data-state="idle">
 
@@ -194,7 +195,7 @@
     <button type="button" class="bar-btn" id="btn-pal" title="Buscar una orden (Ctrl+K)"><svg class="i"><use href="#i-search"/></svg></button>
     <button type="button" class="bar-btn" id="btn-clip" title="Subir un archivo o una imagen (también puedes arrastrarlo o pegarlo)"><svg class="i"><use href="#i-clip"/></svg></button>
     <input type="file" id="file-in" multiple hidden accept="image/*,audio/*,video/*,.pdf,.docx,.xlsx,.xlsm,.csv,.tsv,.pptx,.txt,.md,.json,.html,.htm,.xml,.opus,.amr,.mkv">
-    <input type="text" id="input" maxlength="1000" placeholder="Escribe una orden…  (Ctrl+K busca · ↑ repite)" aria-label="Orden para Jarvis">
+    <input type="text" id="input" maxlength="1000" placeholder="Escribe o pregunta…" title="Ctrl+K busca una orden · ↑ repite la anterior" aria-label="Orden para Jarvis">
     <button type="submit" class="bar-btn send" id="btn-send" title="Enviar"><svg class="i"><use href="#i-send"/></svg></button>
     <button type="button" class="bar-btn stop" id="btn-stop" title="Detener voz"><svg class="i"><use href="#i-stop"/></svg></button>
   </form>

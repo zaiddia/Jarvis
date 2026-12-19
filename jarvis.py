@@ -59,7 +59,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.107"
+VERSION = "12.108"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1177,7 +1177,7 @@ def _validate(key, value):
         raise ValueError("la dirección debe empezar por https://")
     if key == "zeti_url" and v and not v.startswith("https://"):
         raise ValueError("la dirección debe empezar por https://")
-    choices = {"theme": THEMES, "look": ("aurora", "clasico"), "assistant_mode": ("auto", "docente", "general"), "ai_provider": tuple(PROVIDERS),
+    choices = {"theme": THEMES, "look": ("aurora", "clasico", "stark"), "assistant_mode": ("auto", "docente", "general"), "ai_provider": tuple(PROVIDERS),
                "assistant_style": ("normal", "breve", "amable", "divertido", "formal"),
                "ai_heavy_provider": ("auto", "off") + tuple(p for p, sp in PROVIDERS.items() if sp["group"] == "cloud"),
                "ai_backup_provider": ("auto", "off") + tuple(p for p, sp in PROVIDERS.items() if sp["group"] == "cloud"),
@@ -1958,6 +1958,8 @@ def process_command(text):
     if humano56_voice(text, t):                        # 12.56: «usa la voz con emoción», «pon la voz colombiana», «voz de mujer»
         return
     if rapido55_voice(text, t):                        # 12.55: al instante sin la IA («gracias», «habla más despacio»…), avisos al celular
+        return
+    if es108_voice(text, t):                           # 12.108: «pon el estilo Stark»
         return
     if not getattr(_tl, "live", False) and not getattr(_tl, "nl_pass", False) and planes105_hooks(text, t):   # 12.105: cine y planes, foto → mercado
         return
@@ -2903,6 +2905,7 @@ from nucleo.qwenimg102 import *  # noqa: F401,F403,E402
 from nucleo.recorte103 import *  # noqa: F401,F403,E402
 from nucleo.cerebro104 import *  # noqa: F401,F403,E402
 from nucleo.planes105 import *  # noqa: F401,F403,E402
+from nucleo.estilo108 import *  # noqa: F401,F403,E402
 
 # ── 12.0: turno de noche (prepara las clases de mañana, califica y redacta; todo queda por aprobar)
 # → nucleo/turnonoche.py (lógica en nocturno.py)

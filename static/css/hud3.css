@@ -1,0 +1,156 @@
+/* J.A.R.V.I.S. 12.108 — estilo «Stark»: cristal oscuro, cian eléctrico + violeta + magenta, letra fácil de leer.
+   Capa encima de hud.css y hud2.css; solo se activa con html[data-look="stark"] y no toca la estructura que usa hud.js. */
+
+html[data-look="stark"] {
+  --bg: #03050d;
+  --a: #00e5ff;  --a-rgb: 0, 229, 255;          /* cian eléctrico: Jarvis */
+  --a2: #8b5cff; --a2-rgb: 139, 92, 255;        /* violeta: usted y lo que piensa */
+  --hot: #ff3dcb; --hot-rgb: 255, 61, 203;      /* magenta: avisos */
+  --ok: #2bffb1; --warn: #ffb020; --err: #ff4d6d;
+  --text: #e9f1ff; --muted: #8b9bc0; --line: rgba(140, 170, 255, .14);
+  --glass: rgba(12, 18, 38, .62);
+  --sans: "Segoe UI Variable Text", "Segoe UI", "Inter", system-ui, sans-serif;
+}
+html[data-look="stark"] body { font-family: var(--sans); letter-spacing: .005em; }
+
+/* ---------- carcasa: cristal sobre aurora en movimiento ---------- */
+html[data-look="stark"] .shell {
+  border-radius: 22px;
+  background:
+    radial-gradient(80% 55% at 8% 0%, rgba(0, 229, 255, .20), transparent 60%),
+    radial-gradient(70% 50% at 100% 18%, rgba(139, 92, 255, .20), transparent 62%),
+    radial-gradient(90% 60% at 50% 115%, rgba(255, 61, 203, .12), transparent 60%),
+    linear-gradient(180deg, rgba(6, 9, 22, var(--alpha)), rgba(3, 5, 13, var(--alpha)));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(140, 170, 255, .14), inset 0 1px 0 rgba(255, 255, 255, .06);
+  overflow: hidden;
+}
+html[data-look="stark"] .shell::before, html[data-look="stark"] .shell::after { display: none; }
+/* rejilla hexagonal muy suave que respira */
+html[data-look="stark"] .shell > .panel::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5; z-index: -1;
+  background-image: radial-gradient(rgba(0, 229, 255, .10) 1px, transparent 1.4px); background-size: 18px 18px;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent);
+          mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent);
+}
+html[data-look="stark"] .panel { position: relative; border-top: 0; }
+/* línea de energía: degradado cian → violeta → magenta */
+html[data-look="stark"] .shell > .orb::after { background: linear-gradient(90deg, transparent, var(--a), var(--a2), var(--hot), transparent); opacity: .45; height: 2px; }
+
+/* ---------- reactor: anillos cian y violeta ---------- */
+html[data-look="stark"] .reactor { filter: drop-shadow(0 0 10px rgba(0, 229, 255, .55)) drop-shadow(0 0 22px rgba(139, 92, 255, .35)); }
+html[data-look="stark"] .reactor::before {
+  content: ""; position: absolute; inset: -5px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from 0deg, transparent 0 10%, var(--a) 22%, transparent 34% 52%, var(--a2) 64%, transparent 76% 100%);
+  -webkit-mask: radial-gradient(circle, transparent 62%, #000 64%, #000 70%, transparent 72%);
+          mask: radial-gradient(circle, transparent 62%, #000 64%, #000 70%, transparent 72%);
+  animation: stk-spin 6s linear infinite; opacity: .9;
+}
+html[data-look="stark"] .reactor { position: relative; }
+html[data-look="stark"][data-state="thinking"] .reactor::before, html[data-look="stark"] [data-state="thinking"] .reactor::before { animation-duration: 1.4s; }
+@keyframes stk-spin { to { transform: rotate(360deg); } }
+
+/* ---------- cabecera: limpia, que todo quepa ---------- */
+html[data-look="stark"] .head { gap: 6px; }
+html[data-look="stark"] .brand { font-size: calc(13px * var(--fs, 1)); letter-spacing: .28em;
+  background: linear-gradient(90deg, #7ff6ff, var(--a) 40%, var(--a2)); -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: none; filter: drop-shadow(0 0 8px rgba(0, 229, 255, .45)); }
+html[data-look="stark"] .mode { font-family: var(--sans); font-size: calc(11px * var(--fs, 1)); letter-spacing: .02em; text-transform: none;
+  max-width: 108px; padding: 3px 9px 3px 7px; background: rgba(255, 255, 255, .04); }
+html[data-look="stark"] .win-btns { gap: 1px; }
+html[data-look="stark"] .win-btns button { width: 26px; height: 26px; border-radius: 9px; }
+html[data-look="stark"] .win-btns button:hover { background: rgba(0, 229, 255, .12); box-shadow: 0 0 0 1px rgba(0, 229, 255, .3) inset; }
+html[data-look="stark"] .ai-btn, html[data-look="stark"] .menu-btn {
+  border-radius: 10px !important; border: 1px solid rgba(139, 92, 255, .45) !important;
+  background: linear-gradient(135deg, rgba(139, 92, 255, .22), rgba(0, 229, 255, .10)) !important; color: #e4dcff !important; }
+html[data-look="stark"] .ailbl { font-family: var(--sans); letter-spacing: 0; max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-look="stark"] .badge { background: var(--hot); color: #fff; box-shadow: 0 0 10px rgba(255, 61, 203, .8); }
+/* en el HUD angosto, el estado queda como un punto de color (el texto completo está al pasar el mouse) */
+@media (max-width: 470px) {
+  html[data-look="stark"] .mode { font-size: 0; padding: 0; width: 18px; height: 18px; justify-content: center; border-radius: 50%; }
+  html[data-look="stark"] .mode::before { width: 8px; height: 8px; }
+}
+html[data-look="stark"] .mode { border-color: rgba(0, 229, 255, .3); }
+html[data-look="stark"] .mode::before { background: rgba(0, 229, 255, .75); box-shadow: 0 0 6px rgba(0, 229, 255, .6); }
+
+/* ---------- pestañas: control segmentado ---------- */
+html[data-look="stark"] .xtabs { gap: 4px; padding: 6px 0 8px; }
+html[data-look="stark"] .xtab { font-family: var(--sans); text-transform: none; letter-spacing: .01em; font-size: calc(12.5px * var(--fs, 1)); font-weight: 600;
+  padding: 6px 13px; border-radius: 999px; border: 1px solid transparent; color: var(--muted); transition: all .2s; }
+html[data-look="stark"] .xtab:hover { color: var(--text); background: rgba(255, 255, 255, .05); }
+html[data-look="stark"] .xtab.active { color: #04101a; border-color: transparent;
+  background: linear-gradient(135deg, #5ff3ff, var(--a) 45%, #6f7dff); box-shadow: 0 4px 18px rgba(0, 229, 255, .35); }
+html[data-look="stark"] .text-btn, html[data-look="stark"] .ai-chip { border-radius: 10px; font-family: var(--sans); letter-spacing: 0; }
+
+/* ---------- conversación ---------- */
+html[data-look="stark"] .msg-meta { font-family: var(--sans); letter-spacing: .08em; font-size: calc(10px * var(--fs, 1)); font-weight: 700; text-transform: uppercase; }
+html[data-look="stark"] .msg-body { font-family: var(--sans); font-size: calc(14px * var(--fs, 1)); line-height: 1.55; border-radius: 16px; padding: 9px 13px;
+  backdrop-filter: blur(10px) saturate(140%); -webkit-backdrop-filter: blur(10px) saturate(140%); }
+html[data-look="stark"] .msg.jarvis .msg-body { border: 1px solid rgba(0, 229, 255, .28); border-top-left-radius: 5px;
+  background: linear-gradient(160deg, rgba(0, 229, 255, .10), rgba(12, 18, 38, .72) 55%);
+  box-shadow: inset 3px 0 0 rgba(0, 229, 255, .75), 0 6px 22px rgba(0, 0, 0, .25); }
+html[data-look="stark"] .msg.user .msg-body { border: 1px solid rgba(139, 92, 255, .4); border-top-right-radius: 5px;
+  background: linear-gradient(160deg, rgba(139, 92, 255, .26), rgba(64, 40, 140, .22)); color: #f1ecff; }
+html[data-look="stark"] .msg.user .msg-meta { color: #b9a3ff; }
+html[data-look="stark"] .msg-meta .t { text-transform: none; letter-spacing: 0; font-weight: 500; }
+
+/* ---------- bienvenida y tarjetas ---------- */
+html[data-look="stark"] .empty.welcome { border-radius: 20px; padding: 18px 16px 14px; background: var(--glass);
+  border: 1px solid transparent;
+  background-image: linear-gradient(var(--glass), var(--glass)), linear-gradient(135deg, rgba(0, 229, 255, .55), rgba(139, 92, 255, .45) 50%, rgba(255, 61, 203, .35));
+  background-origin: border-box; background-clip: padding-box, border-box;
+  backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%); box-shadow: 0 14px 40px rgba(0, 0, 0, .35); }
+html[data-look="stark"] .welcome .wh { font-family: var(--hud); font-size: calc(16px * var(--fs, 1)); letter-spacing: .04em; text-shadow: none;
+  background: linear-gradient(90deg, #8ff8ff, var(--a) 35%, #a98bff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+html[data-look="stark"] .welcome .ws { font-family: var(--sans); color: #b8c6e6; font-size: calc(13px * var(--fs, 1)); }
+html[data-look="stark"] .welcome .wb { gap: 8px; }
+html[data-look="stark"] .welcome .wb button { font-family: var(--sans); font-size: calc(13px * var(--fs, 1)); font-weight: 500; border-radius: 14px; padding: 10px 11px;
+  border: 1px solid rgba(140, 170, 255, .16); background: linear-gradient(160deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .015));
+  transition: transform .15s, border-color .2s, box-shadow .2s, background .2s; }
+html[data-look="stark"] .welcome .wb button:hover { transform: translateY(-1px); color: #fff; border-color: rgba(0, 229, 255, .55);
+  box-shadow: 0 6px 20px rgba(0, 229, 255, .18), inset 0 0 0 1px rgba(0, 229, 255, .15); background: linear-gradient(160deg, rgba(0, 229, 255, .14), rgba(139, 92, 255, .08)); }
+html[data-look="stark"] .welcome .wqi { border-radius: 10px; background: linear-gradient(135deg, rgba(0, 229, 255, .25), rgba(139, 92, 255, .25)); color: #dffbff; }
+html[data-look="stark"] .welcome .wt { font-family: var(--sans); color: #7f8fb5; }
+html[data-look="stark"] .dcard { border-radius: 16px; background: var(--glass); border-color: rgba(140, 170, 255, .16);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+html[data-look="stark"] .dcard h4 { font-family: var(--sans); letter-spacing: .1em; font-weight: 700; color: #7ff3ff; }
+html[data-look="stark"] .dcard button { font-family: var(--sans); letter-spacing: 0; border-radius: 12px; border: 1px solid rgba(140, 170, 255, .18);
+  background: linear-gradient(160deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .015)); transition: all .15s; }
+html[data-look="stark"] .dcard button:hover { border-color: rgba(0, 229, 255, .55); color: #fff; background: linear-gradient(160deg, rgba(0, 229, 255, .14), rgba(139, 92, 255, .08)); }
+html[data-look="stark"] .dcard button.ok { color: #04101a; border-color: transparent; font-weight: 600;
+  background: linear-gradient(135deg, #5ff3ff, var(--a) 45%, #6f7dff); box-shadow: 0 4px 14px rgba(0, 229, 255, .3); }
+html[data-look="stark"] .dclock { background: linear-gradient(90deg, #8ff8ff, var(--a2)); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
+
+/* ---------- sugerencias ---------- */
+html[data-look="stark"] .chip { font-family: var(--sans); letter-spacing: 0; border-radius: 999px; border-color: rgba(139, 92, 255, .35);
+  background: rgba(139, 92, 255, .10); color: #ddd3ff; }
+html[data-look="stark"] .chip:hover { border-color: var(--a); color: #fff; background: rgba(0, 229, 255, .14); }
+
+/* ---------- barra de órdenes: una cápsula flotante ---------- */
+html[data-look="stark"] .bar { gap: 6px; padding: 6px; border-radius: 20px; background: rgba(10, 15, 32, .78);
+  border: 1px solid rgba(140, 170, 255, .18); box-shadow: 0 10px 30px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .05);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+html[data-look="stark"] .bar input { font-family: var(--sans); font-size: calc(13.5px * var(--fs, 1)); border-radius: 14px; border-color: transparent;
+  background: rgba(255, 255, 255, .04); padding-left: 12px; min-width: 0; }
+html[data-look="stark"] .bar input:focus { border-color: rgba(0, 229, 255, .6); box-shadow: 0 0 0 3px rgba(0, 229, 255, .14); }
+html[data-look="stark"] .bar input::placeholder { color: #7484aa; }
+html[data-look="stark"] .bar-btn { width: 32px; height: 32px; border-radius: 12px; border-color: transparent; background: rgba(255, 255, 255, .05); color: #9fb3dd; }
+html[data-look="stark"] .bar-btn:hover { color: var(--a); background: rgba(0, 229, 255, .14); }
+html[data-look="stark"] #btn-mic { color: #04101a; background: linear-gradient(135deg, #5ff3ff, var(--a) 45%, var(--a2)); box-shadow: 0 0 16px rgba(0, 229, 255, .45); }
+html[data-look="stark"] .bar-btn.send { border-radius: 12px; color: #fff; border: 0; background: linear-gradient(135deg, var(--a2), var(--hot)); box-shadow: 0 0 16px rgba(255, 61, 203, .4); }
+
+/* ---------- menús y paneles flotantes ---------- */
+html[data-look="stark"] .dock, html[data-look="stark"] .ntc, html[data-look="stark"] .pal {
+  border-radius: 20px; background: rgba(9, 13, 30, .9); border: 1px solid rgba(140, 170, 255, .2);
+  backdrop-filter: blur(20px) saturate(150%); -webkit-backdrop-filter: blur(20px) saturate(150%); box-shadow: 0 24px 60px rgba(0, 0, 0, .55); }
+html[data-look="stark"] .dk { border-radius: 14px; font-family: var(--sans); }
+html[data-look="stark"] .dk:hover { background: linear-gradient(160deg, rgba(0, 229, 255, .12), rgba(139, 92, 255, .1)); }
+html[data-look="stark"] .holo { border-radius: 18px; background: var(--glass); border-color: rgba(0, 229, 255, .35);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); font-family: var(--sans); }
+
+/* ---------- desplazamiento fino ---------- */
+html[data-look="stark"] .scroll::-webkit-scrollbar { width: 6px; }
+html[data-look="stark"] .scroll::-webkit-scrollbar-thumb { border-radius: 6px; background: linear-gradient(var(--a), var(--a2)); }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-look="stark"] .reactor::before { animation: none; }
+}
