@@ -42,8 +42,30 @@ def _of_hwnd():
         return 0
     if not of89["hwnd"]:
         import ctypes
-        of89["hwnd"] = ctypes.windll.user32.FindWindowW(None, OF_TITLE) or 0
+        of89["hwnd"] = ctypes.windll.user32.FindWindowW(None, OF_TITLE) or _of_native_hwnd()
     return of89["hwnd"]
+
+
+def _of_native_hwnd():
+    """12.113: el número de la ventana del orbe sacado de la propia ventana de pywebview (por si el título no la encuentra)."""
+    try:
+        h = of89["win"].native.Handle
+        return int(h.ToInt64() if hasattr(h, "ToInt64") else h) or 0
+    except Exception:                                                           # noqa: BLE001
+        return 0
+
+
+def _of_has_shape(hwnd):
+    """¿La ventana tiene puesta su forma (el círculo)? Sin ella se ve el recuadro gris completo."""
+    try:
+        import ctypes
+        gdi = ctypes.windll.gdi32
+        tmp = gdi.CreateRectRgn(0, 0, 0, 0)
+        kind = ctypes.windll.user32.GetWindowRgn(hwnd, tmp)                    # 0 = ERROR: no tiene región
+        gdi.DeleteObject(tmp)
+        return kind != 0
+    except Exception:                                                           # noqa: BLE001
+        return True
 
 
 def _of_rect(hwnd):
@@ -142,11 +164,16 @@ def of_active():
 def _of_loop():
     """~30 veces por segundo: mira el puntero y acerca el orbe con suavidad. Solo en Windows."""
     stop = of89["stop"]
+    tick = 0
     while not stop.wait(1 / 30):
         try:
             hwnd = _of_hwnd()
             if not hwnd or of89["drag"]:
                 continue
+            tick += 1
+            if tick % 30 == 1 and not _of_has_shape(hwnd):                     # 12.113: sin su forma se ve un recuadro gris
+                _of_style()
+                _of_shape()
             cur = _of_cursor()
             if cur is None:
                 continue
@@ -192,6 +219,21 @@ def _of_shown():
         of89["thread"].start()
 
 
+def _of_watch(win):
+    """12.113: a veces la ventana nueva no avisa que ya se ve (el evento «shown»). Sin ese aviso el orbe quedaba en su
+    recuadro gris, sin forma y quieto. Aquí se espera a que la ventana exista y se le da su forma igual."""
+    for _ in range(40):
+        time.sleep(.25)
+        if of89["win"] is not win:
+            return
+        if of89["thread"] is not None and of89["thread"].is_alive():
+            return                                                              # «shown» llegó: ya está
+        of89["hwnd"] = 0
+        if _of_hwnd():
+            _of_shown()
+            return
+
+
 def _of_closed():
     of89["stop"].set()
     of89.update(win=None, hwnd=0, thread=None, panel=False, last_pos=None)
@@ -220,6 +262,8 @@ def of_start():
         win.events.shown += _of_shown
         win.events.closed += _of_closed
         of89.update(win=win, center=None, side="der", panel=False, last_pos=None, why="")
+        if J.IS_WIN:
+            threading.Thread(target=_of_watch, args=(win,), daemon=True, name="orbe-forma").start()
         return True
 
 
@@ -285,7 +329,8 @@ def of_page():
     return render_template("orbe89.html", version=J.VERSION, side=of89["side"], solid=request.args.get("solid") == "1",
                            colors=OF.COLORS, color=color if color in OF.COLORS else "aurora", panel_w=OF.PANEL_W, orb=OF.ORB,
                            gap=OF.GAP, win_h=OF.WIN_H, last=OF.bubble_text(_of_last_reply()),
-                           orb3d=bool(J.settings.get("orb_3d")), beat=bool(J.settings.get("orb_beat")))      # 12.110
+                           orb3d=bool(J.settings.get("orb_3d")), beat=bool(J.settings.get("orb_beat")),      # 12.110
+                           auto=bool(J.settings.get("orb_panel_auto")))                                      # 12.113
 
 
 def _of_last_reply():
@@ -370,6 +415,11 @@ def orbe89_voice(text, t):
         of_close()
         J.hud_show()
         J.reply("Listo, quité el orbe. Vuelvo al panel de siempre.")
+        return True
+    if kind == "panel":                                 # 12.113
+        _of_set(orb_panel_auto=cmd[1])
+        J.reply("Listo: mis respuestas saldrán junto al orbe." if cmd[1] else
+                "Listo: solo el orbe, sin el recuadro de texto. Tóquelo cuando quiera leer mi última respuesta.")
         return True
     if kind == "color":
         _of_set(orb_color=cmd[1])

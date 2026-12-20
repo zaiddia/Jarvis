@@ -157,6 +157,12 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## El orbe solo, sin recuadro gris (v12.113)
+
+- El orbe 3D volvió a verse como se diseñó: la esfera sola, sin el disco de fondo que se le había puesto en la 12.111 (con el orbe transparente se veía como un recuadro gris alrededor).
+- Las respuestas ya no abren solas el recuadro de texto al lado del orbe: se ve solo el orbe, y al tocarlo muestra la última respuesta. Para volver a verlas siempre: Ajustes → «Mostrar las respuestas junto al orbe», o por voz «que el orbe muestre las respuestas». «Solo el orbe» o «quita el recuadro gris» lo apagan.
+- Si Windows no avisaba que la ventana del orbe ya estaba visible, el orbe quedaba dentro de su ventana rectangular completa (un recuadro gris) y quieto. Ahora Jarvis espera a que la ventana exista y le pone su forma redonda igual, y cada segundo revisa que la forma siga puesta.
+
 ## «Muéstrame el orbe» siempre lo abre (v12.112)
 
 - El reconocedor de voz a veces escribe «muestra me el orbe» (separado). Jarvis lo tomaba como «muestra la ventana llamada *me el orbe*» y no pasaba nada. Ahora lo entiende, y también: «enséñame el orbe», «mostrar el orbe», «quiero ver el orbe», «aparece el orbe», «tráeme el orbe».

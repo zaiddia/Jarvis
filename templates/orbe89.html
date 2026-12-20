@@ -48,6 +48,7 @@
   "use strict";
   const COLORS = {{ colors|tojson }}, SOLID = {{ 'true' if solid else 'false' }}, BG = "#04090f";
   const ORB3D = {{ 'true' if orb3d else 'false' }} && !!window.Orbe3D, BEAT = {{ 'true' if beat else 'false' }};   // 12.110
+  let AUTO = {{ 'true' if auto else 'false' }};   // 12.113: el panel sale solo con cada respuesta (si no, al tocar el orbe)
   let pal = COLORS[{{ color|tojson }}] || COLORS.aurora;
   const $ = (id) => document.getElementById(id);
   const cv = $("orb"), ctx = cv.getContext("2d"), panel = $("panel");
@@ -152,7 +153,7 @@
   // 12.110: el orbe 3D (mismo lienzo: tocar, mantener y arrastrar siguen igual)
   let o3 = null;
   if (ORB3D) {
-    o3 = window.Orbe3D.create(cv, { colors: pal, points: 520, backdrop: true });   // 12.111: su propio fondo de cristal
+    o3 = window.Orbe3D.create(cv, { colors: pal, points: 520 });   // 12.113: sin disco de fondo (el orbe solo, como se diseñó)
   } else requestAnimationFrame(draw);
 
   // ── el panel
@@ -224,19 +225,21 @@
   let spoken = "", final = true;
   socket.on("tts_now", (d) => {
     speech = d && d.text ? speechEnv(d.text) : null;
-    if (d && d.text && !final) { spoken = (spoken + " " + clean(d.text)).trim(); showPanel(spoken, lastAsk); }
+    if (d && d.text && !final) { spoken = (spoken + " " + clean(d.text)).trim(); if (AUTO || panel.classList.contains("on")) showPanel(spoken, lastAsk); }
   });
   socket.on("chat", (m) => {
     if (m.role === "user") { lastAsk = clean(m.text).slice(0, 120); spoken = ""; final = false; return; }
     const t = clean(m.text); if (!t) return;
     final = true; lastText = t; flash = 1; flashCol = pal[0];
+    if (!AUTO && !panel.classList.contains("on")) return;          // 12.113: solo el orbe; la respuesta, al tocarlo
     showPanel(t, lastAsk); scheduleHide();
   });
   socket.on("orb_attention", () => { flash = 1.3; flashCol = "#ffd36e"; ripples.push({ t: performance.now() / 1000 }); });
-  socket.on("chat_partial", (d) => { if (d && d.text) showPanel(clean(d.text), lastAsk); });
+  socket.on("chat_partial", (d) => { if (d && d.text && (AUTO || panel.classList.contains("on"))) showPanel(clean(d.text), lastAsk); });
   socket.on("notice", () => { flash = 1; flashCol = "#ffd36e"; });
   socket.on("orb_side", ({ side }) => { document.body.className = side === "izq" ? "izq" : "der"; });
   socket.on("settings_updated", (s) => {
+    if (s && "orb_panel_auto" in s && !!s.orb_panel_auto !== AUTO) { AUTO = !!s.orb_panel_auto; if (!AUTO) { pinned = false; hidePanel(); } }   // 12.113
     if (s && (!!s.orb_3d !== ORB3D || !!s.orb_beat !== BEAT) && "orb_3d" in s) { location.reload(); return; }   // 12.110
     if (s && COLORS[s.orb_color]) { pal = COLORS[s.orb_color]; applyPal(); if (o3) o3.colors(pal); }
   });

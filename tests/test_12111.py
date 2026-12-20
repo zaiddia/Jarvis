@@ -61,6 +61,6 @@ def test_hud_round_llama_a_windows(jv, monkeypatch):
 def test_orbe_flotante_3d_con_su_fondo(jv, monkeypatch):
     monkeypatch.setitem(jv.settings, "orb_3d", True)
     page = jv.app.test_client().get("/orbe?solid=1", environ_base={"REMOTE_ADDR": "127.0.0.1"}).get_data(as_text=True)
-    assert "backdrop: true" in page
+    assert "backdrop: true" not in page          # 12.113: sin el disco gris (el orbe solo)
     js = open(os.path.join(jv.APP_DIR, "static", "js", "orbe3d.js"), encoding="utf-8").read()
     assert "if (opts.backdrop)" in js

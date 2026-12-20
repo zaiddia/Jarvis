@@ -168,6 +168,10 @@ _ON = re.compile(r"^(?:activa|activame|enciende|prende|pon|ponme|muestra|muestra
                  r"(?:modo\s+)?orbe(?:\s+flotante)?(?P<d3>\s+(?:en\s+)?(?:3\s*d|tres\s+d|tridimensional))?$"
                  r"|^(?:modo\s+)?orbe flotante$|^modo orbe$|^conviertete en (?:un\s+)?orbe(?: flotante)?$"
                  r"|^(?:quiero|pon|ponme) (?:el|un) orbe que me siga$")
+_PANEL_OFF = re.compile(r"^(?:solo|solamente|unicamente) (?:el )?orbe(?: solo)?$|^el orbe solo$|^(?:quita|esconde|oculta|sin) (?:el )?(?:recuadro gris|cuadro gris|"
+                        r"(?:recuadro|panel|cuadro|texto)(?: gris)? del orbe)$|^que el orbe no muestre (?:las |mis |tus )?respuestas$|^no muestres (?:las )?respuestas en el orbe$")
+_PANEL_ON = re.compile(r"^que el orbe muestre (?:las |tus )?respuestas$|^muestra (?:las |tus )?respuestas (?:en|junto al) (?:el )?orbe$"
+                       r"|^(?:pon|activa) el panel del orbe$")
 _SPLIT = re.compile(r"\b(muestra|ensena|pon|saca|abre|trae|activa|quita) me\b")
 _OFF = re.compile(rf"^(?:quita|quitame|desactiva|apaga|cierra|oculta|esconde)\s+{_ORB}$|^sin orbe(?: flotante)?$")
 _FOLLOW = re.compile(r"^(?:orbe\s+)?(?:sigueme|siguenme)$|^que el orbe me siga$|^orbe sigue (?:al|el) (?:raton|mouse|cursor|puntero)$"
@@ -180,11 +184,15 @@ _COLOR = re.compile(r"^(?:pon\s+(?:el\s+)?orbe|orbe|cambia el color del orbe a|e
 
 
 def parse(t, orb_on=False):
-    """→ ("on",) | ("on3d",) | ("off",) | ("modo", m) | ("color", c) | None. t ya viene normalizado (sin tildes, minúsculas)."""
+    """→ ("on",) | ("on3d",) | ("off",) | ("panel", bool) | ("modo", m) | ("color", c) | None. t ya viene normalizado (sin tildes, minúsculas)."""
     t = re.sub(r"\s+", " ", str(t or "")).strip()
     t = _SPLIT.sub(r"\1me", t)                          # 12.112: el reconocedor a veces separa «muestra me», «pon me»…
     if _OFF.match(t):
         return ("off",)
+    if _PANEL_OFF.match(t):                             # 12.113: el orbe solo, sin el recuadro de la respuesta
+        return ("panel", False)
+    if _PANEL_ON.match(t):
+        return ("panel", True)
     if _FOLLOW.match(t) and (orb_on or not _FOLLOW_BARE.match(t)):
         return ("modo", "sigue")
     if _STILL.match(t) and (orb_on or not _STILL_BARE.match(t)):

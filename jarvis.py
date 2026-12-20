@@ -59,7 +59,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.112"
+VERSION = "12.113"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -953,6 +953,7 @@ DEFAULT_SETTINGS = {
     "hud_text_size": "normal",     # 11.8: tamaño de la letra del HUD: "normal", "grande" o "proyector"
     "orb_3d": False,               # 12.110: el orbe como esfera 3D de partículas con anillos
     "orb_beat": False,             # 12.110: el orbe palpita al ritmo de la voz de Jarvis
+    "orb_panel_auto": False,       # 12.113: el orbe flotante abre solo su panel con cada respuesta (si no: tocarlo)
     "hud_avatar": False,           # 12.0: rostro holográfico en lugar del reactor
     "night_shift": False,          # 12.0: turno de noche (prepara las clases de mañana, califica y redacta; todo con aprobación)
     "night_hour": 21,              # 12.0: desde qué hora trabaja de noche
