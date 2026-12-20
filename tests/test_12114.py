@@ -185,3 +185,30 @@ def test_la_voz_alimenta_el_ritmo(jv, monkeypatch):
     monkeypatch.setattr(jv.socketio, "emit", lambda *a, **k: None)
     jv.ob110_play({"env": [.1, .9]})
     assert N.on114["env"] == [.1, .9] and N.on114["env_t0"] is not None
+
+
+@pytest.mark.skipif(not __import__("sys").platform.startswith("win"), reason="la ventana de verdad solo existe en Windows")
+def test_ventana_de_verdad_en_windows(jv, monkeypatch):
+    """En Windows (la verificación de GitHub): crea el orbe nativo de verdad, lo pinta y lo cierra."""
+    import ctypes
+    import time as _t
+    N = importlib.import_module("nucleo.orbenativo114")
+    monkeypatch.setitem(jv.settings, "orb_native", True)
+    monkeypatch.setitem(jv.settings, "orb_3d", True)
+    closed = []
+    orb = jv.on114_open(200, 200, lambda o: closed.append(o))
+    assert orb is not None and orb.hwnd
+    _t.sleep(.6)                                                            # unos cuadros
+    u = ctypes.windll.user32
+    ex = u.GetWindowLongW(orb.hwnd, -20)
+    assert ex & 0x00080000 and ex & 0x08000000 and ex & 0x80               # LAYERED, NOACTIVATE, TOOLWINDOW
+    from ctypes import wintypes
+    r = wintypes.RECT()
+    u.GetWindowRect(orb.hwnd, ctypes.byref(r))
+    n = round(OF.ORB * orb.scale)
+    assert (r.right - r.left, r.bottom - r.top) == (n, n)                   # solo el orbe, nada más
+    assert orb.painter is not None and orb.painter.style3d
+    orb.destroy()
+    orb.thread.join(5)
+    assert closed == [orb] and not orb.thread.is_alive()
+    assert N.on114["n"] >= 1
