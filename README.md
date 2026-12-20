@@ -157,6 +157,15 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Píldora futurista y un HUD más ágil (v12.115)
+
+- **La píldora** (el HUD escondido en el borde) ahora es de vidrio oscuro teñido con los colores del HUD: toma el color del tema que tenga puesto (cian, violeta, verde, ámbar…) y, con el estilo Stark, sus tres colores. Tiene una línea de energía que la recorre y un anillo que gira alrededor del punto; ambos van más rápido cuando Jarvis escucha, piensa o habla.
+- **El HUD aparece más rápido:**
+  - Mientras está escondido como píldora ya no anima nada de lo que no se ve (antes seguía dibujando fuera de la pantalla).
+  - En el estilo Stark, las luces de fondo se quedan quietas en reposo y solo se mueven cuando Jarvis está activo; el brillo del reactor ya no se recalcula en cada giro, y el difuminado del vidrio es más liviano (16 px en vez de 22).
+  - La píldora responde antes al pasar el ratón (90 ms en vez de 160).
+  - Jarvis arranca sin cargar numpy (se carga solo cuando el orbe lo necesita).
+
 ## Orbe flotante sin ningún recuadro (v12.114)
 
 - El orbe que sigue al cursor ya no es una página web dentro de una ventana: en Windows, Jarvis lo dibuja él mismo en una ventana con **transparencia real por píxel** (como los widgets y asistentes de escritorio). Solo existe la esfera: no hay recuadro, sus bordes son suaves y los clics fuera de ella pasan a la ventana de atrás.

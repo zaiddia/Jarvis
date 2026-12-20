@@ -67,7 +67,7 @@
     function frame(tms) {
       if (!alive) return;
       raf = requestAnimationFrame(frame);
-      if (document.hidden) return;
+      if (document.hidden || document.body.classList.contains("pill-mode")) return;   // 12.115: escondido no se dibuja
       const now = tms / 1000, dt = Math.min(.05, last ? now - last : .016);
       // en reposo basta con ~30 cuadros por segundo
       if (md === "idle" && !envD) { skip = !skip; if (skip) return; }

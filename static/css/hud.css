@@ -673,23 +673,41 @@ html:not([data-look="aurora"]) .msg.jarvis.err .msg-body { border-color: rgba(25
 html:not([data-look="aurora"]) .msg.jarvis.err .msg-meta { color: var(--err); }
 
 /* ---------------- 12.13: el HUD como píldora en el borde derecho ---------------- */
-.pill { position: fixed; inset: 0; z-index: 9999; border-radius: 999px; cursor: pointer;
+.pill { position: fixed; inset: 0; z-index: 9999; border-radius: 999px; cursor: pointer; overflow: hidden;
   display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(180deg, #0d2a3a, #050c16 30%, #050c16 70%, #0d2a3a);                 /* 12.21: opaca: se ve sobre cualquier fondo */
-  border: 1px solid rgba(var(--a-rgb), .75); box-shadow: inset 0 0 10px rgba(var(--a-rgb), .3); }
+  /* 12.115: vidrio oscuro teñido con los colores del HUD (opaco: se ve sobre cualquier fondo) */
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 22%),
+    linear-gradient(180deg, rgba(var(--a-rgb), .34), rgba(6, 10, 24, 0) 34%, rgba(6, 10, 24, 0) 66%, rgba(var(--a2-rgb), .30)),
+    #060a18;
+  border: 1px solid rgba(var(--a-rgb), .85);
+  box-shadow: inset 0 0 12px rgba(var(--a-rgb), .38), inset 0 0 0 1px rgba(255, 255, 255, .07); }
 .pill[hidden] { display: none; }
-.pill::before { content: ""; position: absolute; left: 50%; top: 14px; bottom: 14px; width: 2px; transform: translateX(-50%);
-  background: linear-gradient(180deg, transparent, rgba(var(--a-rgb), .55), transparent); border-radius: 2px; }
-.pill-dot { position: relative; width: 10px; height: 10px; border-radius: 50%; background: var(--a);
-  box-shadow: 0 0 8px rgba(var(--a-rgb), .9), 0 0 2px #fff inset; animation: pillBreath 3.2s ease-in-out infinite; }
+/* la línea de energía: recorre la píldora con los dos colores del HUD */
+.pill::before { content: ""; position: absolute; left: 50%; top: 12px; bottom: 12px; width: 2px; transform: translateX(-50%); border-radius: 2px;
+  background: linear-gradient(180deg, transparent 0%, var(--a) 30%, var(--a2) 50%, var(--a) 70%, transparent 100%);
+  background-size: 100% 220%; opacity: .75; box-shadow: 0 0 6px rgba(var(--a-rgb), .8);
+  animation: pillFlow 3.6s linear infinite; }
+/* el anillo que gira alrededor del punto */
+.pill::after { content: ""; position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 20%, var(--a) 35%, transparent 50% 70%, var(--a2) 85%, transparent);
+  -webkit-mask: radial-gradient(circle, transparent 54%, #000 58%); mask: radial-gradient(circle, transparent 54%, #000 58%);
+  animation: spin 4s linear infinite; opacity: .9; }
+.pill-dot { position: relative; z-index: 1; width: 9px; height: 9px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff, var(--a) 45%, var(--a2) 100%);
+  box-shadow: 0 0 8px rgba(var(--a-rgb), .95), 0 0 14px rgba(var(--a2-rgb), .5); animation: pillBreath 3.2s ease-in-out infinite; }
 .pill[data-state="awaiting"] .pill-dot, .pill[data-state="speaking"] .pill-dot { animation-duration: .9s; }
-.pill[data-state="thinking"] .pill-dot { background: var(--a2, #8a7dff); animation-duration: 1.4s; }
-.pill.attn { border-color: rgba(255, 181, 71, .7); }
+.pill[data-state="thinking"] .pill-dot { background: radial-gradient(circle at 35% 35%, #fff, var(--a2) 50%, var(--a) 100%); animation-duration: 1.4s; }
+.pill[data-state="thinking"]::after { animation-duration: 1.1s; }
+.pill[data-state="awaiting"]::before, .pill[data-state="speaking"]::before { animation-duration: 1.2s; opacity: 1; }
+.pill[data-state="awaiting"]::after, .pill[data-state="speaking"]::after { animation-duration: 2s; }
+.pill.attn { border-color: rgba(255, 181, 71, .85); box-shadow: inset 0 0 12px rgba(255, 181, 71, .4), inset 0 0 0 1px rgba(255, 255, 255, .07); }
 .pill.attn .pill-dot { background: var(--warn); box-shadow: 0 0 9px rgba(255, 181, 71, .9); }
 .pill-badge { position: absolute; top: 9px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%;
   background: var(--ok); box-shadow: 0 0 6px var(--ok); }
 .pill-badge[hidden] { display: none; }
-.pill:hover { border-color: rgba(var(--a-rgb), .85); }
+.pill:hover { border-color: var(--a); box-shadow: inset 0 0 16px rgba(var(--a-rgb), .55), inset 0 0 0 1px rgba(255, 255, 255, .1); }
+@keyframes pillFlow { from { background-position: 0 0; } to { background-position: 0 -220%; } }
 @keyframes pillBreath { 0%, 100% { transform: scale(.85); opacity: .85; } 50% { transform: scale(1.1); opacity: 1; } }
 body.pill-mode:not(.pill-strip) { background: transparent; }
 body.solid.pill-mode:not(.pill-strip) { background: #04090f; }
@@ -697,7 +715,10 @@ body.pill-mode:not(.pill-strip) > :not(#pill):not(script) { visibility: hidden !
 /* 12.24: píldora sin encoger la ventana (Windows). El HUD sigue dibujado debajo; la ventana está recortada a esta franja. */
 body.pill-strip #pill { inset: auto; left: 0; top: 50%; width: 22px; height: min(104px, 100vh); transform: translateY(-50%); }
 body.pill-mode #pill { visibility: visible !important; pointer-events: auto !important; }
-@media (prefers-reduced-motion: reduce) { .pill-dot { animation: none; } }
+/* 12.115: con el HUD escondido como píldora no se anima nada de lo que no se ve (así se abre más rápido) */
+body.pill-mode *:not(#pill):not(.pill-dot), body.pill-mode *::before, body.pill-mode *::after { animation-play-state: paused !important; }
+body.pill-mode #pill::before, body.pill-mode #pill::after { animation-play-state: running !important; }
+@media (prefers-reduced-motion: reduce) { .pill-dot, .pill::before, .pill::after { animation: none; } }
 .pill[data-mic="off"] .pill-dot { background: var(--muted); box-shadow: none; animation: none; opacity: .8; }
 .pill[data-mic="err"] .pill-dot { background: var(--err); box-shadow: 0 0 8px rgba(255, 77, 94, .9); animation: none; }
 /* 12.13.2: si la ventana tiene tamaño de píldora, se ve la píldora aunque la página no lo sepa todavía

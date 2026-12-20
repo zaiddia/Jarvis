@@ -6,14 +6,13 @@ empieza a sonar y anima el orbe con ella: late en cada sílaba y se calma en las
 """
 import re
 
-import numpy as np
-
 FPS = 30
 MAX_SECONDS = 90
 
 
 def envelope(samples, rate, fps=FPS):
     """samples: arreglo (n,) o (n, canales) de enteros o decimales; rate: muestras por segundo. → [0..1] por cuadro."""
+    import numpy as np                                  # 12.115: solo al usarlo (no frena el arranque)
     a = np.asarray(samples)
     if a.size == 0 or rate <= 0:
         return []
@@ -45,6 +44,7 @@ def from_wav_bytes(data):
     """Lee un WAV PCM en memoria (sin pygame). → (muestras, rate) o None."""
     import io
     import wave
+    import numpy as np
     try:
         with wave.open(io.BytesIO(data)) as w:
             ch, sw, rate, n = w.getnchannels(), w.getsampwidth(), w.getframerate(), w.getnframes()

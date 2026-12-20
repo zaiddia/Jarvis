@@ -9,7 +9,7 @@
   const body = document.body, pillEl = document.getElementById("pill");
   const badge = pillEl.querySelector(".pill-badge");
   const socket = H.socket;
-  const HOVER_MS = 160;                 // pasar de largo por el borde no la abre
+  const HOVER_MS = 90;                  // pasar de largo por el borde no la abre (12.115: antes 160)
   let docked = false, dockedAt = 0, waiting = false, hover = false, last = Date.now(), unread = 0, enterT = 0;
 
   const enabled = () => H.native() && H.settings().hud_auto_hide !== false;
@@ -47,7 +47,7 @@
       : paused ? "Micrófono en pausa · ábreme y pulsa el botón del micrófono" : "Activando el micrófono…";
   }
 
-  function open() { if ((docked || window.innerWidth < 80) && !waiting && Date.now() - dockedAt > 700) {   // recién escondida: el ratón ya no está ahí
+  function open() { if ((docked || window.innerWidth < 80) && !waiting && Date.now() - dockedAt > 450) {   // recién escondida: el ratón ya no está ahí
     waiting = true; socket.emit("hud_dock", { on: false }); setTimeout(() => { waiting = false; }, 1200); } }
 
   // Ratón: sobre la página = sobre la ventana del HUD (o de la píldora).
