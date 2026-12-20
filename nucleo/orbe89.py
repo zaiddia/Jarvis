@@ -223,6 +223,18 @@ def of_start():
         return True
 
 
+def _of_bring():
+    """12.112: si el orbe ya estaba abierto pero escondido o minimizado, lo trae al frente."""
+    win = of89["win"]
+    if win is None or not of89.get("hwnd"):
+        return
+    for name in ("restore", "show"):
+        try:
+            getattr(win, name)()
+        except Exception:                                                       # noqa: BLE001
+            pass
+
+
 def of_close():
     with of89["lock"]:
         win = of89["win"]
@@ -365,13 +377,21 @@ def orbe89_voice(text, t):
         return True
     if kind == "modo":
         _of_set(orb_mode=cmd[1], orb_float=True)
+    elif kind == "on3d":
+        _of_set(orb_float=True, orb_3d=True, orb_beat=True)
+        kind = "on"
     else:
         _of_set(orb_float=True)
     problem = _of_problem()
     if problem:
         J.reply(problem)
         return True
-    of_start()
+    if not of_start():                                  # 12.112: si la ventana no abrió, el HUD se queda y lo digo
+        J.hud_show()
+        J.reply("No pude abrir la ventana del orbe, profesor. Sigo aquí en el panel; si vuelve a fallar, "
+                "cierre y abra Jarvis y dígame «muéstrame el orbe» otra vez.")
+        return True
+    _of_bring()
     mode = J.settings.get("orb_mode", "sigue")
     if kind == "on":
         J.hud_hide()

@@ -157,6 +157,13 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## «Muéstrame el orbe» siempre lo abre (v12.112)
+
+- El reconocedor de voz a veces escribe «muestra me el orbe» (separado). Jarvis lo tomaba como «muestra la ventana llamada *me el orbe*» y no pasaba nada. Ahora lo entiende, y también: «enséñame el orbe», «mostrar el orbe», «quiero ver el orbe», «aparece el orbe», «tráeme el orbe».
+- «Muéstrame el orbe 3D» abre el orbe flotante ya en 3D y latiendo con la voz.
+- Si el orbe ya estaba abierto pero escondido o minimizado, lo trae al frente.
+- Si la ventana del orbe no logra abrir, el panel ya no se esconde: Jarvis se queda en el HUD y le avisa (antes desaparecían los dos).
+
 ## Sin esquinas negras (v12.111)
 
 - En la ventana «sólida» del HUD (la de casi todos los equipos con Windows) el estilo Stark dibujaba esquinas redondeadas y una sombra dentro de un rectángulo, y en las esquinas se veía el fondo negro. Ahora la página llena todo el rectángulo y es **Windows** quien redondea las esquinas (Windows 11: esquinas suaves de la ventana; en Windows 10 quedan rectas, sin negro).

@@ -163,9 +163,12 @@ def bubble_text(text, limit=420):
 
 # ── las frases ───────────────────────────────────────────────────────────────────────────────────────────────
 _ORB = r"(?:el\s+)?(?:modo\s+)?orbe(?:\s+flotante)?"
-_ON = re.compile(rf"^(?:activa|enciende|pon|ponme|muestra|muestrame|saca|abre|quiero)\s+(?:el\s+|un\s+)?(?:modo\s+)?orbe(?:\s+flotante)?$"
+_ON = re.compile(r"^(?:activa|activame|enciende|prende|pon|ponme|muestra|muestrame|mostrar|mostrarme|ensena|ensename|saca|sacame|abre|"
+                 r"abreme|trae|traeme|quiero|quiero ver|ver|aparece|que aparezca|haz aparecer|despliega)\s+(?:el\s+|un\s+|tu\s+)?"
+                 r"(?:modo\s+)?orbe(?:\s+flotante)?(?P<d3>\s+(?:en\s+)?(?:3\s*d|tres\s+d|tridimensional))?$"
                  r"|^(?:modo\s+)?orbe flotante$|^modo orbe$|^conviertete en (?:un\s+)?orbe(?: flotante)?$"
                  r"|^(?:quiero|pon|ponme) (?:el|un) orbe que me siga$")
+_SPLIT = re.compile(r"\b(muestra|ensena|pon|saca|abre|trae|activa|quita) me\b")
 _OFF = re.compile(rf"^(?:quita|quitame|desactiva|apaga|cierra|oculta|esconde)\s+{_ORB}$|^sin orbe(?: flotante)?$")
 _FOLLOW = re.compile(r"^(?:orbe\s+)?(?:sigueme|siguenme)$|^que el orbe me siga$|^orbe sigue (?:al|el) (?:raton|mouse|cursor|puntero)$"
                      r"|^(?:pon|activa)\s+(?:el\s+)?orbe\s+(?:que me siga|en modo seguir)$")
@@ -177,8 +180,9 @@ _COLOR = re.compile(r"^(?:pon\s+(?:el\s+)?orbe|orbe|cambia el color del orbe a|e
 
 
 def parse(t, orb_on=False):
-    """→ ("on",) | ("off",) | ("modo", m) | ("color", c) | None. t ya viene normalizado (sin tildes, minúsculas)."""
+    """→ ("on",) | ("on3d",) | ("off",) | ("modo", m) | ("color", c) | None. t ya viene normalizado (sin tildes, minúsculas)."""
     t = re.sub(r"\s+", " ", str(t or "")).strip()
+    t = _SPLIT.sub(r"\1me", t)                          # 12.112: el reconocedor a veces separa «muestra me», «pon me»…
     if _OFF.match(t):
         return ("off",)
     if _FOLLOW.match(t) and (orb_on or not _FOLLOW_BARE.match(t)):
@@ -190,7 +194,10 @@ def parse(t, orb_on=False):
     m = _COLOR.match(t)
     if m and m.group(1) in COLOR_WORDS:
         return ("color", COLOR_WORDS[m.group(1)])
-    if _ON.match(t):
+    m = _ON.match(t)
+    if m:
+        if m.group("d3"):                                  # 12.112: «muéstrame el orbe 3D» lo abre ya en 3D
+            return None if re.match(r"(?:activa|enciende|pon|ponme|prende)\b|quiero (?:el|un)\b", t) else ("on3d",)   # «pon el orbe 3D»: 12.110
         return ("on",)
     return None
 
