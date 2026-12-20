@@ -157,6 +157,14 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Orbe flotante sin ningún recuadro (v12.114)
+
+- El orbe que sigue al cursor ya no es una página web dentro de una ventana: en Windows, Jarvis lo dibuja él mismo en una ventana con **transparencia real por píxel** (como los widgets y asistentes de escritorio). Solo existe la esfera: no hay recuadro, sus bordes son suaves y los clics fuera de ella pasan a la ventana de atrás.
+- Reacciona a lo que hace Jarvis: respira tranquilo en reposo, se enciende y crece con su voz cuando le habla, gira rápido y cambia de color cuando piensa, y late con la voz de Jarvis al responder (con «orbe que palpita», al ritmo real de cada frase). Destella con cada respuesta y en dorado con los avisos.
+- Mantener presionado: hablarle. Un toque: abre el panel con la respuesta (si está hablando, se calla). Arrastrar: moverlo. Respeta el color del orbe y el estilo 3D.
+- Se ve igual sobre fondos claros y oscuros (el 3D lleva cristal oscuro por dentro, nunca un disco gris).
+- Ajustes → «Orbe con transparencia real» (encendido). Si en algún equipo se viera mal, al apagarlo vuelve el orbe anterior.
+
 ## El orbe solo, sin recuadro gris (v12.113)
 
 - El orbe 3D volvió a verse como se diseñó: la esfera sola, sin el disco de fondo que se le había puesto en la 12.111 (con el orbe transparente se veía como un recuadro gris alrededor).

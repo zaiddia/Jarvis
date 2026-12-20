@@ -15,7 +15,12 @@ import orbeflot as OF
 
 OF_TITLE = "Jarvis · Orbe"
 of89 = {"win": None, "hwnd": 0, "thread": None, "stop": threading.Event(), "side": "der", "panel": False, "panel_h": 120,
-        "center": None, "drag": None, "lock": threading.Lock(), "last_pos": None, "why": ""}
+        "center": None, "drag": None, "lock": threading.Lock(), "last_pos": None, "why": "", "native": None}
+
+
+def _of_native():
+    """12.114: el orbe nativo (transparencia real por píxel) si es el que está abierto; si no, None."""
+    return of89.get("native")
 
 
 # ── ajustes ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -40,6 +45,8 @@ def of_available():
 def _of_hwnd():
     if not J.IS_WIN:
         return 0
+    if _of_native() is not None:
+        return _of_native().hwnd
     if not of89["hwnd"]:
         import ctypes
         of89["hwnd"] = ctypes.windll.user32.FindWindowW(None, OF_TITLE) or _of_native_hwnd()
@@ -80,6 +87,8 @@ def _of_rect(hwnd):
 def _of_scale(hwnd):
     """Píxeles de la ventana por cada píxel de la página. Se mide con el ancho real de la ventana (como la píldora):
     así sirve igual si Windows escala la ventana o no, y si pasa a un monitor con otra escala."""
+    if _of_native() is not None:
+        return _of_native().scale or 1.0
     try:
         r = _of_rect(hwnd)
         if r and r[2] - r[0] > 20:
@@ -120,7 +129,7 @@ def _of_area(pt):
 def _of_shape():
     """Recorta la ventana: el círculo del orbe y, si hay respuesta, el panel. Lo demás no existe (ni tapa ni recibe clics)."""
     hwnd = _of_hwnd()
-    if not hwnd:
+    if not hwnd or _of_native() is not None:                                   # el nativo ya es solo el orbe
         return
     try:
         import ctypes
@@ -139,7 +148,7 @@ def _of_shape():
 def _of_style():
     """Fuera de la barra de tareas y de Alt+Tab, siempre encima y sin robar el foco a lo que usted está escribiendo."""
     hwnd = _of_hwnd()
-    if not hwnd:
+    if not hwnd or _of_native() is not None:                                   # 12.114: el nativo nace con su estilo
         return
     try:
         import ctypes
@@ -154,7 +163,15 @@ def _of_style():
 
 def _of_move(x, y):
     import ctypes
-    ctypes.windll.user32.SetWindowPos(_of_hwnd(), 0, int(x), int(y), 0, 0, 0x0001 | 0x0004 | 0x0010)   # NOSIZE|NOZORDER|NOACTIVATE
+    flags = 0x0001 | 0x0004 | 0x0010 | (0x4000 if _of_native() is not None else 0)   # NOSIZE|NOZORDER|NOACTIVATE (+ASYNC)
+    ctypes.windll.user32.SetWindowPos(_of_hwnd(), 0, int(x), int(y), 0, 0, flags)
+
+
+def _of_win_pos(center, side, s):
+    """Dónde va la ventana para que el centro del orbe quede en `center`. El nativo (12.114) es solo el orbe."""
+    if _of_native() is not None:
+        return round(center[0] - OF.ORB / 2 * s), round(center[1] - OF.ORB / 2 * s)
+    return OF.win_pos(center[0], center[1], side, s)
 
 
 def of_active():
@@ -171,7 +188,7 @@ def _of_loop():
             if not hwnd or of89["drag"]:
                 continue
             tick += 1
-            if tick % 30 == 1 and not _of_has_shape(hwnd):                     # 12.113: sin su forma se ve un recuadro gris
+            if tick % 30 == 1 and _of_native() is None and not _of_has_shape(hwnd):                     # 12.113: sin su forma se ve un recuadro gris
                 _of_style()
                 _of_shape()
             cur = _of_cursor()
@@ -199,7 +216,7 @@ def _of_loop():
                 of89["side"] = side
                 J.socketio.emit("orb_side", {"side": side})
                 _of_shape()
-            pos = OF.win_pos(center[0], center[1], side, s)
+            pos = _of_win_pos(center, side, s)
             if pos != of89["last_pos"]:
                 of89["last_pos"] = pos
                 _of_move(*pos)
@@ -210,7 +227,7 @@ def _of_loop():
 
 # ── abrir y cerrar ──────────────────────────────────────────────────────────────────────────────────────────
 def _of_shown():
-    of89["hwnd"] = 0
+    of89["hwnd"] = _of_native().hwnd if _of_native() is not None else 0
     _of_style()
     _of_shape()
     if J.IS_WIN and (of89["thread"] is None or not of89["thread"].is_alive()):
@@ -236,7 +253,29 @@ def _of_watch(win):
 
 def _of_closed():
     of89["stop"].set()
-    of89.update(win=None, hwnd=0, thread=None, panel=False, last_pos=None)
+    of89.update(win=None, hwnd=0, thread=None, panel=False, last_pos=None, native=None)
+
+
+def _of_native_closed(orb):
+    """El orbe nativo se cerró (o no pudo pintarse): se olvida, solo si sigue siendo el abierto."""
+    if of89.get("native") is orb:
+        _of_closed()
+
+
+def _of_open_native(x, y):
+    """12.114: primero el orbe nativo (sin ningún recuadro). → True si quedó abierto."""
+    if not J.on114_supported():
+        return False
+    try:
+        orb = J.on114_open(x, y, _of_native_closed)
+    except Exception as e:                                                      # noqa: BLE001
+        J.note_error("ORBE", e)
+        orb = None
+    if orb is None:
+        return False
+    of89.update(win=orb, native=orb, hwnd=orb.hwnd, center=None, side="der", panel=False, last_pos=None, why="")
+    _of_shown()
+    return True
 
 
 def of_start():
@@ -250,6 +289,8 @@ def of_start():
         solid = not (J.settings.get("hud_transparent", True) and J.hud_transparency_supported())
         ax, ay, aw, ah = J._work_area()
         x, y = int(ax + aw - OF.WIN_W - 30), int(ay + ah - OF.WIN_H - 30)
+        if _of_open_native(int(ax + aw - OF.ORB - 40), int(ay + ah - OF.ORB - 40)):
+            return True
         try:
             win = J.webview.create_window(
                 OF_TITLE, f"{J.URL}/orbe{'?solid=1' if solid else ''}", width=OF.WIN_W, height=OF.WIN_H, x=x, y=y,
@@ -309,6 +350,8 @@ def hud_attention():
     """Para los avisos que Jarvis da por su cuenta (alarmas, temporizadores, calendario, notas, mensajes proactivos):
     con el orbe abierto, el orbe destella y muestra el aviso en su panel; sin orbe, se abre el HUD como siempre."""
     if of89["win"] is not None:
+        if _of_native() is not None:
+            _of_native().attention()
         J.socketio.emit("orb_attention", {})
         return
     J.hud_show()
@@ -390,7 +433,7 @@ def of_on_drag(data=None):
     of89["last_pos"] = (nx, ny)
     if phase == "end":
         s = _of_scale(hwnd)
-        ox, oy = OF.orb_local(of89["side"])
+        ox, oy = (0, 0) if _of_native() is not None else OF.orb_local(of89["side"])
         cx, cy = nx + (ox + OF.ORB / 2) * s, ny + (oy + OF.ORB / 2) * s
         of89.update(center=(cx, cy), chase=False)               # donde lo soltó: no sale detrás del puntero
         _of_set(orb_pos=f"{int(cx)},{int(cy)}")                 # «fijo» lo deja aquí; «borde» usa la altura
@@ -446,7 +489,8 @@ def orbe89_voice(text, t):
     if kind == "on":
         J.hud_hide()
         J.reply(f"Listo, profesor. Ahí está el orbe: {OF.MODE_TEXT[mode]}. Manténgalo presionado para hablarme, "
-                "tóquelo para ver mi última respuesta y con doble clic abro el panel completo. «Quita el orbe» lo apaga.")
+                + ("tóquelo y le abro el panel con la respuesta. " if _of_native() is not None else
+                 "tóquelo para ver mi última respuesta y con doble clic abro el panel completo. ") + "«Quita el orbe» lo apaga.")
     else:
         J.reply(f"Listo: el orbe {OF.MODE_TEXT[mode]}.")
     return True

@@ -104,6 +104,9 @@ def apply_settings(data):
         J._apply_tool_window()
     if changed & {"orb_float"}:                       # 12.89: el orbe flotante
         J.of_apply()
+    elif "orb_native" in changed and J.settings.get("orb_float"):   # 12.114: cambia de orbe (nativo ↔ página) al momento
+        J.of_close()
+        J.of_start()
     if "hud_expanded" in changed and J.hud.get("size") == "expandido":   # 9.1: cambia de tamaño al momento
         J.hud_set_size("expandido")
     if changed & {"diary_enabled", "diary_days"}:

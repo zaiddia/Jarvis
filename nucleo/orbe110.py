@@ -39,6 +39,7 @@ def ob110_play(item):
     env = item.get("env")
     if env and J.settings.get("orb_beat"):
         J.socketio.emit("tts_env", {"fps": OB.FPS, "v": env})
+        J.on114_feed(env, OB.FPS)                                              # 12.114: el orbe nativo late igual
 
 
 def orbe110_voice(text, t):
