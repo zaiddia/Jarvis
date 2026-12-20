@@ -58,8 +58,9 @@ def test_lo_que_dice_la_ia_se_valida():
 
 def test_lo_agendado_lo_entiende_la_agenda():
     import notas
-    d, h = notas.parse_when(PL.agenda_text({"titulo": "Concierto", "lugar": "Coliseo", "fecha": "2026-12-19", "hora": "20:00"}))
-    assert d == datetime.date(2026, 12, 19) and h == "20:00"
+    dia = datetime.date.today() + datetime.timedelta(days=10)          # siempre en el futuro (no se vence)
+    d, h = notas.parse_when(PL.agenda_text({"titulo": "Concierto", "lugar": "Coliseo", "fecha": dia.isoformat(), "hora": "20:00"}))
+    assert d == dia and h == "20:00"
 
 
 @pytest.mark.parametrize("frase,si", [
