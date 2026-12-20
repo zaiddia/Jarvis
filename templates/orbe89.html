@@ -152,8 +152,7 @@
   // 12.110: el orbe 3D (mismo lienzo: tocar, mantener y arrastrar siguen igual)
   let o3 = null;
   if (ORB3D) {
-    if (SOLID) document.body.style.background = BG;
-    o3 = window.Orbe3D.create(cv, { colors: pal, points: 520 });
+    o3 = window.Orbe3D.create(cv, { colors: pal, points: 520, backdrop: true });   // 12.111: su propio fondo de cristal
   } else requestAnimationFrame(draw);
 
   // ── el panel

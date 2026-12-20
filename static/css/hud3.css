@@ -29,8 +29,13 @@ html[data-look="stark"] .shell { text-shadow: none; }
 html[data-look="stark"] .shell {
   isolation: isolate; overflow: hidden; border-radius: 24px; border: 1px solid rgba(255, 255, 255, .16);
   background: linear-gradient(180deg, rgba(7, 10, 26, var(--alpha)), rgba(3, 5, 14, var(--alpha)));
-  box-shadow: 0 28px 70px rgba(0, 0, 0, .65), 0 0 40px rgba(0, 229, 255, .10), inset 0 1px 0 rgba(255, 255, 255, .14);
+  box-shadow: 0 0 22px rgba(0, 229, 255, .10), inset 0 1px 0 rgba(255, 255, 255, .14);   /* sin sombra negra afuera */
 }
+/* 12.111: ventana sólida (rectangular): la página llena todo el rectángulo y Windows redondea las esquinas (o recorta
+   el círculo del orbe). Si aquí se dibujara redondo, en las esquinas se vería el fondo negro de la ventana. */
+html[data-look="stark"] body.solid .shell, html[data-look="stark"] body.solid[data-size="orbe"] .shell {
+  inset: 0; border-radius: 0; border: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 0 0 1px rgba(255, 255, 255, .07); }
+html[data-look="stark"] body.solid[data-size="orbe"] .shell { box-shadow: none; }
 /* las luces que flotan detrás de todo (lo que el cristal difumina) */
 html[data-look="stark"] .shell::before {
   content: ""; position: absolute; inset: -35%; width: auto; height: auto; border: 0; border-radius: 0; opacity: 1;
@@ -116,7 +121,7 @@ html[data-look="stark"] .mode::before { background: rgba(0, 229, 255, .85); box-
   html[data-look="stark"] .mode::before { width: 8px; height: 8px; }
   html[data-look="stark"] .mode { background: transparent; border-color: transparent; box-shadow: none; }
 }
-html[data-look="stark"] [data-size="orbe"] .shell { border-radius: 50%; }
+html[data-look="stark"] [data-size="orbe"] .shell { border-radius: 50%; box-shadow: 0 0 16px rgba(0, 229, 255, .18); }
 html[data-look="stark"] .win-btns { gap: 1px; padding: 2px; border-radius: 13px; }
 html[data-look="stark"] .win-btns button { width: 26px; height: 26px; border-radius: 10px; color: #b8c7ea; }
 html[data-look="stark"] .win-btns button:hover { color: #fff; background: rgba(0, 229, 255, .16); box-shadow: inset 0 0 0 1px rgba(0, 229, 255, .35); }

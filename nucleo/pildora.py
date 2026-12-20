@@ -85,6 +85,7 @@ def _shape():
                 user32.SetWindowRgn(hwnd, rgn, True)       # Windows se queda con la región
             else:
                 user32.SetWindowRgn(hwnd, 0, True)
+                J.hud_round(0)                     # 12.111: de vuelta a la forma del HUD (círculo si es el orbe)
         except Exception as e:
             J.log_terminal(f"No se pudo dar forma a la píldora: {e}", "AVISO")
     threading.Timer(0.15, go).start()
@@ -147,6 +148,7 @@ def _strip_dock(win, on):
             win.resize(w, h)
         win.move(x, y)
         _set_region(hwnd, None)
+        J.hud_round(0)                                         # 12.111: la forma del HUD
         J.socketio.emit("hud_pill", {"on": False})
     return True
 

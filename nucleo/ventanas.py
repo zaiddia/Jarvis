@@ -184,6 +184,45 @@ def hud_transparency_supported():
 def _on_hud_shown():
     J.hud["visible"] = True
     J._apply_tool_window()
+    J.hud_round()                                      # 12.111: esquinas redondeadas de verdad (sin negro)
+
+
+def hud_round(delay=0.15):
+    """12.111: la forma real de la ventana del HUD, para que no se vean esquinas negras.
+    La ventana «sólida» (la de casi todos los equipos) es un rectángulo: lo que el diseño dibuja redondo dejaba ver el
+    fondo negro en las esquinas. Ahora la página llena todo el rectángulo y es Windows quien redondea:
+      · compacto y expandido: esquinas redondeadas de Windows 11 (suaves, con su borde; en Windows 10 quedan rectas);
+      · orbe: la ventana se recorta en círculo (como el orbe flotante).
+    Con la píldora escondida en el borde, la forma la pone la píldora."""
+    if not J.IS_WIN or J.hud.get("window") is None:
+        return
+
+    def go():
+        try:
+            if J.pill_docked():
+                return
+            rect = J._win_rect()
+            if not rect:
+                return
+            import ctypes
+            hwnd, l, t, r, b = rect
+            solid = J.hud.get("solid", True)
+            try:                                       # DWMWA_WINDOW_CORNER_PREFERENCE = 33 → DWMWCP_ROUND = 2
+                pref = ctypes.c_int(2 if solid else 1)
+                ctypes.windll.dwmapi.DwmSetWindowAttribute(ctypes.c_void_p(hwnd), 33, ctypes.byref(pref), ctypes.sizeof(pref))
+            except Exception:
+                pass                                   # Windows 10: no existe; las esquinas quedan rectas (sin negro)
+            if solid and J.hud.get("size") == "orbe":
+                rgn = ctypes.windll.gdi32.CreateEllipticRgn(0, 0, (r - l) + 1, (b - t) + 1)
+                ctypes.windll.user32.SetWindowRgn(hwnd, rgn, True)      # Windows se queda con la región
+            else:
+                ctypes.windll.user32.SetWindowRgn(hwnd, 0, True)
+        except Exception as e:
+            J.log_terminal(f"No se pudo redondear el HUD: {e}", "AVISO")
+    if delay:
+        threading.Timer(delay, go).start()
+    else:
+        go()
 
 
 def _on_hud_closing():
@@ -217,6 +256,7 @@ def create_hud(start_hidden=False, loader=False):
     x, y = J._clamp(*J._initial_xy(size), w, h)
     J.hud.update(size=size, x=x, y=y, w=w, h=h, ignore_moves_until=time.time() + 2)
     solid = not (J.settings["hud_transparent"] and J.hud_transparency_supported())
+    J.hud["solid"] = solid                             # 12.111: para darle la forma a la ventana
     target = f"{J.URL}/?size={size}{'&solid=1' if solid else ''}"
     page = dict(url=target)
     if loader:
@@ -327,6 +367,7 @@ def hud_set_size(size):
     J.hud.update(x=nx, y=ny, w=nw, h=nh, ignore_moves_until=time.time() + 1.0)
     win.resize(nw, nh)
     win.move(nx, ny)
+    J.hud_round()                                      # 12.111: círculo en el orbe, esquinas redondeadas en lo demás
 
 
 def hud_reposition():
@@ -582,6 +623,7 @@ def hotkey_loop():
 
 
 __all__ = [
+    'hud_round',
     'HUD_LOADER',
     'HUD_SOLID_BG',
     'WELCOME_TRY',

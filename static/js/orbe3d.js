@@ -87,8 +87,19 @@
       ctx.clearRect(0, 0, W, W);
       ctx.globalCompositeOperation = "source-over";
 
+      // 12.111: con «backdrop», un disco de cristal oscuro teñido (el orbe flotante: su ventana es ese círculo; antes
+      // se veía el fondo negro de la página alrededor de la esfera)
+      let g;
+      if (opts.backdrop) {
+        g = ctx.createRadialGradient(c - W * .12, c - W * .16, W * .04, c, c, W * .5);
+        g.addColorStop(0, rgba(mix(pal[1], [255, 255, 255], .15), .55)); g.addColorStop(.45, rgba(mix(pal[1], [6, 9, 24], .55), .92));
+        g.addColorStop(1, rgba(mix(pal[0], [3, 5, 14], .82), 1));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c, c, W * .5, 0, TAU); ctx.fill();
+        ctx.strokeStyle = rgba(pal[0], .35); ctx.lineWidth = Math.max(1, W / 120);
+        ctx.beginPath(); ctx.arc(c, c, W * .5 - ctx.lineWidth, 0, TAU); ctx.stroke();
+      }
       // halo
-      let g = ctx.createRadialGradient(c, c, R * .55, c, c, W * .5);
+      g = ctx.createRadialGradient(c, c, R * .55, c, c, W * .5);
       g.addColorStop(0, rgba(pal[1], .30 * e)); g.addColorStop(.5, rgba(pal[0], .12 * e)); g.addColorStop(1, rgba(pal[0], 0));
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c, c, W * .5, 0, TAU); ctx.fill();
 

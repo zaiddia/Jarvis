@@ -157,6 +157,13 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Sin esquinas negras (v12.111)
+
+- En la ventana «sólida» del HUD (la de casi todos los equipos con Windows) el estilo Stark dibujaba esquinas redondeadas y una sombra dentro de un rectángulo, y en las esquinas se veía el fondo negro. Ahora la página llena todo el rectángulo y es **Windows** quien redondea las esquinas (Windows 11: esquinas suaves de la ventana; en Windows 10 quedan rectas, sin negro).
+- El **orbe** del HUD: la ventana se recorta en círculo (en todos los estilos), sin esquinas negras.
+- El **orbe flotante 3D** tiene su propio disco de cristal oscuro, en vez del fondo negro alrededor de la esfera.
+- Sin sombra negra hacia afuera cuando el HUD es transparente: un resplandor tenue de color.
+
 ## Orbe 3D que late con la voz (v12.110)
 
 - **Orbe 3D** («Jarvis, activa el orbe 3D»): una esfera de partículas que gira en 3D con perspectiva, núcleo de plasma, tres anillos inclinados con una chispa cada uno y un reflejo de cristal. Acelera cuando piensa, se agita con el micrófono cuando escucha y destella al empezar a hablar. Está en el HUD (orbe, compacto y expandido) y en el orbe flotante. «Quita el orbe 3D» vuelve al de siempre.
