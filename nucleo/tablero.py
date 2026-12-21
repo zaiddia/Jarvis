@@ -130,6 +130,7 @@ def start_job(label, fn, name="trabajo"):
         _job_seq[0] += 1
         jid = _job_seq[0]
         jobs[jid] = {"t": label, "start": time.time()}
+    start = time.time()
     _emit_jobs()
 
     def run():
@@ -142,6 +143,11 @@ def start_job(label, fn, name="trabajo"):
         finally:
             jobs.pop(jid, None)
             _emit_jobs()
+            if time.time() - start > 20:              # 12.117: un trabajo largo terminó: el orbe destella para avisar
+                try:
+                    J.orb_feed.update(alert_seq=J.orb_feed["alert_seq"] + 1, alert=f"Terminé: {label}"[:300])
+                except Exception:                      # noqa: BLE001
+                    pass
     t = threading.Thread(target=run, daemon=True, name=name)
     t.start()
     if not (getattr(J._tl, "remote", False) or getattr(J._tl, "live", False) or getattr(J._tl, "in_job", False)

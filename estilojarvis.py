@@ -37,13 +37,22 @@ def rule(style):
     return STYLES.get(style or "normal", "") + KEY_FIRST
 
 
+# 12.117: también al final de la frase: «¿conviene más arrendar o comprar? piénsalo bien», «… en una frase»
+_DEEP_END = re.compile(r"^(.{6,}?)[\s,.;:]+(?:pienso?alo bien|piensalo bien|piensalo a fondo|piensa bien|analizalo bien|razonalo bien|"
+                       r"con calma|a fondo)$")
+_FAST_END = re.compile(r"^(.{3,}?)[\s,.;:]+(?:en una frase|en corto|resumido|rapidito)$")
+DEEP_END_RAW = re.compile(r"[\s,.;:]+(?:pi[eé]ns(?:o|a)?lo (?:bien|a fondo)|pi[eé]nsalo bien|piensa bien|anal[ií]zalo bien|"
+                          r"raz[oó]nalo bien|con calma|a fondo)\W*$", re.I)
+FAST_END_RAW = re.compile(r"[\s,.;:]+(?:en una frase|en corto|resumido|rapidito)\W*$", re.I)
+
+
 def deep_question(t):
-    m = _DEEP.match(t)
+    m = _DEEP.match(t) or _DEEP_END.match(t)
     return m.group(1).strip() if m else ""
 
 
 def fast_question(t):
-    m = _FAST.match(t)
+    m = _FAST.match(t) or _FAST_END.match(t)
     return m.group(1).strip() if m else ""
 
 

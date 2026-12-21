@@ -112,7 +112,8 @@ def persona_style_voice(text, t):
 def think_voice(text, t):
     q = EJ.deep_question(t)
     if q:
-        raw_q = re.sub(r"^\W*(?:jarvis\W+)?\S+(?:\s+\S+)?\s*[:,.]\s*", "", text.strip(), count=1) or q
+        raw_q = (EJ.DEEP_END_RAW.sub("", text.strip()) if EJ._DEEP_END.match(t) and not EJ._DEEP.match(t) else
+                 re.sub(r"^\W*(?:jarvis\W+)?\S+(?:\s+\S+)?\s*[:,.]\s*", "", text.strip(), count=1)) or q   # 12.117: también al final
         if J.state.get("ai") != "ok":
             J.reply("Para pensarlo a fondo necesito la IA conectada.", "IA")
             return True
@@ -134,7 +135,8 @@ def think_voice(text, t):
         return True
     q = EJ.fast_question(t)
     if q and J.QUESTION_RE.search(q):
-        raw_q = re.sub(r"^\W*(?:jarvis\W+)?\S+\s*[:,.]\s*", "", text.strip(), count=1) or q
+        raw_q = (EJ.FAST_END_RAW.sub("", text.strip()) if EJ._FAST_END.match(t) and not EJ._FAST.match(t) else
+                 re.sub(r"^\W*(?:jarvis\W+)?\S+\s*[:,.]\s*", "", text.strip(), count=1)) or q
         old = getattr(J._tl, "fast_model", "")
         J._tl.fast_model = J.fast_model()
         try:

@@ -59,7 +59,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.116"
+VERSION = "12.117"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1852,6 +1852,8 @@ def process_command(text):
             return
         if interprete87_voice(text, t):               # 12.87: con el intérprete encendido, lo que digas se traduce
             return
+        if bg117_voice(text, t):                      # 12.117: «… y me avisas»: lo hace aparte y sigue atendiendo
+            return
         if maravillas94_voice(text, t):               # 12.94: Tomás, entrevistas, debate, fractales y funciones que suenan
             return
         if estelar95_voice(text, t):                  # 12.95: espacio, tesoro, holograma, sensores, música, concurso y datos
@@ -1869,6 +1871,8 @@ def process_command(text):
         if mapavivo88_voice(text, t):                 # 12.88: el mapa de Jarvis en vivo
             return
         if orbe89_voice(text, t):                     # 12.89: el orbe flotante (encender, modos y color)
+            return
+        if sc117_voice(text, t):                      # 12.117: «agenda la fecha que está en mi pantalla», «guarda en notas…»
             return
         if claro81_voice(text, t):                    # 12.81: respuestas con dibujo y dictado limpio (encender / apagar)
             return
@@ -2026,6 +2030,8 @@ def process_command(text):
     if window_voice(text, t):                          # 12.10: «cierra la pestaña del explorador», «sube una carpeta», «nuevo escritorio virtual»
         return
     if home_voice(text, t):                            # 12.9: Home Assistant: «enciende la luz de la sala»
+        return
+    if asis117_voice(text, t):                         # 12.117: «hace mucho calor», «¿cómo quedó el América?», «¿cómo llego a Buga?»
         return
     if ai_who_voice(text, t):                          # 12.5: «¿qué IA estás usando?», «instala la voz sin internet»
         return
@@ -2899,6 +2905,7 @@ from nucleo.afina86 import *  # noqa: F401,F403,E402
 from nucleo.interprete87 import *  # noqa: F401,F403,E402
 from nucleo.mapavivo88 import *  # noqa: F401,F403,E402
 from nucleo.orbenativo114 import *  # noqa: F401,F403,E402
+from nucleo.asistente117 import *  # noqa: F401,F403,E402
 from nucleo.orbe89 import *  # noqa: F401,F403,E402
 from nucleo.conexion93 import *  # noqa: F401,F403,E402
 from nucleo.maravillas94 import *  # noqa: F401,F403,E402

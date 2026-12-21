@@ -91,3 +91,82 @@ def spoken_state(e):
             "open": "abierta", "closed": "cerrada", "locked": "con seguro", "unlocked": "sin seguro",
             "unavailable": "sin conexión"}.get(st, st)
     return f"{e['nombre']}: {word}."
+
+
+# ── 12.117: frases naturales («hace mucho calor», «voy a dormir») → qué aparatos mover ─────────────────────────────
+INTENTS = (
+    ("calor", re.compile(r"^(?:uf+,? )?(?:que |hace |esta haciendo |tengo )?(?:mucho |demasiado |un )?(?:calor|bochorno)(?: aqui| aca| en (?:la|el) \w+)?$"
+                         r"|^(?:me estoy (?:asando|derritiendo|cocinando))$|^(?:esta|hace) (?:muy |demasiado )?(?:caliente|sofocante)(?: aqui| aca)?$")),
+    ("frio", re.compile(r"^(?:brr+,? )?(?:que |hace |esta haciendo |tengo )?(?:mucho |demasiado )?frio(?: aqui| aca| en (?:la|el) \w+)?$"
+                        r"|^(?:me estoy congelando|esta (?:muy |demasiado )?helado(?: aqui| aca)?)$")),
+    ("dormir", re.compile(r"^(?:ya )?(?:me )?voy a dormir$|^(?:es )?hora de dormir$|^me voy a acostar$|^modo (?:noche|dormir)$")),
+    ("oscuro", re.compile(r"^(?:esta|esto esta) (?:muy |demasiado )?oscuro(?: aqui| aca)?$|^no (?:se )?veo nada$|^(?:hay )?(?:muy )?poca luz(?: aqui| aca)?$")),
+    ("llegue", re.compile(r"^(?:ya )?(?:llegue|estoy en (?:la )?casa)(?: a (?:la )?casa)?$|^(?:hola,? )?ya estoy aqui$")),
+    ("salgo", re.compile(r"^(?:ya )?(?:me voy|salgo|voy saliendo)(?: de (?:la )?casa)?$|^modo (?:fuera|ausente)$")),
+    ("pelicula", re.compile(r"^(?:vamos a |voy a )?ver una pelicula$|^modo pelicula(?: en casa)?$|^hora de la pelicula$")),
+)
+_SCENE_WORDS = {"dormir": r"dormir|noche|buenas noches|descanso", "llegue": r"llegada|llegue|bienvenida|en casa",
+                "salgo": r"salida|ausente|fuera|me voy", "pelicula": r"pelicula|cine", "oscuro": r"luz|luces",
+                "calor": r"fresco|calor", "frio": r"calido|frio"}
+_COOL = re.compile(r"ventilador|abanico|aire|clima|split|enfriador")
+
+
+def intent(t):
+    """«hace mucho calor» → "calor"; None si no es una de esas frases."""
+    t = norm(t)
+    for name, rx in INTENTS:
+        if rx.match(t):
+            return name
+    return None
+
+
+def plan(name, ents):
+    """Qué hacer con los aparatos para esa frase. → [(aparato, accion, brillo)]. Primero una escena con ese nombre."""
+    scenes = [e for e in ents if e["dominio"] in ("scene", "script") and re.search(_SCENE_WORDS.get(name, r"$^"), norm(e["nombre"]))]
+    if scenes:
+        return [(scenes[0], "on", None)]
+    lights = [e for e in ents if e["dominio"] == "light"]
+    cool = [e for e in ents if e["dominio"] in ("fan", "climate") or (e["dominio"] == "switch" and _COOL.search(norm(e["nombre"])))]
+    media = [e for e in ents if e["dominio"] == "media_player"]
+    locks = [e for e in ents if e["dominio"] == "lock"]
+    if name == "calor":
+        return [(e, "on", None) for e in cool if e["estado"] != "on"][:3]
+    if name == "frio":
+        return [(e, "off", None) for e in cool if e["estado"] not in ("off", "unavailable")][:3]
+    if name == "oscuro":
+        return [(e, "on", 100) for e in lights if e["estado"] != "on"][:3]
+    if name == "llegue":
+        return [(e, "on", None) for e in lights if e["estado"] != "on"][:2]
+    if name in ("dormir", "salgo"):
+        out = [(e, "off", None) for e in lights + media if e["estado"] not in ("off", "unavailable", "standby")]
+        out += [(e, "off", None) for e in locks if e["estado"] == "unlocked"]       # «off» en un seguro = ponerle seguro
+        if name == "salgo":
+            out += [(e, "off", None) for e in cool if e["estado"] not in ("off", "unavailable")]
+        return out[:8]
+    if name == "pelicula":
+        return [(e, "on", 20) for e in lights][:3]
+    return []
+
+
+def plan_spoken(name, done):
+    """La respuesta: qué se hizo."""
+    if not done:
+        return ""
+    if len(done) == 1 and done[0][0]["dominio"] in ("scene", "script"):
+        return f"Listo, activé «{done[0][0]['nombre']}»."
+    on = [e["nombre"] for e, a, _b in done if a == "on"]
+    off = [e["nombre"] for e, a, _b in done if a == "off" and e["dominio"] != "lock"]
+    lk = [e["nombre"] for e, a, _b in done if e["dominio"] == "lock"]
+    parts = []
+    if on:
+        parts.append(("Encendí " if name != "pelicula" else "Bajé al 20 % ") + _join(on))
+    if off:
+        parts.append("Apagué " + _join(off))
+    if lk:
+        parts.append("Le puse seguro a " + _join(lk))
+    tail = {"dormir": " Que descanse.", "salgo": " Que le vaya bien.", "llegue": " Bienvenido."}.get(name, "")
+    return "Listo. " + "; ".join(parts) + "." + tail
+
+
+def _join(names):
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " y " + names[-1]

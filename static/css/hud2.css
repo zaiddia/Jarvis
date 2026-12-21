@@ -278,3 +278,29 @@ html[data-look="aurora"] .xtab.active { color: #fff; }
 .mode { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mode::before { display: inline-block; vertical-align: middle; margin: -2px 7px 0 0; }
 [data-size="compacto"] .mode { letter-spacing: .14em; }
+
+/* ---------------- 12.117: tarjetas visuales (clima, divisas, partido, ruta) ---------------- */
+.tcard { border: 1px solid rgba(var(--a-rgb), .35); border-radius: 14px; padding: 10px 12px; margin: 8px 0;
+  background: linear-gradient(160deg, rgba(var(--a-rgb), .10), rgba(var(--a2-rgb), .05) 60%, transparent); }
+.tcard .tc-t { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .75; margin-bottom: 6px; }
+.tcard .tc-row { display: flex; align-items: center; gap: 12px; }
+.tcard .tc-ico { font-size: 30px; line-height: 1; }
+.tcard .tc-big { font-size: 30px; font-weight: 700; letter-spacing: -.02em; }
+.tcard .tc-meta { font-size: 12px; opacity: .88; line-height: 1.45; }
+.tcard .tc-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 6px; }
+.tcard .tc-hours { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; }
+.tcard .tc-h { flex: 1 0 44px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 2px; border-radius: 10px;
+  background: rgba(255, 255, 255, .05); font-size: 11px; }
+.tcard .tc-h .tc-hi { font-size: 16px; }
+.tcard .tc-h small { color: var(--a); min-height: 1em; }
+.tcard .tc-spark { color: var(--a); margin-left: auto; }
+.tcard .tc-up { color: #ff8a8a; } .tcard .tc-down { color: #7dffb0; }
+.tcard .tc-match { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tcard .tc-team { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font-weight: 600; font-size: 13px; }
+.tcard .tc-logo { width: 34px; height: 34px; object-fit: contain; display: block; }
+.tcard .tc-score { font-size: 28px; font-weight: 800; white-space: nowrap; } .tcard .tc-score i { opacity: .5; font-style: normal; }
+.tcard .tc-vs { font-size: 14px; opacity: .7; }
+.tcard .tc-live { color: #ff5a6e; font-weight: 700; }
+.tcard .tc-btn { display: inline-block; margin-top: 8px; padding: 6px 12px; border-radius: 999px; text-decoration: none;
+  border: 1px solid rgba(var(--a-rgb), .6); color: var(--a); font-size: 12px; font-weight: 600; }
+.tcard .tc-btn:hover { background: rgba(var(--a-rgb), .14); }

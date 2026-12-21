@@ -84,7 +84,7 @@ def money_voice(text, t):
             J.reply(f"{divisas.fmt(amt, src)} son {divisas.fmt(res, dst)} con el cambio de hoy." if res else
                     "No pude consultar ese cambio ahora.", "DIVISAS")
         else:
-            J.reply(_rate_text(cur), "DIVISAS")
+            J.reply(_rate_text(cur) + (J.tj117_money_block() if cur in ("USD", "EUR") else ""), "DIVISAS")   # 12.117: tarjeta
     except Exception as e:
         J.log_terminal(f"Divisas: {e}", "DIVISAS")
         J.reply("No pude consultar el cambio ahora; prueba en un momento.", "DIVISAS")

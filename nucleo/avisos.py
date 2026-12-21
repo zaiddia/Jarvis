@@ -78,7 +78,9 @@ def weather_text(city="", day=0):
         if not g:
             return f"No encontré la ciudad «{city}». Prueba con otro nombre."
         url = infodia.forecast_url(g["lat"], g["lon"]).replace(infodia.FORECAST_URL, J.FORECAST_URL)
-        return infodia.describe(json.loads(J._get_text(url)), g["name"], day)
+        data = json.loads(J._get_text(url))
+        J.wx117.update(d=data, name=g["name"], day=day, t=time.time())   # 12.117: para la tarjeta del clima
+        return infodia.describe(data, g["name"], day)
     except Exception as e:
         J.log_terminal(f"Clima: {e}", "AVISO")
         return "No pude consultar el clima en este momento."
@@ -145,7 +147,9 @@ def info_voice(text, t):
         city = ""
         if m and m.group(1).strip() not in ("hoy", "manana", "la manana", "la tarde", "la noche", "el dia"):
             city = m.group(1).strip().title()
-        J.reply(J.weather_text(city, day), "CLIMA")
+        J.wx117["t"] = 0
+        txt = J.weather_text(city, day)
+        J.reply(txt + J.tj117_weather_block(day), "CLIMA")        # 12.117: con la tarjeta del clima en el HUD
         return True
     if J._NEWS_RE.search(t):
         m = re.search(r"\bnoticias\s+(?:de|del|sobre|acerca de)\s+(?:la |el |los |las )?(.{3,60})$", t)

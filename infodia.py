@@ -41,7 +41,7 @@ def forecast_url(lat, lon):
         "latitude": lat, "longitude": lon, "timezone": "auto", "forecast_days": 3,
         "current": "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m",
         "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max",
-        "hourly": "precipitation_probability"})
+        "hourly": "precipitation_probability,temperature_2m,weather_code"})   # 12.117: también la temperatura por horas (tarjeta)
 
 
 def _r(x):

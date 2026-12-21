@@ -157,6 +157,19 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Lo nuevo de los asistentes de 2026, en Jarvis (v12.117)
+
+1. **Tarjetas visuales** (como la voz nueva de ChatGPT): además de decir la respuesta, Jarvis deja una tarjeta en el HUD.
+   - **Clima:** el ícono, la temperatura, máxima y mínima, lluvia, humedad y las próximas 6 horas (o la mañana, la tarde y la noche de mañana).
+   - **Dólar:** la TRM de hoy, cuánto subió o bajó frente al día anterior, la tendencia de los últimos días y el euro.
+   - **Fútbol (nuevo):** «¿cómo quedó el América?», «¿cuándo juega Millonarios?», «resultado del partido de Colombia». Marcador con escudos, en vivo, final o próximo partido (liga colombiana, Copa, Libertadores, Sudamericana, eliminatorias, selección y las grandes ligas de Europa y América).
+   - **Rutas (nuevo):** «¿cómo llego a Buga?», «¿a cuánto queda Popayán?», «ruta al aeropuerto». Entre ciudades dice la distancia y el tiempo en carro; la tarjeta tiene el botón «Abrir la ruta en el mapa».
+2. **«… y me avisas»:** «investiga la historia del Pacífico y me avisas», «en segundo plano, resume las noticias». Lo hace aparte, usted le puede seguir pidiendo cosas, y al terminar se lo dice, deja un aviso en la campana y el orbe destella. Además, cualquier trabajo largo (más de 20 segundos) hace destellar el orbe al terminar.
+3. **Cuánto piensa:** ya existía («piénsalo bien: …», «rápido: …»); ahora también al final de la frase: «¿conviene arrendar o comprar? piénsalo bien», «¿qué es la fotosíntesis? en una frase».
+4. **Estilos:** ya existían (modo breve, amable, divertido, formal y la personalidad relajada).
+5. **Actuar sobre la pantalla:** «agenda la fecha que está en mi pantalla» (la anota en la agenda, con aviso) y «guarda en notas lo que tengo en pantalla». Solo mira la pantalla cuando usted lo pide, y nunca ventanas de bancos, pagos o contraseñas.
+6. **La casa con frases naturales** (Home Assistant): «hace calor» (enciende el ventilador o el aire), «tengo frío» (los apaga), «voy a dormir» (apaga luces y televisor y pone seguro), «está muy oscuro», «ya llegué», «me voy de la casa», «vamos a ver una película». Si tiene una escena con ese nombre en Home Assistant (por ejemplo «Buenas noches»), usa la escena.
+
 ## El orbe con habilidades (v12.116)
 
 El orbe transparente (12.114) ahora le cuenta cosas de un vistazo, sin texto:

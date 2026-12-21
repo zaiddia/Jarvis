@@ -48,6 +48,55 @@
         `<div style="position:relative;margin:6px 0"><span style="position:absolute;left:-18px;top:5px;width:10px;height:10px;border-radius:50%;background:${ACC}"></span>
 <b>${esc(a)}</b> · ${esc(b)}</div>`).join("") + "</div>");
     }
+    // 12.117: tarjetas de clima, divisas, partido y ruta (las arma Jarvis con datos de la fuente; aquí solo se dibujan)
+    const num = (x) => { const v = Number(x); return Number.isFinite(v) ? v : null; };
+    const ICO = { sol: "☀️", parcial: "⛅", nube: "☁️", niebla: "🌫️", lluvia: "🌧️", tormenta: "⛈️", nieve: "❄️", noche: "🌙" };
+    const card = (inner, cls) => `<div class="mdvis tcard ${cls}">${inner}</div>`;
+    const ttl = str(d.titulo, 80) ? `<div class="tc-t">${esc(str(d.titulo, 80))}</div>` : "";
+    if (tipo === "clima") {
+      const t = num(d.temp), mx = num(d.max), mn = num(d.min), ll = num(d.lluvia);
+      const big = t != null ? `<span class="tc-big">${Math.round(t)}°</span>` : (mx != null ? `<span class="tc-big">${Math.round(mx)}°</span>` : "");
+      const meta = [str(d.estado, 40), mx != null && mn != null ? `máx ${Math.round(mx)}° · mín ${Math.round(mn)}°` : "",
+        ll != null ? `lluvia ${Math.round(ll)} %` : "", num(d.humedad) != null ? `humedad ${Math.round(d.humedad)} %` : ""].filter(Boolean);
+      const hrs = (Array.isArray(d.horas) ? d.horas : []).slice(0, 8).map((h) => `<div class="tc-h"><span>${esc(str(h.h, 8))}</span>
+<span class="tc-hi">${ICO[h.i] || ""}</span><b>${num(h.t) != null ? Math.round(h.t) + "°" : ""}</b><small>${num(h.ll) ? Math.round(h.ll) + " %" : ""}</small></div>`).join("");
+      return card(`${ttl}<div class="tc-row"><span class="tc-ico">${ICO[d.icono] || ""}</span>${big}<div class="tc-meta">${meta.map((m) => `<div>${esc(m)}</div>`).join("")}</div></div>` +
+        (hrs ? `<div class="tc-hours">${hrs}</div>` : ""), "tc-clima");
+    }
+    if (tipo === "divisas") {
+      const v = num(d.valor);
+      if (v == null) return "";
+      const fmt = (x) => x.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const ch = num(d.cambio), pct = num(d.pct), up = ch != null && ch > 0, down = ch != null && ch < 0;
+      const serie = (Array.isArray(d.serie) ? d.serie : []).map(num).filter((x) => x != null).slice(-12);
+      let spark = "";
+      if (serie.length >= 3) {
+        const lo = Math.min(...serie), hi = Math.max(...serie), W = 120, H = 34, k = (hi - lo) || 1;
+        const pts = serie.map((y, i) => `${(i / (serie.length - 1) * W).toFixed(1)},${(H - 3 - (y - lo) / k * (H - 6)).toFixed(1)}`).join(" ");
+        spark = `<svg class="tc-spark" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+      }
+      return card(`${ttl}<div class="tc-row"><span class="tc-big">$${esc(fmt(v))}</span>${spark}</div>
+<div class="tc-meta tc-line">${ch != null ? `<span class="${up ? "tc-up" : down ? "tc-down" : ""}">${up ? "▲" : down ? "▼" : "="} $${esc(fmt(Math.abs(ch)))}${pct != null ? ` (${esc(pct.toLocaleString("es-CO"))} %)` : ""} frente al día anterior</span>` : ""}
+${num(d.euro) != null ? `<span>Euro: $${esc(fmt(num(d.euro)))}</span>` : ""}</div>`, "tc-divisas");
+    }
+    if (tipo === "partido") {
+      const l = str(d.local, 30), v = str(d.visitante, 30), st = ["pre", "in", "post"].includes(d.estado) ? d.estado : "pre";
+      if (!l || !v) return "";
+      const logo = (u) => /^https:\/\/a\.espncdn\.com\/[\w./%-]+$/.test(String(u || "")) ? `<img class="tc-logo" src="${esc(u)}" alt="" onerror="this.style.visibility='hidden'">` : `<span class="tc-logo"></span>`;
+      const score = st === "pre" ? `<span class="tc-vs">vs</span>` : `<span class="tc-score">${esc(str(d.gl, 3))} <i>-</i> ${esc(str(d.gv, 3))}</span>`;
+      const tag = st === "in" ? `<span class="tc-live">● EN VIVO</span>` : st === "post" ? "Final" : "Próximo";
+      return card(`${ttl}<div class="tc-match"><div class="tc-team">${logo(d.logo_l)}<span>${esc(l)}</span></div>${score}<div class="tc-team">${logo(d.logo_v)}<span>${esc(v)}</span></div></div>
+<div class="tc-meta tc-line"><span>${tag}${str(d.detalle, 30) && st !== "pre" ? " · " + esc(str(d.detalle, 30)) : ""}</span><span>${esc(str(d.cuando, 30))}</span></div>`, "tc-partido");
+    }
+    if (tipo === "ruta") {
+      const dest = str(d.destino, 60), u = String(d.enlace || "");
+      if (!dest || !u.startsWith("https://www.google.com/maps/dir/?")) return "";
+      const km = num(d.km), dur = str(d.dur, 30);
+      return card(`${ttl}<div class="tc-row"><span class="tc-ico">🧭</span><div class="tc-meta">
+${str(d.origen, 60) ? `<div>${esc(str(d.origen, 60))} → <b>${esc(dest)}</b></div>` : `<div><b>${esc(dest)}</b></div>`}
+${km != null ? `<div>${esc(km.toLocaleString("es-CO"))} km${d.recta ? " en línea recta" : ""}${dur ? " · " + esc(dur) + " en carro" : ""}</div>` : ""}</div></div>
+<a class="mdlink tc-btn" href="${esc(u)}">Abrir la ruta en el mapa</a>`, "tc-ruta");
+    }
     if (tipo === "pasos") {
       const ps = (Array.isArray(d.pasos) ? d.pasos : []).map((p) => str(p, 180)).filter(Boolean).slice(0, 8);
       if (ps.length < 2) return "";
