@@ -157,6 +157,13 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Las búsquedas ya no dependen de un solo buscador (v12.118)
+
+- **Lo que pasaba:** todas las búsquedas de Jarvis (investigar, «busca en internet», precios, comparar) usaban solo DuckDuckGo. A veces DuckDuckGo responde a los programas con una página de «¿eres un robot?» y sin resultados, y Jarvis decía «No encontré fuentes en internet sobre…».
+- **Ahora:** si DuckDuckGo no da resultados, Jarvis prueba Bing y, para temas de saber (historia, ciencia, geografía…), suma Wikipedia en español. Recuerda cuál buscador funcionó y empieza por ese; uno que falló descansa 10 minutos.
+- **Sin ninguna fuente:** si de verdad no hay buscador que responda, la investigación no se queda en «no encontré»: le dice lo que sabe la IA del tema, avisando claramente que no está verificado contra fuentes.
+- **«Investiga … y me avisas»:** va directo a la investigación (que ya trabaja aparte, prepara el informe y le avisa al terminar), en vez de pasar por el «lo hago aparte» de la 12.117.
+
 ## Lo nuevo de los asistentes de 2026, en Jarvis (v12.117)
 
 1. **Tarjetas visuales** (como la voz nueva de ChatGPT): además de decir la respuesta, Jarvis deja una tarjeta en el HUD.

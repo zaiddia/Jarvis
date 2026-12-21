@@ -379,3 +379,10 @@ def check_note(ok, bad, unknown_cites, flagged=0):
     if flagged:
         parts.append(f"{flagged} fuente{'s' if flagged != 1 else ''} traía{'n' if flagged != 1 else ''} instrucciones escondidas para la IA; no las seguí")
     return "Comprobación: " + "; ".join(parts) + "."
+
+
+def knowledge_prompt(topic):
+    """12.118: sin fuentes de internet, un resumen con lo que sabe la IA (avisado como tal, sin inventar citas)."""
+    return (f"Explica en español, de forma clara y ordenada, el tema: «{topic}». Unos 4 a 6 párrafos cortos con lo principal "
+            "(contexto, hechos clave en orden, por qué importa). Solo lo que sepas con seguridad; si algo es dudoso, dilo. "
+            "No inventes fuentes, citas, cifras exactas ni enlaces.")

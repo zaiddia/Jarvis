@@ -174,6 +174,9 @@ def bg117_voice(text, t):
     task = bg117_split(text)
     if not task:
         return False
+    tn = J.normalize(task)
+    if J._RESEARCH_RE.search(tn):                       # 12.118: «investiga…» ya trabaja aparte y avisa con su informe
+        return J.research_voice(task, tn)
     short = task if len(task) <= 60 else task[:57].rsplit(" ", 1)[0] + "…"
     J.reply("Listo, lo hago aparte y le aviso cuando esté. Mientras tanto puede pedirme otra cosa.", "SEGUNDO PLANO")
 

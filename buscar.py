@@ -59,6 +59,94 @@ def parse_results(html_text, limit=6):
     return out
 
 
+# ── 12.118: más de un buscador. DuckDuckGo a veces responde a los programas con una página de «¿eres un robot?» (sin
+# resultados): entonces se prueba Bing y, para temas de saber (historia, ciencia, geografía…), Wikipedia en español.
+BING = "https://www.bing.com/search"
+WIKI = "https://es.wikipedia.org/w/api.php"
+ENGINES = ("ddg", "ddg_lite", "bing", "wiki")
+_BLOCKED = re.compile(r"anomaly-modal|challenge-form|detected unusual|unusual traffic|captcha|are you a robot|eres un robot", re.I)
+
+
+def engine_url(engine, query):
+    if engine == "ddg":
+        return "https://html.duckduckgo.com/html/?" + urllib.parse.urlencode({"q": query, "kl": "co-es"})
+    if engine == "ddg_lite":
+        return DDG_LITE + "?" + urllib.parse.urlencode({"q": query, "kl": "co-es"})
+    if engine == "bing":
+        return BING + "?" + urllib.parse.urlencode({"q": query, "setlang": "es", "cc": "CO", "count": 10})
+    return WIKI + "?" + urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": query, "format": "json",
+                                                "srlimit": 6, "utf8": 1})
+
+
+def blocked(html_text):
+    """¿El buscador respondió con una página de verificación en vez de resultados?"""
+    return bool(_BLOCKED.search((html_text or "")[:20000]))
+
+
+_BING_ITEM = re.compile(r'<li class="b_algo"(.*?)</li>', re.I | re.S)
+_BING_A = re.compile(r'<h2[^>]*>\s*<a[^>]*href="([^"]+)"[^>]*>(.*?)</a>', re.I | re.S)
+_BING_P = re.compile(r'<p[^>]*>(.*?)</p>', re.I | re.S)
+
+
+def _bing_real(href):
+    """Bing a veces envuelve el enlace: bing.com/ck/a?…&u=a1<url en base64>."""
+    href = html.unescape(href or "")
+    if "bing.com/ck/a" in href:
+        m = re.search(r"[?&]u=a1([^&]+)", href)
+        if m:
+            import base64
+            raw = m.group(1)
+            try:
+                return base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)).decode("utf-8", "replace")
+            except (ValueError, UnicodeError):
+                return ""
+    return href
+
+
+def parse_bing(html_text, limit=6):
+    out, seen = [], set()
+    for block in _BING_ITEM.findall(html_text or ""):
+        a = _BING_A.search(block)
+        if not a:
+            continue
+        url, title = _bing_real(a.group(1)), _clean(a.group(2))
+        if not title or not url.startswith("http"):
+            continue
+        host = urllib.parse.urlsplit(url).netloc.replace("www.", "")
+        if host in seen:
+            continue
+        seen.add(host)
+        p = _BING_P.search(block)
+        out.append({"titulo": title, "url": url, "fuente": host, "resumen": _clean(p.group(1)) if p else ""})
+        if len(out) >= limit:
+            break
+    return out
+
+
+def parse_wiki(json_text, limit=6):
+    import json as _json
+    try:
+        items = ((_json.loads(json_text or "{}").get("query") or {}).get("search")) or []
+    except ValueError:
+        return []
+    out = []
+    for it in items[:limit]:
+        title = str(it.get("title") or "")
+        if not title:
+            continue
+        out.append({"titulo": title + " — Wikipedia", "url": "https://es.wikipedia.org/wiki/" + urllib.parse.quote(title.replace(" ", "_")),
+                    "fuente": "es.wikipedia.org", "resumen": _clean(it.get("snippet") or "")})
+    return out
+
+
+def parse_engine(engine, text, limit=6):
+    if engine in ("ddg", "ddg_lite"):
+        return [] if blocked(text) else parse_results(text, limit)
+    if engine == "bing":
+        return [] if blocked(text) else parse_bing(text, limit)
+    return parse_wiki(text, limit)
+
+
 def persona():
     """Quién es Jarvis en este texto. modos.py lo cambia según el modo (12.26: no todo es del colegio)."""
     return "el asistente personal de una persona en Colombia"

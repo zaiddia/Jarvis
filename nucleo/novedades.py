@@ -132,14 +132,41 @@ def _raw_tail(text, n_words):
 
 
 def _web_results(query):
+    return J.ws118_search(query)
+
+
+_ws118 = {"best": None, "fail": {}}
+
+
+def ws118_search(query, limit=6, wiki=False):
+    """12.118: busca en internet probando varios buscadores. Empieza por el último que funcionó; uno que respondió
+    con «¿eres un robot?» o falló se deja descansar 10 minutos. wiki=True (investigaciones): suma Wikipedia en español.
+    → [{titulo, url, fuente, resumen}]"""
+    now = time.time()
+    order = [e for e in buscar.ENGINES if e != "wiki"]
+    if _ws118["best"] in order:
+        order.remove(_ws118["best"])
+        order.insert(0, _ws118["best"])
+    order.sort(key=lambda e: now - _ws118["fail"].get(e, 0) < 600)              # los que fallaron hace poco, al final
     results = []
-    for lite in (False, True):
+    for eng in order:
         try:
-            results = buscar.parse_results(J._get_text(buscar.search_url(query, lite=lite), timeout=12))
-        except Exception as e:
-            J.log_terminal(f"Búsqueda web: {e}", "AVISO")
+            results = buscar.parse_engine(eng, J._get_text(buscar.engine_url(eng, query), timeout=10), limit)
+        except Exception as e:                                                  # noqa: BLE001
+            J.log_terminal(f"Búsqueda ({eng}): {str(e)[:100]}", "AVISO")
+            results = []
         if results:
+            _ws118["best"] = eng
             break
+        _ws118["fail"][eng] = now
+        J.log_terminal(f"Búsqueda: {eng} no dio resultados para «{query[:60]}»; pruebo otro buscador.", "AVISO")
+    if wiki or not results:
+        try:
+            extra = buscar.parse_engine("wiki", J._get_text(buscar.engine_url("wiki", query), timeout=10), 3 if results else limit)
+        except Exception:                                                       # noqa: BLE001
+            extra = []
+        known = {r["url"] for r in results}
+        results += [r for r in extra if r["url"] not in known]
     return results
 
 
@@ -277,7 +304,7 @@ def novedades_start():
     threading.Thread(target=_brief_catchup, daemon=True, name="reporte-al-abrir").start()
 
 
-__all__ = ['PTT_GRACE', 'PTT_HOLD', '_BRIEF', '_COMPARE', '_NOT_WEB', '_PRICE', '_VID_OFF', '_VID_ON', '_VID_URL', '_brief_catchup', '_mode_answer', '_raw_tail',
+__all__ = ['ws118_search', '_ws118', 'PTT_GRACE', 'PTT_HOLD', '_BRIEF', '_COMPARE', '_NOT_WEB', '_PRICE', '_VID_OFF', '_VID_ON', '_VID_URL', '_brief_catchup', '_mode_answer', '_raw_tail',
            '_web_results', 'brief_catchup_due', 'brief_voice', 'compare_search', 'handle_ptt', 'handle_video_closed', 'handle_video_ping',
            'novedades_start', 'price_search', 'ptt', 'ptt_set', 'search_modes_voice', 'video', 'video_close', 'video_find', 'video_mic_muted',
            'video_show', 'hudvideo_voice']

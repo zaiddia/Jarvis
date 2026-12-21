@@ -190,14 +190,7 @@ def web_search(query):
     J.reply(f"Busco en internet sobre {query}…", "INTERNET")
 
     def work():
-        results = []
-        for lite in (False, True):
-            try:
-                results = buscar.parse_results(J._get_text(buscar.search_url(query, lite=lite), timeout=12))
-            except Exception as e:
-                J.log_terminal(f"Búsqueda web: {e}", "AVISO")
-            if results:
-                break
+        results = J.ws118_search(query)              # 12.118: varios buscadores
         if not results:
             J.reply("No pude buscar en internet en este momento. Inténtalo de nuevo en un momento.", "INTERNET")
             return

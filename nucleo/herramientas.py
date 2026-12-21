@@ -270,15 +270,7 @@ def research_voice(text, t):
 def _sources_for(plan):
     groups = []
     for q in plan:
-        res = []
-        for lite in (False, True):
-            try:
-                res = buscar.parse_results(J._get_text(buscar.search_url(q, lite=lite), timeout=12), limit=6)
-            except Exception as e:
-                J.log_terminal(f"Investigación, búsqueda «{q}»: {e}", "AVISO")
-            if res:
-                break
-        groups.append(res)
+        groups.append(J.ws118_search(q, 6, wiki=True))   # 12.118: varios buscadores y Wikipedia
     return investigar.merge_results(groups)
 
 
@@ -374,6 +366,14 @@ def research(topic, sync=False, folder=None, full=False, minutes=0):
             sources = J._sources_for_more(plan, n_src) if n_src > investigar.MAX_SOURCES else J._sources_for(plan)
             if not sources:
                 out["msg"] = f"No encontré fuentes en internet sobre {topic}. Prueba con otras palabras."
+                if ai_ok:                                  # 12.118: al menos lo que sabe la IA, dicho como tal
+                    try:
+                        txt = J.ai_chat([{"role": "user", "content": investigar.knowledge_prompt(topic)}], max_tokens=900).strip()
+                        if txt:
+                            out["msg"] = ("Los buscadores no me respondieron, así que no pude leer fuentes en internet. Esto es lo "
+                                          "que sé del tema, sin verificar contra fuentes:\n" + txt)
+                    except Exception as e:                 # noqa: BLE001
+                        J.log_terminal(f"Investigación sin fuentes: {e}", "AVISO")
                 return
             research_state["stage"] = "leo"
             with ThreadPoolExecutor(max_workers=6) as ex:
@@ -457,15 +457,7 @@ def research(topic, sync=False, folder=None, full=False, minutes=0):
 def _sources_for_more(plan, limit):
     groups = []
     for q in plan:
-        res = []
-        for lite in (False, True):
-            try:
-                res = buscar.parse_results(J._get_text(buscar.search_url(q, lite=lite), timeout=12), limit=8)
-            except Exception as e:
-                J.log_terminal(f"Investigación, búsqueda «{q}»: {e}", "AVISO")
-            if res:
-                break
-        groups.append(res)
+        groups.append(J.ws118_search(q, 8, wiki=True))   # 12.118
     return investigar.merge_results(groups, limit=limit)
 
 
