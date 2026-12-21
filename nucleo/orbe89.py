@@ -170,7 +170,8 @@ def _of_move(x, y):
 def _of_win_pos(center, side, s):
     """Dónde va la ventana para que el centro del orbe quede en `center`. El nativo (12.114) es solo el orbe."""
     if _of_native() is not None:
-        return round(center[0] - OF.ORB / 2 * s), round(center[1] - OF.ORB / 2 * s)
+        half = _of_native().half()                                             # 12.116: su tamaño real (orbe o menú)
+        return round(center[0] - half), round(center[1] - half)
     return OF.win_pos(center[0], center[1], side, s)
 
 
@@ -186,6 +187,9 @@ def _of_loop():
         try:
             hwnd = _of_hwnd()
             if not hwnd or of89["drag"]:
+                continue
+            nat = _of_native()
+            if nat is not None and (nat.menu or nat.hold_still()):               # 12.116: menú abierto o no molestar
                 continue
             tick += 1
             if tick % 30 == 1 and _of_native() is None and not _of_has_shape(hwnd):                     # 12.113: sin su forma se ve un recuadro gris
@@ -433,8 +437,11 @@ def of_on_drag(data=None):
     of89["last_pos"] = (nx, ny)
     if phase == "end":
         s = _of_scale(hwnd)
-        ox, oy = (0, 0) if _of_native() is not None else OF.orb_local(of89["side"])
-        cx, cy = nx + (ox + OF.ORB / 2) * s, ny + (oy + OF.ORB / 2) * s
+        if _of_native() is not None:
+            cx, cy = nx + _of_native().half(), ny + _of_native().half()
+        else:
+            ox, oy = OF.orb_local(of89["side"])
+            cx, cy = nx + (ox + OF.ORB / 2) * s, ny + (oy + OF.ORB / 2) * s
         of89.update(center=(cx, cy), chase=False)               # donde lo soltó: no sale detrás del puntero
         _of_set(orb_pos=f"{int(cx)},{int(cy)}")                 # «fijo» lo deja aquí; «borde» usa la altura
         of89["drag"] = None
@@ -458,6 +465,28 @@ def orbe89_voice(text, t):
         of_close()
         J.hud_show()
         J.reply("Listo, quité el orbe. Vuelvo al panel de siempre.")
+        return True
+    if kind == "tamano":                                # 12.116
+        new = OF.next_size(J.settings.get("orb_size", 1.0), cmd[1])
+        _of_set(orb_size=new)
+        word = "normal" if cmd[1] == 0 else "más grande" if cmd[1] > 0 else "más pequeño"
+        edge = new in (OF.SIZE_MIN, OF.SIZE_MAX) and cmd[1] != 0
+        J.reply(f"Listo, el orbe {word}." + (" Ese es el límite." if edge else "")
+                + ("" if _of_native() is not None or not J.settings.get("orb_float") else " El tamaño se nota en el orbe transparente (Ajustes)."))
+        return True
+    if kind == "figura":                                # 12.116: las partículas forman la hora o el clima
+        if _of_native() is None:
+            if not J.settings.get("orb_float"):
+                J.reply("Primero dígame «muéstrame el orbe» y luego se lo muestro ahí.")
+            else:
+                J.reply("Eso lo hace el orbe con transparencia real; actívelo en Ajustes, sección del orbe.")
+            return True
+        if cmd[1] == "hora":
+            txt = J.on116_show_time()
+            h, m = txt.split(":")
+            J.reply(f"Son las {int(h)}{'' if m == '00' else ':' + m}.")
+        else:
+            J.reply(J.on116_show_weather())
         return True
     if kind == "panel":                                 # 12.113
         _of_set(orb_panel_auto=cmd[1])

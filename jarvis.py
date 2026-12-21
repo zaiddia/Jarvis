@@ -59,7 +59,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.115"
+VERSION = "12.116"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -953,6 +953,8 @@ DEFAULT_SETTINGS = {
     "hud_text_size": "normal",     # 11.8: tamaño de la letra del HUD: "normal", "grande" o "proyector"
     "orb_3d": False,               # 12.110: el orbe como esfera 3D de partículas con anillos
     "orb_beat": False,             # 12.110: el orbe palpita al ritmo de la voz de Jarvis
+    "orb_size": 1.0,               # 12.116: tamaño del orbe nativo (0,6 a 1,8)
+    "orb_hide_fullscreen": True,   # 12.116: se esconde con videos, presentaciones o juegos en pantalla completa
     "orb_native": True,            # 12.114: el orbe flotante con transparencia real (sin recuadro); False = el de página
     "orb_panel_auto": False,       # 12.113: el orbe flotante abre solo su panel con cada respuesta (si no: tocarlo)
     "hud_avatar": False,           # 12.0: rostro holográfico en lugar del reactor
@@ -1103,7 +1105,7 @@ LEGACY_DEFAULT_MODELS = {"gemini_model": ("gemini-2.5-flash", "gemini-2.0-flash"
 RANGES = {
     "tts_rate": (-50, 50), "tts_volume": (-50, 50), "tts_pitch": (-50, 50),
     "wake_window": (3, 30), "followup_listen": (0, 20), "live_idle": (5, 120), "live_barge_level": (5, 80), "history_turns": (0, 30), "ai_temperature": (0.0, 2.0),
-    "mic_device": (-1, 999), "hud_opacity": (30, 100), "hud_hide_secs": (2, 60),
+    "mic_device": (-1, 999), "hud_opacity": (30, 100), "hud_hide_secs": (2, 60), "orb_size": (0.6, 1.8),
     "night_hour": (17, 23), "adventure_secs": (20, 300),            # 12.0
     "cloud_hour": (0, 23),                                          # 12.8
     "battery_low": (10, 50),                                        # 12.9

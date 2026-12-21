@@ -157,6 +157,23 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## El orbe con habilidades (v12.116)
+
+El orbe transparente (12.114) ahora le cuenta cosas de un vistazo, sin texto:
+
+1. **Avisos en órbita:** un punto ámbar girando alrededor por cada aviso sin leer (hasta 8).
+2. **Temporizador:** un anillo que se vacía mientras corre; se pone ámbar al final y rojo en los últimos segundos.
+3. **Micrófono:** gris y tenue si está en pausa; rojo si falla (solo lee el estado).
+4. **Sin internet:** un anillo rojo que parpadea. **Batería baja:** el halo late en ámbar (con el mismo límite de Ajustes).
+5. **Salió bien o mal:** un anillo verde cuando la respuesta dice que algo quedó hecho («Listo…») y rojo cuando no se pudo.
+6. **Figuras con partículas:** «muéstrame la hora en el orbe» → las partículas forman la hora; «el clima en el orbe» → el ícono del clima (sol, nube, lluvia, tormenta) y luego la temperatura.
+7. **Tamaño:** «orbe más grande», «orbe más pequeño», «orbe tamaño normal» (o en Ajustes).
+8. **Pantalla completa:** con un video, una presentación o un juego a pantalla completa se esconde solo; vuelve al terminar o cuando usted le habla.
+9. **Menú radial:** clic derecho sobre el orbe → Panel, Micrófono, Captura, Hora, Clima y Quitar alrededor del orbe.
+10. **No molestar:** en clase, en videollamadas o con «no molestar», el orbe se atenúa y se queda quieto (no sigue al puntero).
+
+Si el equipo va justo, el orbe baja solo los cuadros por segundo para no frenar lo demás.
+
 ## Píldora futurista y un HUD más ágil (v12.115)
 
 - **La píldora** (el HUD escondido en el borde) ahora es de vidrio oscuro teñido con los colores del HUD: toma el color del tema que tenga puesto (cian, violeta, verde, ámbar…) y, con el estilo Stark, sus tres colores. Tiene una línea de energía que la recorre y un anillo que gira alrededor del punto; ambos van más rápido cuando Jarvis escucha, piensa o habla.

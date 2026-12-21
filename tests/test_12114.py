@@ -71,6 +71,9 @@ class FakeOrb:
     def restore(self): self.calls.append("restore")
     def show(self): self.calls.append("show")
     def attention(self): self.calls.append("attention")
+    def half(self): return 120 * self.scale / 2
+    def hold_still(self): return False
+    menu = None
 
 
 def test_abre_el_nativo_y_no_la_pagina(jv, ask, monkeypatch):

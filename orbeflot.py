@@ -172,6 +172,15 @@ _PANEL_OFF = re.compile(r"^(?:solo|solamente|unicamente) (?:el )?orbe(?: solo)?$
                         r"(?:recuadro|panel|cuadro|texto)(?: gris)? del orbe)$|^que el orbe no muestre (?:las |mis |tus )?respuestas$|^no muestres (?:las )?respuestas en el orbe$")
 _PANEL_ON = re.compile(r"^que el orbe muestre (?:las |tus )?respuestas$|^muestra (?:las |tus )?respuestas (?:en|junto al) (?:el )?orbe$"
                        r"|^(?:pon|activa) el panel del orbe$")
+_FIG_TIME = re.compile(r"^(?:(?:muestrame|muestra|ensename|ensena|pon|ponme|dibuja|dibujame|forma) )?(?:la )?hora en el orbe$"
+                       r"|^que el orbe (?:me )?(?:muestre|diga|dibuje|forme) la hora$|^el orbe con la hora$")
+_FIG_WEATHER = re.compile(r"^(?:(?:muestrame|muestra|ensename|ensena|pon|ponme|dibuja|dibujame|forma) )?(?:el )?(?:clima|tiempo) en el orbe$"
+                          r"|^que el orbe (?:me )?(?:muestre|diga|dibuje|forme) el clima$|^el orbe con el clima$")
+_BIG = re.compile(r"^(?:el )?orbe (?:mas|un poco mas) grande$|^(?:agranda|agrandame|aumenta|haz mas grande|crece) (?:el |al )?orbe$"
+                  r"|^(?:pon|ponme|haz) (?:el )?orbe mas grande$")
+_SMALL = re.compile(r"^(?:el )?orbe (?:mas|un poco mas) (?:pequeno|chico|chiquito)$|^(?:achica|achicame|reduce|encoge|haz mas pequeno) (?:el |al )?orbe$"
+                    r"|^(?:pon|ponme|haz) (?:el )?orbe mas (?:pequeno|chico)$")
+_NORMAL = re.compile(r"^(?:el )?orbe (?:de |a su |en su )?tamano normal$|^(?:pon|deja|vuelve) (?:el )?orbe (?:de |a su |en su |al )?tamano normal$")
 _SPLIT = re.compile(r"\b(muestra|ensena|pon|saca|abre|trae|activa|quita) me\b")
 _OFF = re.compile(rf"^(?:quita|quitame|desactiva|apaga|cierra|oculta|esconde)\s+{_ORB}$|^sin orbe(?: flotante)?$")
 _FOLLOW = re.compile(r"^(?:orbe\s+)?(?:sigueme|siguenme)$|^que el orbe me siga$|^orbe sigue (?:al|el) (?:raton|mouse|cursor|puntero)$"
@@ -184,11 +193,21 @@ _COLOR = re.compile(r"^(?:pon\s+(?:el\s+)?orbe|orbe|cambia el color del orbe a|e
 
 
 def parse(t, orb_on=False):
-    """→ ("on",) | ("on3d",) | ("off",) | ("panel", bool) | ("modo", m) | ("color", c) | None. t ya viene normalizado (sin tildes, minúsculas)."""
+    """→ ("on",) | ("on3d",) | ("off",) | ("panel", bool) | ("figura", "hora"|"clima") | ("tamano", -1|0|1) | ("modo", m) | ("color", c) | None. t ya viene normalizado (sin tildes, minúsculas)."""
     t = re.sub(r"\s+", " ", str(t or "")).strip()
     t = _SPLIT.sub(r"\1me", t)                          # 12.112: el reconocedor a veces separa «muestra me», «pon me»…
     if _OFF.match(t):
         return ("off",)
+    if _FIG_TIME.match(t):                              # 12.116: las partículas forman la hora o el clima
+        return ("figura", "hora")
+    if _FIG_WEATHER.match(t):
+        return ("figura", "clima")
+    if _BIG.match(t):                                   # 12.116: el tamaño del orbe
+        return ("tamano", 1)
+    if _SMALL.match(t):
+        return ("tamano", -1)
+    if _NORMAL.match(t):
+        return ("tamano", 0)
     if _PANEL_OFF.match(t):                             # 12.113: el orbe solo, sin el recuadro de la respuesta
         return ("panel", False)
     if _PANEL_ON.match(t):
@@ -213,3 +232,17 @@ def parse(t, orb_on=False):
 __all__ = ["ORB", "GAP", "PANEL_W", "WIN_W", "WIN_H", "TETHER", "OFFSET", "MODES", "MODE_TEXT", "COLORS", "COLOR_WORDS",
            "orb_local", "panel_local", "regions", "win_pos", "choose_side", "clamp_center", "follow_target", "edge_center",
            "step", "next_center", "area_anchor", "start_center", "parse_pos", "bubble_text", "parse"]
+
+
+SIZE_STEP, SIZE_MIN, SIZE_MAX = .2, .6, 1.8
+
+
+def next_size(cur, step):
+    """El tamaño del orbe tras «más grande» (1), «más pequeño» (-1) o «normal» (0)."""
+    if step == 0:
+        return 1.0
+    try:
+        cur = float(cur)
+    except (TypeError, ValueError):
+        cur = 1.0
+    return round(max(SIZE_MIN, min(SIZE_MAX, cur + step * SIZE_STEP)), 2)
