@@ -157,6 +157,13 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Qwen4 35B sin censura, gratis con Inferway (v12.121)
+
+- **Nuevo proveedor Inferway**, con el mismo modelo `qwen/qwen4-35b-a3b-uncensored`. En Ajustes › Inteligencia artificial elija «Inferway (Qwen4 35B sin censura, gratis cada día)», pegue la clave (inferway.ai/console/keys) y pulse «Probar».
+- **Gratis hasta 1,5 millones de tokens al día** (se renueva a las 7 p. m. de Colombia). Si le pone saldo a la cuenta, cobra por uso.
+- **«Cambia a la IA sin censura»** usa Inferway si tiene su clave; si no, Infron.
+- Mismas reglas de la 12.120: nunca entra solo y no es para estudiantes.
+
 ## Qwen4 35B sin censura, solo si usted lo elige (v12.120)
 
 - **Nuevo proveedor Infron**, con el modelo `qwen/qwen4-35b-a3b-uncensored`. En Ajustes › Inteligencia artificial elija «Infron (Qwen4 35B sin censura)», pegue la clave (infron.ai/dashboard/apiKeys) y pulse «Probar». Después: «cambia a la IA sin censura».

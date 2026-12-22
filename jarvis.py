@@ -59,7 +59,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.120"
+VERSION = "12.121"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -697,6 +697,15 @@ PROVIDERS = {
                        key_url="https://openrouter.ai/keys", key_hint="sk-or-…",
                        note="Una sola clave para modelos de muchas marcas (Claude, GPT, Llama, DeepSeek…)."),
     # 12.120: «manual» = solo si tú la eliges (nunca de respaldo, ni en el consejo de IA); «only_models» = no sale de esos modelos
+    "inferway": dict(label="Inferway (Qwen4 35B sin censura, gratis cada día)", short="Inferway (sin censura)", kind="openai", group="cloud",   # 12.121
+                     base="https://api.inferway.ai/v1", model="qwen/qwen4-35b-a3b-uncensored", vision=True,
+                     models=["qwen/qwen4-35b-a3b-uncensored"], only_models=True, manual=True,
+                     prefer=[r"^qwen/qwen4-35b-a3b-uncensored$"], thinks=True, quick_no_think=True, min_tokens=2048,
+                     key_url="https://inferway.ai/console/keys", key_hint="inferway_live_…",
+                     note="Qwen4 35B A3B modificado para que casi no rechace preguntas: puede dar respuestas inapropiadas o peligrosas, "
+                          "no lo uses con estudiantes ni para material de clase sin revisarlo. Gratis hasta 1,5 millones de tokens al día "
+                          "(se renueva a las 7 p. m. de Colombia). Si le pones saldo a la cuenta, cobra por uso. "
+                          "Jarvis solo lo usa si tú lo eliges."),
     "infron": dict(label="Infron (Qwen4 35B sin censura)", short="Infron (sin censura)", kind="openai", group="cloud",
                    base="https://llm.onerouter.pro/v1", model="qwen/qwen4-35b-a3b-uncensored", vision=True,
                    models=["qwen/qwen4-35b-a3b-uncensored", "qwen/qwen4-35b-a3b-uncensored:free"], only_models=True, manual=True,
@@ -1279,7 +1288,7 @@ ENV_ALIASES = {
     "CHATGPT_API_KEY": "chatgpt_api_key", "DEEPSEEK_API_KEY": "deepseek_api_key",
     "MOONSHOT_API_KEY": "kimi_api_key", "KIMI_API_KEY": "kimi_api_key",
     "XAI_API_KEY": "xai_api_key", "MISTRAL_API_KEY": "mistral_api_key",
-    "GROQ_API_KEY": "groq_api_key", "NVIDIA_API_KEY": "nvidia_api_key", "NVAPI_KEY": "nvidia_api_key", "ITERACOMPUTE_API_KEY": "iteracompute_api_key", "SENSENOVA_API_KEY": "sensenova_api_key", "ZAI_API_KEY": "zai_api_key", "ZHIPUAI_API_KEY": "zai_api_key", "FISH_API_KEY": "fish_api_key", "OPENROUTER_API_KEY": "openrouter_api_key", "INFRON_API_KEY": "infron_api_key",
+    "GROQ_API_KEY": "groq_api_key", "NVIDIA_API_KEY": "nvidia_api_key", "NVAPI_KEY": "nvidia_api_key", "ITERACOMPUTE_API_KEY": "iteracompute_api_key", "SENSENOVA_API_KEY": "sensenova_api_key", "ZAI_API_KEY": "zai_api_key", "ZHIPUAI_API_KEY": "zai_api_key", "FISH_API_KEY": "fish_api_key", "OPENROUTER_API_KEY": "openrouter_api_key", "INFRON_API_KEY": "infron_api_key", "INFERWAY_API_KEY": "inferway_api_key",
 }
 env_overrides = {}
 _file_values = {}
