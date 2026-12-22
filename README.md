@@ -157,6 +157,14 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Lo útil de Locally Uncensored, a la manera de Jarvis (v12.119)
+
+Se revisó Locally Uncensored v3.1.8 (estudio de IA local: chat, imágenes, video y agentes). Su licencia es AGPL-3.0, así que no se copió código: se tomaron ideas y se hicieron a la manera de Jarvis.
+
+- **Encuentra los motores de IA que ya tiene:** «¿qué motores de IA tengo?» mira en este mismo equipo si están abiertos Ollama, LM Studio, Jan, KoboldCpp, llama.cpp, LocalAI, vLLM, GPT4All o la «Local API» de Locally Uncensored, y dice qué modelos tiene cada uno. «Usa LM Studio» (o el que sea) lo deja como la IA de Jarvis. En Ajustes, sección de la IA: «Buscar motores» y el botón «Usar». Si un motor pide clave, se pone en Ajustes, nunca por chat.
+- **Fotos HEIC del iPhone:** se pueden arrastrar o adjuntar al chat; Jarvis las convierte a JPG para leerlas.
+- **No se integró:** los modelos «sin censura» (a los que les quitan los límites de seguridad), el control del ratón y el teclado, ni la generación local de imágenes y video (pide una tarjeta gráfica de 6 a 8 GB o más). Lo demás que trae (comparar modelos, voz local, agentes con permiso, acceso desde el celular con QR) Jarvis ya lo tenía.
+
 ## Las búsquedas ya no dependen de un solo buscador (v12.118)
 
 - **Lo que pasaba:** todas las búsquedas de Jarvis (investigar, «busca en internet», precios, comparar) usaban solo DuckDuckGo. A veces DuckDuckGo responde a los programas con una página de «¿eres un robot?» y sin resultados, y Jarvis decía «No encontré fuentes en internet sobre…».

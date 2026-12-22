@@ -59,7 +59,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.118"
+VERSION = "12.119"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1872,6 +1872,8 @@ def process_command(text):
             return
         if orbe89_voice(text, t):                     # 12.89: el orbe flotante (encender, modos y color)
             return
+        if mo119_voice(text, t):                      # 12.119: «¿qué motores de IA tengo?», «usa LM Studio»
+            return
         if sc117_voice(text, t):                      # 12.117: «agenda la fecha que está en mi pantalla», «guarda en notas…»
             return
         if claro81_voice(text, t):                    # 12.81: respuestas con dibujo y dictado limpio (encender / apagar)
@@ -2906,6 +2908,7 @@ from nucleo.interprete87 import *  # noqa: F401,F403,E402
 from nucleo.mapavivo88 import *  # noqa: F401,F403,E402
 from nucleo.orbenativo114 import *  # noqa: F401,F403,E402
 from nucleo.asistente117 import *  # noqa: F401,F403,E402
+from nucleo.motores119 import *  # noqa: F401,F403,E402
 from nucleo.orbe89 import *  # noqa: F401,F403,E402
 from nucleo.conexion93 import *  # noqa: F401,F403,E402
 from nucleo.maravillas94 import *  # noqa: F401,F403,E402

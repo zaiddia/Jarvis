@@ -15,7 +15,7 @@ AREAS = [
      r"cortesia|interprete87|vivo|vivoqr|envivo|audio_compat|agilidad|agil|guiavoz)$"),
     ("ia", "Cerebro (IA)", r"^(ia|cerebro.*|enrutador|ialocal|motor|motorlocal|nvmodelos|ligero.*|estadoia|iaencasa|comprension|frasesnl|razonar|"
      r"calidad|respcache|rapido.*|afinar|afina\d+|verificar|escudo|seguro76|envios|mcp_cliente|jarvis_mcp|conectores|conectar|herramientas|"
-     r"habilidades|guias|investigar|buscar|agentes|biblio76|biblioref|fuentes|aprende|aprendizaje|errores|confianza|instante|instantes|"
+     r"habilidades|guias|investigar|buscar|motores\d*|agentes|biblio76|biblioref|fuentes|aprende|aprendizaje|errores|confianza|instante|instantes|"
      r"cerebrolocal|visual|claro81|conexion\d*|excelencia77|choques|pulir57|nuevas52|funciones70|listo71|auto72|general66|modos|reglas|mapavivo.*)$"),
     ("aula", "Aula y docencia", r"^(aula.*|clase.*|docente.*|estudiantes|seguimiento|horario|boletin.*|examenes|icfes|saber|tecnoreto|retos|zeti|"
      r"calificar|revision|maestria|maestro|tutoria|lecciones|planeacion|periodos|recuperacion|convivencia|colegio.*|cole67|festivos|"

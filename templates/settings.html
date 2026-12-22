@@ -601,6 +601,12 @@
         <div class="row"><button class="btn btn-ghost" type="button" id="btn-nv-bench">Comparar velocidad</button></div>
         <div id="nv-list"></div>
       </div>
+      <div class="field stack">
+        <div class="ft"><label>Motores de IA ya instalados en este equipo (12.119)</label><p>Si usa Ollama, LM Studio, Jan, KoboldCpp, llama.cpp, LocalAI, vLLM, GPT4All u otro programa de IA local, Jarvis lo encuentra (solo mira este equipo) y se conecta con un clic. También: «Jarvis, ¿qué motores de IA tengo?» y «usa LM Studio».</p>
+          <p class="status" id="mo-status"></p></div>
+        <div class="row"><button class="btn btn-ghost" type="button" id="btn-mo-scan">Buscar motores</button></div>
+        <div id="mo-list"></div>
+      </div>
       {% for pid, p in providers.items() if p.group == "cloud" %}
       <div data-provider="{{ pid }}" hidden>
         <div class="field stack">

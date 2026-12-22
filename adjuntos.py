@@ -24,7 +24,7 @@ items = []                     # los últimos adjuntos: [{"id", "nombre", "tipo"
 MAX_BYTES = 18_000_000
 MAX_MEDIA = 300_000_000        # 12.23: audios y videos (se suben por partes)
 MEDIA = ("audio", "video")
-KINDS = {"imagen": (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".tiff"), "pdf": (".pdf",), "word": (".docx",),
+KINDS = {"imagen": (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".tiff", ".heic", ".heif"), "pdf": (".pdf",), "word": (".docx",),
          "excel": (".xlsx", ".xlsm"), "csv": (".csv", ".tsv"), "powerpoint": (".pptx",), "texto": (".txt", ".md", ".json", ".html", ".htm", ".py",
                                                                                                    ".js", ".css", ".xml", ".java", ".c", ".h", ".cpp", ".cc", ".hpp",
                                                                                                    ".cs", ".php", ".sql", ".sh", ".bat", ".ps1", ".ino", ".kt",
@@ -76,11 +76,31 @@ def add(name, data):
     k = kind_of(name)
     if not k:
         raise ValueError("ese tipo de archivo no lo puedo leer (imágenes, PDF, Word, Excel, CSV, PowerPoint, texto, audio o video)")
+    if name.lower().endswith((".heic", ".heif")):       # 12.119: fotos del iPhone → JPG (la IA y el HUD no leen HEIC)
+        name, data = heic_to_jpg(name, data)
     aid = uuid.uuid4().hex[:8]
     path = os.path.join(_dir, f"{aid}_{name}")
     with open(path, "wb") as f:
         f.write(data)
     return _register(aid, name, k, path, len(data))
+
+
+def heic_to_jpg(name, data):
+    """Convierte una foto HEIC/HEIF (iPhone) a JPG. → (nombre .jpg, bytes). ValueError si no se puede."""
+    import io
+    try:
+        import pillow_heif
+        from PIL import Image
+        pillow_heif.register_heif_opener()
+        im = Image.open(io.BytesIO(data))
+        im = im.convert("RGB")
+        out = io.BytesIO()
+        im.save(out, "JPEG", quality=90)
+    except ImportError:
+        raise ValueError("para fotos HEIC del iPhone falta el complemento pillow-heif (pip install pillow-heif)") from None
+    except Exception as e:                                                      # noqa: BLE001
+        raise ValueError(f"no pude abrir esa foto HEIC ({e})") from None
+    return os.path.splitext(name)[0] + ".jpg", out.getvalue()
 
 
 def add_path(name, src):

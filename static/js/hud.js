@@ -1385,7 +1385,7 @@
   }
 
   /* 11.6: subir archivos al chat (clip, arrastrar o pegar): leerlos, preguntarles y convertirlos */
-  const OK_EXT = /\.(png|jpe?g|webp|gif|bmp|tiff?|pdf|docx|xlsx|xlsm|csv|tsv|pptx|txt|md|json|html?|xml)$/i;
+  const OK_EXT = /\.(png|jpe?g|webp|gif|bmp|tiff?|heic|heif|pdf|docx|xlsx|xlsm|csv|tsv|pptx|txt|md|json|html?|xml)$/i;
   /* 12.23: audios y videos (para transcribir). Van por partes de 3 MB, así que pueden pesar hasta 300 MB. */
   const MEDIA_EXT = /\.(mp3|wav|m4a|ogg|oga|opus|aac|flac|wma|amr|weba|mp4|mov|mkv|webm|avi|3gp|m4v|wmv)$/i;
   const MEDIA_MAX = 300 * 1024 * 1024, PART = 3 * 1024 * 1024;

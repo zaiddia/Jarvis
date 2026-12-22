@@ -34,5 +34,6 @@ pypdfium2<6
 imageio-ffmpeg<0.9
 playwright<2
 fpdf2<3
+pillow-heif<2
 numpy<3
 pyinstaller<7

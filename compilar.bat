@@ -39,6 +39,7 @@ python -c "import faster_whisper" 2>nul && set "ML=%ML% --collect-all faster_whi
 python -c "import imageio_ffmpeg" 2>nul && set "ML=%ML% --collect-all imageio_ffmpeg"
 python -c "import playwright" 2>nul && set "ML=%ML% --collect-all playwright"
 python -c "import fpdf" 2>nul && set "ML=%ML% --collect-all fpdf"
+python -c "import pillow_heif" 2>nul && set "ML=%ML% --collect-all pillow_heif"
 pyinstaller --noconfirm --clean --onedir --windowed --name jarvis --icon "%ICONO%" ^
   --add-data "model_es;model_es" ^
   --add-data "templates;templates" ^

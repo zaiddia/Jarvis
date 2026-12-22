@@ -335,6 +335,27 @@
       list.appendChild(row);
     });
   }
+  function renderMo(r) {                                    // 12.119: motores de IA local encontrados
+    const st = $("#mo-status"), list = $("#mo-list");
+    if (!st || !r) return;
+    st.textContent = r.msg || "";
+    list.textContent = "";
+    (r.motores || []).forEach((m) => {
+      const row = document.createElement("div"); row.className = "row"; row.style.margin = "4px 0";
+      const lab = document.createElement("span"); lab.className = "status" + (m.clave ? " err" : " ok"); lab.style.flex = "1";
+      lab.textContent = `${m.nombre} · puerto ${m.puerto}: ` + (m.clave ? "pide clave (póngala en «Personalizado»)" :
+        (m.modelos || []).length ? (m.modelos || []).slice(0, 3).join(", ") : "sin modelos cargados");
+      row.appendChild(lab);
+      if (!m.clave && (m.modelos || []).length) {
+        const b = document.createElement("button"); b.className = "btn btn-ghost"; b.type = "button"; b.textContent = "Usar";
+        b.addEventListener("click", () => socket.emit("motores", { action: "usar", id: m.id }, (x) => { renderMo(x); toast(x.msg, x.ok ? "ok" : "err"); }));
+        row.appendChild(b);
+      }
+      list.appendChild(row);
+    });
+  }
+  const moBtn = $("#btn-mo-scan");
+  if (moBtn) moBtn.addEventListener("click", () => { $("#mo-status").textContent = "Buscando…"; socket.emit("motores", { action: "buscar" }, renderMo); });
   socket.on("nvidia_bench", renderNv);
   socket.emit("nvidia_bench", {}, renderNv);
   $("#btn-nv-bench").addEventListener("click", () => socket.emit("nvidia_bench", { action: "probar" }, (r) => { renderNv(r); if (r.msg) $("#nv-status").textContent = r.msg; }));
