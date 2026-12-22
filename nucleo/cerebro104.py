@@ -290,7 +290,7 @@ def cj104_answer(question):
     if main in AG.LOCAL:
         J.reply("El consejo de IA necesita una IA de internet como principal (Ajustes › Inteligencia artificial).")
         return
-    provs, mode = AG.pick_council(main, J.c73_keys(), False, str(J.settings.get("consejo_modo", "varias")))
+    provs, mode = AG.pick_council(main, {p for p in J.c73_keys() if not J.PROVIDERS[p].get("manual")}, False, str(J.settings.get("consejo_modo", "varias")))
     cfgs = []
     for p in provs:
         try:

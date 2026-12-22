@@ -457,6 +457,9 @@ def _oa_body(cfg, messages, max_tokens, json_mode=False, stream=False, image_pat
             body["reasoning_effort"] = sp["quick_effort"]      # 12.60: SenseNova: sin pensar para lo corto (voz)
         if getattr(J._tl, "think", "") == "high":
             body["reasoning_effort"] = "high"                  # 12.71: lo difícil, pensando a fondo
+    if sp.get("reasoning_obj"):                        # 12.120: Infron: «reasoning»: {"effort": …}; lo corto (voz), sin pensar
+        deep = getattr(J._tl, "think", "") == "high"
+        body["reasoning"] = {"effort": "high" if deep else "low" if asked >= J.HEAVY_MIN_TOKENS else "none"}
     if cfg.get("ai_provider") == "motor":
         body["cache_prompt"] = True                    # 12.7: la IA integrada reusa lo ya leído
         body["chat_template_kwargs"] = {"enable_thinking": False}   # 12.20: sin «pensar en voz alta»: responde antes
@@ -468,7 +471,8 @@ def _oa_body(cfg, messages, max_tokens, json_mode=False, stream=False, image_pat
         body["stream"] = True
     return body, (("temperature", ("temperature",)), ("response_format", ("response_format", "json")),
                   (tp, (tp,)), ("chat_template_kwargs", ("chat_template_kwargs", "enable_thinking")),
-                  ("reasoning_effort", ("reasoning_effort", "reasoning")), ("thinking", ("thinking",)))
+                  ("reasoning_effort", ("reasoning_effort", "reasoning")), ("thinking", ("thinking",)),
+                  ("reasoning", ("reasoning",)))
 
 
 def openai_chat(cfg, messages, json_mode=False, max_tokens=1024, image_path=None):
@@ -568,6 +572,8 @@ def ai_list_models(cfg):
     items = data.get("data", data if isinstance(data, list) else [])
     ids = [m.get("id", "") for m in items if isinstance(m, dict)]
     ids = sorted(i for i in ids if i and not J.MODEL_EXCLUDE.search(i))
+    if cfg["spec"].get("only_models"):                 # 12.120: solo esos, aunque la cuenta tenga cientos
+        return [i for i in fixed if i in ids] or fixed
     if fixed:
         return fixed + [i for i in ids if i not in fixed]
     return ids

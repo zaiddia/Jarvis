@@ -259,7 +259,7 @@ def council_members():
         if fm and fm != main["model"]:
             add(dict(main, model=fm), f"{main['label']} ({fm})")
     for pid, sp in J.PROVIDERS.items():
-        if pid in ("ollama", "motor") or pid == main.get("ai_provider") or sp.get("custom"):
+        if pid in ("ollama", "motor") or pid == main.get("ai_provider") or sp.get("custom") or sp.get("manual"):
             continue
         if str(J.settings.get(f"{pid}_api_key", "")).strip() and str(J.settings.get(f"{pid}_model", "")).strip():
             c = J._ai_cfg({"ai_provider": pid})

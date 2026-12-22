@@ -157,6 +157,14 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Qwen4 35B sin censura, solo si usted lo elige (v12.120)
+
+- **Nuevo proveedor Infron**, con el modelo `qwen/qwen4-35b-a3b-uncensored`. En Ajustes › Inteligencia artificial elija «Infron (Qwen4 35B sin censura)», pegue la clave (infron.ai/dashboard/apiKeys) y pulse «Probar». Después: «cambia a la IA sin censura».
+- **Cuesta:** pago por uso, muy barato. La variante `qwen/qwen4-35b-a3b-uncensored:free` no cobra por uso, pero Infron pide 5 dólares de saldo y da 1.000 peticiones al día.
+- **Nunca entra solo:** no está en los respaldos automáticos ni en el consejo de IA, y Jarvis no cambia a otro modelo de Infron.
+- **Cuidado:** es un modelo al que le quitaron casi todos los rechazos. No lo use con estudiantes y revise lo que escriba.
+- **No va en la IA integrada:** el archivo recomendado pesa unos 37 GB y no cabe en un portátil de 16 GB. Esto cambia lo dicho en la 12.119, donde los modelos sin censura se habían dejado por fuera.
+
 ## Lo útil de Locally Uncensored, a la manera de Jarvis (v12.119)
 
 Se revisó Locally Uncensored v3.1.8 (estudio de IA local: chat, imágenes, video y agentes). Su licencia es AGPL-3.0, así que no se copió código: se tomaron ideas y se hicieron a la manera de Jarvis.
