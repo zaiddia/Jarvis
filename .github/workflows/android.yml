@@ -1,6 +1,6 @@
 # La app de Android: revisa la lógica, compila el APK y lo prueba en un teléfono emulado. No publica nada:
-# el APK queda en la página de la ejecución, firmado con una llave de prueba que cambia en cada compilación.
-# Para que una versión nueva se instale encima de la anterior hace falta una llave fija (secreto del repositorio).
+# el APK queda en la página de la ejecución, firmado con la llave
+# fija del secreto ANDROID_FIRMA (así cada versión se instala encima de la anterior). Sin ese secreto, usa una de prueba.
 name: JARVIS (Android)
 
 on:
@@ -35,9 +35,27 @@ jobs:
           mkdir -p sale
           cp app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/debug/app-debug.apk sale/
           B=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -dname CN=Debug
           $B/zipalign -c -v 4 sale/app-release-unsigned.apk | tail -1
-          $B/apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android --out sale/Jarvis-Android-1.0.apk sale/app-release-unsigned.apk
+      - name: Firmar
+        env:
+          FIRMA: ${{ secrets.ANDROID_FIRMA }}      # «clave:llave en base64»; solo este paso la ve
+          HUELLA: 42e2398e8a6ffe651b8f66e9c5d4200ef0cde6609157b5bdaa22da24b11f8f9a
+        run: |
+          set -euo pipefail
+          B=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1); K=$RUNNER_TEMP/llave.p12; trap 'rm -f "$K"' EXIT
+          SALE=android/sale/Jarvis-Android.apk
+          if [ -n "$FIRMA" ]; then
+            export CLAVE="${FIRMA%%:*}"; echo "::add-mask::$CLAVE"
+            printf '%s' "${FIRMA#*:}" | tr -d ' \r\n' | base64 -d > "$K"
+            $B/apksigner sign --ks "$K" --ks-type PKCS12 --ks-pass env:CLAVE --out $SALE android/sale/app-release-unsigned.apk
+            $B/apksigner verify --print-certs $SALE | grep -q "$HUELLA" || { echo "::error::La llave no es la de Jarvis"; exit 1; }
+            echo "::notice title=Firma::Firma fija de Jarvis"
+          else
+            export CLAVE=android
+            keytool -genkeypair -storetype PKCS12 -keystore "$K" -storepass android -alias prueba -keyalg RSA -dname CN=Prueba
+            $B/apksigner sign --ks "$K" --ks-type PKCS12 --ks-pass env:CLAVE --out $SALE android/sale/app-release-unsigned.apk
+            echo "::warning title=Firma::Falta el secreto ANDROID_FIRMA: este APK lleva una firma de prueba"
+          fi
       - name: Acelerar el emulador
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -53,9 +71,9 @@ jobs:
           disable-animations: true
           script: python android/pruebas/telefono.py android/sale
       - name: Huella del APK
-        run: sha256sum android/sale/Jarvis-Android-1.0.apk && ls -l android/sale/Jarvis-Android-1.0.apk
+        run: sha256sum android/sale/Jarvis-Android.apk && ls -l android/sale/Jarvis-Android.apk
       - uses: actions/upload-artifact@v4
-        with: { name: Jarvis-Android, path: android/sale/Jarvis-Android-1.0.apk, retention-days: 90 }
+        with: { name: Jarvis-Android, path: android/sale/Jarvis-Android.apk, retention-days: 90 }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: capturas-de-la-prueba, path: 'android/sale/*.png', retention-days: 14 }

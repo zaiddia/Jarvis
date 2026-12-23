@@ -1,6 +1,6 @@
 """Prueba la app en un Android de verdad (o emulado) por adb: instala, da órdenes y mira que el teléfono las haya hecho.
 
-python android/pruebas/telefono.py CARPETA   (con app-debug.apk y Jarvis-Android-1.0.apk dentro)
+python android/pruebas/telefono.py CARPETA   (con app-debug.apk y Jarvis-Android.apk dentro)
 """
 import asyncio
 import http.server
@@ -201,7 +201,7 @@ async def main():
     await p.ws.close()
     adb("uninstall", PKG)
     adb("logcat", "-c")
-    adb("install", f"{SALE}/Jarvis-Android-1.0.apk")
+    adb("install", f"{SALE}/Jarvis-Android.apk")
     volver()
     time.sleep(6)
     captura("t7-final")

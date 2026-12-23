@@ -11,3 +11,5 @@ App mixta: funciona sola en el celular y, con el PC encendido en la misma wifi, 
 **Seguridad:** datos y claves cifrados en el teléfono; cada clave solo viaja al servicio para el que se guardó; las llamadas y los mensajes siempre los confirma usted. La conexión con el PC va por http dentro de la wifi: úsela solo en redes de confianza.
 
 **Probar:** `node --test android/pruebas/*.test.js` (lógica), `JARVIS_CAPTURAS=carpeta pytest tests/test_android.py` (pantallas) y `python android/pruebas/telefono.py carpeta` (teléfono o emulador por adb).
+
+**Firma:** la llave fija está en el secreto `ANDROID_FIRMA` del repositorio, nunca en el código. Sin ella no se pueden publicar versiones que se instalen encima de la anterior: guarde su copia. Para sacar una versión nueva, suba `versionCode` y `versionName` en `app/build.gradle`.

@@ -7,8 +7,8 @@ android {
         applicationId "co.zaiddia.jarvis"
         minSdk 26            // Android 8 o más nuevo
         targetSdk 35
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "1.1"
     }
     buildTypes { release { minifyEnabled false } }   // la firma se pone al compilar en GitHub
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
