@@ -61,9 +61,9 @@ class Pagina:
                     j = json.load(urllib.request.urlopen("http://127.0.0.1:9333/json", timeout=5))
                     url = next(x["webSocketDebuggerUrl"] for x in j if "jarvis.local" in x["url"])
                     self.ws, self.n = await websockets.connect(url, max_size=None), 0
-                    await self.hasta("!!document.body.dataset.listo")
+                    await self.hasta("!!(document.body && document.body.dataset.listo)")
                     return self
-                except (OSError, StopIteration, ValueError):
+                except (OSError, StopIteration, ValueError, RuntimeError, websockets.ConnectionClosed):
                     pass
             time.sleep(1)
         raise RuntimeError("la app no abrió: " + adb("logcat", "-d", "-t", "150", "*:E", check=False))
@@ -214,5 +214,5 @@ try:
     asyncio.run(main())
 except BaseException:
     captura("fallo")
-    print("\n".join(x for x in adb("logcat", "-d", check=False).splitlines() if any(k in x for k in ("AndroidRuntime", "FATAL", "zaiddia", "chromium", "DEBUG   :", "lowmemory")))[-9000:])
+    print("\n".join(x for x in adb("logcat", "-d", check=False).splitlines() if any(k in x for k in ("AndroidRuntime", "FATAL", "jarvis.local", "DEBUG   :")))[-9000:])
     raise
