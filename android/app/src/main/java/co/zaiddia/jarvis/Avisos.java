@@ -11,9 +11,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
 
-import org.json.JSONException;
-import org.json.JSONObject;
-
 import java.util.Map;
 
 /** Los recordatorios: suenan aunque la app esté cerrada y se vuelven a programar al encender el teléfono. */
@@ -29,10 +26,11 @@ public final class Avisos extends BroadcastReceiver {
     /** → false si el teléfono no deja sonar a la hora exacta. */
     static boolean poner(Context c, String id, String texto, long t) {
         try {
-            sp(c).edit().putString(id, new JSONObject().put("texto", texto).put("t", t).toString()).apply();
-        } catch (JSONException e) {
+            new Caja(c).escribir("aviso-" + id, texto);                    // el texto va cifrado; en claro solo queda la hora
+        } catch (Exception e) {
             return false;
         }
+        sp(c).edit().putLong(id, t).apply();
         return programar(c, id, t);
     }
 
@@ -47,7 +45,12 @@ public final class Avisos extends BroadcastReceiver {
     static void quitar(Context c, String id) {
         c.getSystemService(AlarmManager.class).cancel(pi(c, id));
         c.getSystemService(NotificationManager.class).cancel(id.hashCode());
+        borrar(c, id);
+    }
+
+    private static void borrar(Context c, String id) {
         sp(c).edit().remove(id).apply();
+        c.deleteFile("aviso-" + id);
     }
 
     @Override
@@ -57,32 +60,29 @@ public final class Avisos extends BroadcastReceiver {
             return;
         }
         for (Map.Entry<String, ?> e : sp(c).getAll().entrySet()) {
-            try {
-                long t = new JSONObject(String.valueOf(e.getValue())).getLong("t");
-                if (t > System.currentTimeMillis()) programar(c, e.getKey(), t);
-                else mostrar(c, e.getKey());                        // sonaba mientras estaba apagado
-            } catch (JSONException x) {
-                sp(c).edit().remove(e.getKey()).apply();
-            }
+            if (!(e.getValue() instanceof Long)) continue;
+            long t = (Long) e.getValue();
+            if (t > System.currentTimeMillis()) programar(c, e.getKey(), t);
+            else mostrar(c, e.getKey());                                // sonaba mientras estaba apagado
         }
     }
 
     private static void mostrar(Context c, String id) {
         if (id == null) return;
-        String s = sp(c).getString(id, null);
-        if (s == null) return;
+        if (!sp(c).contains(id)) return;
         String texto;
         try {
-            texto = new JSONObject(s).getString("texto");
-        } catch (JSONException e) {
-            return;
+            texto = new Caja(c).leer("aviso-" + id);
+        } catch (Exception e) {
+            texto = null;
         }
+        if (texto == null) texto = "Abre Jarvis para ver tu pendiente.";
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(CANAL, "Recordatorios", NotificationManager.IMPORTANCE_HIGH));
         PendingIntent abre = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE);
         nm.notify(id.hashCode(), new Notification.Builder(c, CANAL).setSmallIcon(R.drawable.aviso).setContentTitle("Recordatorio").setContentText(texto)
                 .setStyle(new Notification.BigTextStyle().bigText(texto)).setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setContentIntent(abre).setAutoCancel(true).build());
-        sp(c).edit().remove(id).apply();
+        borrar(c, id);
     }
 }

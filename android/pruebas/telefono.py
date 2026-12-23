@@ -142,6 +142,10 @@ async def main():
     await p.js("Jv.nat('recordar', {id: 'x1', texto: 'Prueba de recordatorio', t: Date.now() + 12000})")
     r = await p.pide("recuérdame calificar 7A mañana a las 4")
     bien("recordatorio anotado", "mañana a las 4 p. m." in r, r)
+    r = await p.js("""(async () => { const E = Jv.explica, g = async (u) => JSON.parse((await Jv.nat('http', {url: u})).text), t = await g(E.urlTexto('la fotosíntesis')), x = E.armar(t), i = await g(E.urlFotos(x.titulo)), f = E.fotos(i, x);
+      const c = await Promise.all(f.slice(0, 3).map((q) => new Promise((ok) => { const m = new Image(); m.referrerPolicy = 'no-referrer'; m.onload = () => ok('bien'); m.onerror = () => ok('mal ' + q.url); m.src = q.url; })));
+      return JSON.stringify([x.titulo, t.query.pages[0].extract.length, x.partes.map((p) => p.nombre + ':' + p.tarjetas.length), ((i.query || {}).pages || []).length, f.map((q) => q.pie.slice(0, 30)), c, t.query.pages[0].extract.split('\\n').filter((l) => l[0] === '=').slice(0, 14)]); })()""")
+    print("bien  wikipedia ·", r)
     r = await p.pide("explícame con imágenes la fotosíntesis")
     await p.hasta("!!document.querySelector('dialog[open]')")
     await asyncio.sleep(5)
@@ -181,7 +185,7 @@ async def main():
     r = await p.js("Jv._prueba.d().notas.map((n) => n.texto).join()")
     bien("datos guardados y cifrados", "Calificar 7A" in r, r)
     crudo = adb("shell", "run-as", PKG, "sh", "-c", "'cat files/datos.bin files/claves.bin shared_prefs/* | grep -c -a -e Calificar -e codigo123456 -e xyz'", check=False).strip()
-    print("coincidencias en claro:", crudo)
+    bien("nada legible en el almacenamiento", crudo == "0", crudo)
     # compartir un texto no lo ejecuta
     adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "-a", "android.intent.action.SEND", "-t", "text/plain", "--es", "android.intent.extra.TEXT", "'llama al 123'")
     await asyncio.sleep(2)
