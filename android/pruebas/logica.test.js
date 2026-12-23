@@ -102,6 +102,8 @@ test("IA: la clave nunca pasa por la página", () => {
   A.equal(Jv.ia.escoger("chatgpt", { status: 200, text: '{"data":[{"id":"gpt-5-mini"},{"id":"gpt-5.4-mini"},{"id":"whisper-1"}]}' }), "gpt-5.4-mini");
 });
 test("explicación con imágenes", () => {
+  A.ok(Jv.explica.urlTitulo("la Segunda Guerra Mundial").includes("titles=Segunda%20Guerra%20Mundial&"));
+  A.equal(Jv.explica.armar({ query: { pages: [{ title: "Mercurio", extract: "x", pageprops: { disambiguation: "" } }] } }), null); A.equal(Jv.explica.armar({ query: { pages: [{ title: "Zzz", missing: true }] } }), null);
   const g = Jv.explica.armar({ query: { pages: [{ title: "Fotosíntesis", fullurl: "https://es.wikipedia.org/wiki/F", extract: "La fotosíntesis es un proceso químico que ocurre en las plantas, las algas y algunas bacterias.\n== Cloroplastos ==\nLos cloroplastos son los orgánulos donde ocurre la fotosíntesis en las plantas verdes.\n== Referencias ==\nNada de esto debe salir en la explicación porque son referencias del artículo.\n" }] } });
   A.deepEqual(g.partes.map((p) => p.nombre), ["Lo principal", "Cloroplastos"]);
   const f = (t, l) => ({ title: "Archivo:" + t, imageinfo: [{ thumburl: "https://thumb.wikimedia.org/x.jpg", mime: "image/jpeg", width: 900, height: 600, extmetadata: { LicenseShortName: { value: l }, Artist: { value: "<a>Ana</a>" } } }] });

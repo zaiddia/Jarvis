@@ -113,7 +113,7 @@
   let tour = 0, alDecir = null;
   async function explicar(tema) {
     const pj = async (u) => { const r = await Jv.nat("http", { url: u }); if (r.status !== 200) throw new Error("Wikipedia no responde ahora."); return JSON.parse(r.text); };
-    const g = Jv.explica.armar(await pj(Jv.explica.urlTexto(tema)));
+    const g = Jv.explica.armar(await pj(Jv.explica.urlTitulo(tema))) || Jv.explica.armar(await pj(Jv.explica.urlTexto(tema)));
     if (!g) return responde(`Wikipedia no tiene nada claro sobre «${tema}».`);
     try { g.fotos = Jv.explica.fotos(await pj(Jv.explica.urlFotos(g.titulo)), g); } catch (e) { /* queda el texto */ }
     decir(`Te explico: ${g.titulo}.`);

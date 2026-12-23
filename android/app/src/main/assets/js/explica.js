@@ -4,6 +4,8 @@
   const Jv = G.Jv, API = "https://es.wikipedia.org/w/api.php?format=json&formatversion=2&action=query";
   const ABURRE = /^(?:v[eé]ase tambi[eé]n|referencias|notas|enlaces externos|bibliograf[ií]a|fuentes|lecturas? .*|galer[ií]a|filmograf[ií]a|discograf[ií]a|citas|premios.*|en la cultura popular)$/i;
   const LIBRE = /^(?:cc|public domain|dominio p[uú]blico|pd|gfdl|fal|attribution)/i;
+  /** Primero el artículo que se llama así; la búsqueda a veces trae otro parecido. */
+  const urlTitulo = (q) => API + "&redirects=1&titles=" + encodeURIComponent(q.replace(/^(?:el|la|los|las|un|una)\s+/i, "")) + "&prop=extracts%7Cinfo%7Cpageprops&ppprop=disambiguation&inprop=url&explaintext=1&exsectionformat=wiki&exlimit=1";
   const urlTexto = (q) => API + "&redirects=1&generator=search&gsrlimit=1&gsrsearch=" + encodeURIComponent(q) + "&prop=extracts%7Cinfo&inprop=url&explaintext=1&exsectionformat=wiki&exlimit=1";
   const urlFotos = (q) => API + "&titles=" + encodeURIComponent(q) + "&generator=images&gimlimit=40&prop=imageinfo&iiprop=url%7Cmime%7Csize%7Cextmetadata&iiurlwidth=900&iiextmetadatafilter=LicenseShortName%7CArtist%7CImageDescription";
   function frases(t) {
@@ -14,7 +16,7 @@
   const parrafos = (s) => s.split("\n").filter((p) => p.length > 60).map(frases).filter(Boolean);
   function armar(j) {
     const pg = (((j || {}).query || {}).pages || [])[0];
-    if (!pg || !pg.extract) return null;
+    if (!pg || !pg.extract || (pg.pageprops && pg.pageprops.disambiguation !== undefined)) return null;
     const tr = pg.extract.split(/^(={2,4})\s*(.+?)\s*\1\s*$/m), out = [], secc = []; let cur = null;
     const intro = parrafos(tr[0]).slice(0, 4);
     if (intro.length) out.push({ nombre: "Lo principal", tarjetas: intro.map((x) => ({ titulo: "", texto: x })) });
@@ -41,5 +43,5 @@
     });
     return out.sort((a, b) => b[0] - a[0]).slice(0, 8).map((x) => x[1]);
   }
-  Jv.explica = { urlTexto, urlFotos, armar, fotos };
+  Jv.explica = { urlTitulo, urlTexto, urlFotos, armar, fotos };
 })(typeof window !== "undefined" ? window : globalThis);
