@@ -145,6 +145,7 @@ def test_aprende_mirando_y_repite_con_otros_datos(jv, nav, sitio, ask):
                          p.click("button"), p.wait_for_timeout(400)))
     time.sleep(0.5)
     _w, said = ask("apréndelo")
+    assert jv.tr123["lista"], (said, nav.avisos, jv.rec123["pasos"], jv.agent["page"].url)
     x = jv.tr123["lista"][0]
     assert "Aprendí" in said and [c["nombre"] for c in AW.campos(x)] == ["Nombre", "Curso"], x["pasos"]
     assert "secreta99" not in open(jv.tr123["path"], encoding="utf-8").read()
@@ -156,6 +157,24 @@ def test_aprende_mirando_y_repite_con_otros_datos(jv, nav, sitio, ask):
     assert not sitio.enviados and "Enviar inscripción" in nav.pend[-1][0] and "Nombre: Pedro Gómez" in nav.pend[-1][1], nav.avisos
     nav.pend[-1][2]()
     assert len(sitio.enviados) == 1 and "Pedro+G%C3%B3mez&curso=7A" in sitio.enviados[0][1] and "Listo el trámite" in nav.avisos[-1]
+
+
+def test_pestana_interna_del_navegador(jv, nav, sitio, monkeypatch, ask):
+    """Edge abre una pestaña suya al descargar: no es la página de trabajo, y si era la única se usa una limpia."""
+    def interna():
+        p = jv.agent["ctx"].new_page()
+        p.goto("chrome://version")
+        return p
+    _ia(jv, monkeypatch, [("clic", "Circulares", ""), ("final", "", "Hay una circular")])
+    otra = jv._run(interna)
+    jv.web123_start("mira las circulares", sitio.url + "/")
+    assert "Hay una circular" in nav.avisos[-1], nav.avisos
+    jv.agent["page"] = otra                                            # aunque Jarvis se hubiera quedado con la interna
+    jv.tr123_record("curso", sitio.url + "/form")
+    _usar(jv, lambda p: (p.fill("#n", "Ana"), p.locator("#n").press("Tab"), p.wait_for_timeout(300)))
+    ask("apréndelo")
+    assert jv.tr123["lista"] and jv.tr123["lista"][0]["pasos"][0]["valor"] == "Ana", (nav.avisos, jv.rec123["pasos"])
+    jv._run(otra.close)
 
 
 def test_si_la_pagina_cambio_se_detiene(jv, nav, sitio):

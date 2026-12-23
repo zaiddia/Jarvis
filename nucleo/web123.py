@@ -18,7 +18,7 @@ import datos
 import notas
 from nucleo import J
 
-web123 = {"on": False, "pedido": "", "hist": [], "sitio": "", "espera": "", "n": 0, "bajados": [], "stop": False, "token": 0, "tr": None, "archivos": [], "vistos": set()}
+web123 = {"on": False, "pedido": "", "hist": [], "sitio": "", "espera": "", "n": 0, "bajados": [], "stop": False, "token": 0, "tr": None, "archivos": [], "vistos": set(), "buena": ""}
 rec123 = {"on": False, "nombre": "", "pasos": [], "ctx": None}
 tr123 = {"lista": [], "path": "", "locked": False}
 _w_lock123 = threading.Lock()
@@ -29,20 +29,39 @@ def web123_public(url):
     return confianza.public_url(url)
 
 
-def _pg123():
-    """La pestaña de trabajo (si una página abrió otra, esa)."""
+def _web_url123(url):
+    return str(url or "").lower().startswith(("http://", "https://"))
+
+
+def _listen123(pg):
+    """Las descargas de cualquier pestaña (algunas páginas abren otra solo para descargar)."""
+    if not getattr(pg, "_jarvis_dl", False):
+        pg._jarvis_dl = True
+        pg.on("download", lambda d: web123["bajados"].append(d) if web123["on"] else None)
+
+
+def _pg123(nueva=False):
+    """La pestaña de trabajo (si una página abrió otra, esa). Las internas del navegador (edge://, chrome://: Edge abre una
+    al descargar) no son páginas de trabajo. nueva=True: para empezar, una pestaña limpia si la actual no es de una página web."""
     ctx = J.agent["ctx"]
     if ctx is None:
         raise RuntimeError("cerraste mi navegador")
     vivas = [p for p in ctx.pages if not p.is_closed()]
     if not vivas:
         raise RuntimeError("cerraste mi navegador")
-    if J.agent["page"] not in vivas or (web123["on"] and vivas[-1] is not J.agent["page"] and vivas[-1].url != "about:blank"):
-        J.agent["page"] = vivas[-1]
+    if not getattr(ctx, "_jarvis_dl", False):
+        ctx._jarvis_dl = True
+        ctx.on("page", _listen123)
+    for p in vivas:
+        _listen123(p)
+    webs = [p for p in vivas if _web_url123(p.url)]
     pg = J.agent["page"]
-    if not getattr(pg, "_jarvis_dl", False):
-        pg._jarvis_dl = True
-        pg.on("download", lambda d: web123["bajados"].append(d) if web123["on"] else None)
+    if pg not in vivas or (not _web_url123(pg.url) and webs) or (web123["on"] and webs and webs[-1] is not pg):
+        pg = webs[-1] if webs else vivas[-1]
+    if nueva and not _web_url123(pg.url) and pg.url != "about:blank":
+        pg = ctx.new_page()
+        _listen123(pg)
+    J.agent["page"] = pg
     return pg
 
 
@@ -60,7 +79,7 @@ def web123_goto(url):
 
     def go():
         J._agent_launch()
-        pg = _pg123()
+        pg = _pg123(nueva=True)
         pg.goto(url, wait_until="domcontentloaded", timeout=60000)
         pg.bring_to_front()
         _settle123(pg)
@@ -71,7 +90,12 @@ def web123_snap():
     def go():
         pg = _pg123()
         _settle123(pg, 300)
-        return pg.evaluate(AW.SNAP_JS)
+        if not _web_url123(pg.url) and web123["buena"]:   # un aviso interno del navegador en vez de una página: vuelve a la última
+            pg.goto(web123["buena"], wait_until="domcontentloaded", timeout=60000)
+            _settle123(pg, 300)
+        d = pg.evaluate(AW.SNAP_JS)
+        web123["buena"] = d["url"] if _web_url123(d["url"]) else web123["buena"]
+        return d
     s = J._run(go)
     if not J.web123_public(s["url"]):
         raise RuntimeError("la página me llevó a una dirección que no es de internet público y me detuve")
@@ -287,7 +311,7 @@ def web123_go():
 
 
 def web123_start(pedido, url=""):
-    web123.update(on=True, pedido=pedido, hist=[], sitio=url, espera="", n=0, stop=False, bajados=[], archivos=[], vistos=set(), token=web123["token"] + 1, tr=None)
+    web123.update(on=True, pedido=pedido, hist=[], sitio=url, espera="", n=0, stop=False, bajados=[], archivos=[], vistos=set(), buena="", token=web123["token"] + 1, tr=None)
 
     def go():
         try:
@@ -356,7 +380,7 @@ def tr123_record(nombre, url=""):
             ctx.add_init_script(f"({AW.GRABA_JS})()")
             rec123["ctx"] = ctx
         rec123.update(on=True, nombre=nombre, pasos=[])
-        pg = _pg123()
+        pg = _pg123(nueva=True)
         if url:
             pg.goto(url, wait_until="domcontentloaded", timeout=60000)
         for p in ctx.pages:
@@ -497,7 +521,7 @@ def _tr_loop123():
 def tr123_run(x, valores):
     """valores: {"nombre del campo": "valor"}; los que falten quedan con el valor que grabaste."""
     por_i = {c["i"]: valores[c["nombre"]] for c in AW.campos(x) if str(valores.get(c["nombre"]) or "").strip()}
-    web123.update(on=True, pedido=x["nombre"], hist=[], sitio=x["url"], espera="", n=0, stop=False, bajados=[], archivos=[], vistos=set(), token=web123["token"] + 1,
+    web123.update(on=True, pedido=x["nombre"], hist=[], sitio=x["url"], espera="", n=0, stop=False, bajados=[], archivos=[], vistos=set(), buena="", token=web123["token"] + 1,
                   tr={"x": x, "i": 0, "valores": por_i})
 
     def go():
