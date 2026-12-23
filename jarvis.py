@@ -59,7 +59,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.121"
+VERSION = "12.122"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -772,6 +772,7 @@ DEFAULT_SETTINGS = {
     "followup_listen": 6,
     "listen_mode": "auto",         # "auto" (en vivo si hay clave de Gemini), "vivo" o "clasico"
     "live_model": "gemini-3.8-live",
+    "live_version": "estable",     # 12.122: "estable" (3.8) o "nueva" (Gemini 4 Live, de prueba; si falla, la estable)
     "live_idle": 15,               # segundos de silencio para cerrar la conversación en vivo
     "live_search": True,           # en vivo puede buscar en Google datos actuales
     "live_barge_level": 30,
@@ -1214,7 +1215,7 @@ def _validate(key, value):
                "gemini_tts_model": ("gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"),
                "stt_refine": ("auto", "gemini", "whisper", "parakeet", "off"), "calendar_create": ("google", "ics"),
                "listen_mode": ("auto", "vivo", "clasico"),
-               "live_provider": ("gemini", "openai", "deepgram"),
+               "live_provider": ("gemini", "openai", "deepgram"), "live_version": ("estable", "nueva"),
                "consejo_modo": ("varias", "misma"),
                "image_provider": ("auto", "gemini", "chatgpt", "sensenova", "nvidia", "local", "qwen", "qwenor"),
                "img_local_backend": ("gpu", "cpu"),
@@ -1870,6 +1871,8 @@ def process_command(text):
         if salon79_voice(text, t):                    # 12.79: candado (va primero: lo privado pide el PIN), paneles, fotos, música
             return
         if interprete87_voice(text, t):               # 12.87: con el intérprete encendido, lo que digas se traduce
+            return
+        if vivo4_voice(text, t):                      # 12.122: «usa la voz en vivo nueva» / «vuelve a la voz en vivo estable»
             return
         if bg117_voice(text, t):                      # 12.117: «… y me avisas»: lo hace aparte y sigue atendiendo
             return
@@ -2928,6 +2931,8 @@ from nucleo.mapavivo88 import *  # noqa: F401,F403,E402
 from nucleo.orbenativo114 import *  # noqa: F401,F403,E402
 from nucleo.asistente117 import *  # noqa: F401,F403,E402
 from nucleo.motores119 import *  # noqa: F401,F403,E402
+from nucleo.vivo4 import *  # noqa: F401,F403,E402
+from nucleo.practica122 import *  # noqa: F401,F403,E402
 from nucleo.orbe89 import *  # noqa: F401,F403,E402
 from nucleo.conexion93 import *  # noqa: F401,F403,E402
 from nucleo.maravillas94 import *  # noqa: F401,F403,E402

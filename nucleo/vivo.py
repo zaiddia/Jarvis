@@ -158,19 +158,21 @@ def _live_attempts():
     voice = J.settings["gemini_tts_voice"]
     system = J._live_system()
     models = [J.settings["live_model"]] + [m for m in envivo.MODELS if m != J.settings["live_model"]]
-    combos = [(m, v, full) for m in models for v in ("nested", "flat") for full in (True, False)]
+    if J.v4_on():                                      # 12.122: la nueva primero; la estable queda de respaldo
+        models = [J.V4_MODEL] + [m for m in models if m != J.V4_MODEL]
+    combos = [(m, v, full) for m in models for v in (("nested",) if m == J.V4_MODEL else ("nested", "flat")) for full in (True, False)]
     saved = J._live_load().get("combo")
     if saved:
         saved = (saved[0], saved[1], bool(saved[2]))
         if saved in combos:
-            combos.remove(saved)
-            combos.insert(0, saved)
+            combos.remove(saved)                       # va primero entre las de SU modelo (12.122: no le gana al modelo elegido)
+            combos.insert(next((i for i, c in enumerate(combos) if c[0] == saved[0]), len(combos)), saved)
     out = []
     for m, v, full in combos:
         tools = [{"functionDeclarations": J.LIVE_FUNCS}]
         if full and J.settings["live_search"]:
             tools.append({"googleSearch": {}})
-        setup = envivo.build_setup(m, voice, system, tools, v)
+        setup = envivo.build_setup(m, voice, system, tools, v, thinking=J.V4_THINK if m == J.V4_MODEL else None)
         if full:
             setup["setup"]["proactivity"] = {"proactiveAudio": True}   # puede ignorar lo que no va con él
         out.append((m, f"{v}|{int(full)}", setup))
@@ -201,6 +203,7 @@ def _live_open(p, cb=None):
     if p == "gemini":
         v, full = combo.split("|")
         J._live_save(combo=[model, v, int(full)])
+        J.v4_after_open(model)
     return sess, model
 
 
@@ -216,7 +219,7 @@ def live_start(initial_audio=None):
     cb = dict(on_audio=J._live_on_audio, on_input_text=J._live_on_input, on_output_text=J._live_on_output,
               on_interrupted=J._live_on_interrupted, on_turn_complete=J._live_on_turn_complete,
               on_tool_calls=J._live_tools, on_closed=J._live_on_closed, on_go_away=lambda *_: None,
-              on_error=lambda m: J.log_terminal(f"Voz en vivo: {m}", "AVISO"))
+              on_status=J._live_on_status, on_error=lambda m: J.log_terminal(f"Voz en vivo: {m}", "AVISO"))
     errors, sess, model, used = [], None, "", ""
     for p in J._live_order():
         try:
@@ -244,7 +247,7 @@ def live_start(initial_audio=None):
     with J._live_lock:
         J.live.update(session=sess, active=True, connecting=False, started=time.time(), last=time.time(),
                     in_buf="", out_buf="", ending=False, model=model, why="", turn_audio=False, provider=used,
-                    mute_turn=False, shown="", loud=0)
+                    mute_turn=False, shown="", loud=0, busy_until=0.0)
         pre, J.live["prebuf"] = bytes(J.live["prebuf"]), bytearray()
     for i in range(0, len(pre), 8000):                 # lo que dijiste mientras conectaba
         sess.send_audio(pre[i:i + 8000])
@@ -394,6 +397,15 @@ def _live_on_interrupted():
     J.refresh_mode()
 
 
+def _live_on_status(status):
+    """12.122: Gemini 4 puede decir «déjame revisar» y seguir trabajando: mientras tanto no se cierra por silencio."""
+    J.live["busy_until"] = time.time() + 45 if status == "IN_PROGRESS" else 0.0
+
+
+def _live_busy():
+    return time.time() < J.live.get("busy_until", 0.0)
+
+
 def _live_on_turn_complete():
     J.live["last"] = time.time()
     J._live_flush_user()
@@ -401,7 +413,7 @@ def _live_on_turn_complete():
     p = J.live.get("player")
     wait = max(0.0, p.until - 0.25 - time.time()) if p is not None and not muted else 0.0
     ans = J.live["out_buf"]
-    J.live.update(turn_audio=False, mute_turn=False)
+    J.live.update(turn_audio=False, mute_turn=bool(muted and J._live_busy()))      # si lo callaste, el resto tampoco suena
     if wait > 0.05 and ans.strip():                     # 12.18.1: la respuesta escrita queda cuando termina de sonar
         J.live["out_buf"] = ""
         J.live["shown"] = ""
@@ -428,7 +440,7 @@ def _live_on_closed(reason):
     J.live_view_stop()
     with J._live_lock:
         was = J.live["active"]
-        J.live.update(active=False, connecting=False, session=None)
+        J.live.update(active=False, connecting=False, session=None, busy_until=0.0)
     J._live_flush_user()
     J._live_flush_jarvis()
     p = J.live.get("player")
@@ -437,6 +449,7 @@ def _live_on_closed(reason):
     J.set_state(live=False)
     J.refresh_mode()
     if was:
+        J.v4_after_close(J.live.get("model", ""), reason)
         J.log_terminal(f"Conversación en vivo terminada ({reason}). Di «Jarvis» para empezar otra.", "EN VIVO")
         if J.g66_tutor["on"]:                            # 12.66: terminó la práctica de inglés: el repaso
             J.start_job("Repaso de inglés", J.g66_tutor_review, "ingles")
@@ -450,7 +463,7 @@ def _live_watchdog(sess):
         J.refresh_mode()
         if J.live["ending"] and not playing:
             J.live_stop("te despediste")
-        elif not playing and time.time() - J.live["last"] > J.settings["live_idle"]:
+        elif not playing and not J._live_busy() and time.time() - J.live["last"] > J.settings["live_idle"]:
             J.live_stop(f"{J.settings['live_idle']} s sin hablar")
         elif time.time() - J.live["started"] > 9 * 60:
             J.live_stop("límite de tiempo de la sesión")
@@ -540,6 +553,7 @@ def live_test():
         return {"ok": False, "msg": "Falta un componente (websockets). Ejecuta instalar.bat o actualiza Jarvis."}
     J.live["pause"] = {}
     J.live["why"] = ""
+    J.v4["pause"] = 0.0
     provs = J._live_order()
     if not provs:
         return {"ok": False, "msg": "No hay clave para ningún proveedor de voz en vivo (Gemini en Ajustes › Inteligencia artificial)."}
@@ -847,6 +861,8 @@ __all__ = [
     '_live_on_interrupted',
     '_live_on_output',
     '_live_on_turn_complete',
+    '_live_on_status',
+    '_live_busy',
     '_live_open',
     '_live_order',
     '_live_save',

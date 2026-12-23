@@ -647,6 +647,31 @@
     socket.emit("live_test", (res) => { btn.disabled = false; renderLive(res.msg, res.ok); });
   });
 
+  /* 12.122: comparar Gemini Live 3.8 y 4 con tu voz */
+  function renderLive4(r) {
+    const st = $("#live4-status"), list = $("#live4-list");
+    if (!r || !st) return;
+    $("#btn-live4").disabled = !!r.on; $("#btn-live4-stop").hidden = !r.on;
+    st.className = "status" + (r.ok === false ? " err" : "");
+    if (r.fase === "grabando") st.textContent = `Frase ${r.i + 1} de ${r.total}. Lee en voz alta: «${r.frase}»`;
+    else if (r.msg) st.textContent = r.msg;
+    list.textContent = "";
+    if (!r.resultados) return;
+    const cell = (c) => `${c[0] ? "✓" : "✕"}${c[1] != null ? " " + c[1].toFixed(1) + " s" : ""}${c[2] ? " (" + c[2] + ")" : ""}`;
+    r.resultados.filas.forEach((f) => {
+      const p = document.createElement("p"); p.className = "status";
+      p.textContent = `${f.frase} · 3.8: ${cell(f.estable)} · 4: ${cell(f.nueva)}`; list.appendChild(p);
+    });
+    const v = r.resultados.recomienda ? "nueva" : "estable";
+    if (v === r.version) return;
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = v === "nueva" ? "Usar la nueva" : "Volver a la estable";
+    b.addEventListener("click", () => socket.emit("live4_compare", { action: "usar", version: v }, (x) => { $("#f-live-version").value = v; renderLive4(x); }));
+    list.appendChild(b);
+  }
+  $("#btn-live4").addEventListener("click", () => socket.emit("live4_compare", { action: "empezar" }, renderLive4));
+  $("#btn-live4-stop").addEventListener("click", () => socket.emit("live4_compare", { action: "cancelar" }, renderLive4));
+  socket.on("live4_compare", renderLive4);
+
   /* Copias de seguridad */
   const PART_NAMES = { ajustes: "Ajustes", notas: "Notas", aula: "Cursos y asistencia", rutinas: "Rutinas", memoria: "Memoria",
                        perfil: "Lo que sé de ti", habilidades: "Habilidades", diario: "Diario",

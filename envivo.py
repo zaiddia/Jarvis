@@ -44,11 +44,13 @@ def _classify_close(code, reason):
     return "bad"
 
 
-def build_setup(model, voice, system, tools, variant="nested", vad=None, handle=None):
+def build_setup(model, voice, system, tools, variant="nested", vad=None, handle=None, thinking=None):
     """Mensaje de configuración. variant: 'nested' (generationConfig, el formato clásico)
     o 'flat' (campos directamente en setup, como en la guía nueva)."""
     gen = {"responseModalities": ["AUDIO"],
            "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}
+    if thinking:                                       # 12.122: Gemini 4 Live piensa antes de usar herramientas
+        gen["thinkingConfig"] = {"thinkingLevel": thinking}
     setup = {"model": model if model.startswith("models/") else f"models/{model}"}
     if variant == "nested":
         setup["generationConfig"] = gen
@@ -122,9 +124,9 @@ class LiveSession:                       # Gemini Live
                     ws.close()
                 except Exception:
                     pass
-                if e.kind in ("key", "quota", "net"):
+                if e.kind in ("key", "net"):
                     raise
-                if e.kind == "model":
+                if e.kind in ("model", "quota"):       # 12.122: la cuota es de cada modelo: el siguiente puede tener
                     bad_models.add(model)              # ese modelo no está: no probar sus variantes
                 continue                                   # modelo/formato no aceptado: el siguiente
             self.ws, self.model, self.variant = ws, model, variant
@@ -223,6 +225,8 @@ class LiveSession:                       # Gemini Live
                     _call(cb, "on_audio", base64.b64decode(data))
                 elif part.get("text") and not part.get("thought"):
                     _call(cb, "on_output_text", part["text"])
+            if sc.get("interactionStatus"):            # 12.122: IN_PROGRESS = dijo algo, pero sigue trabajando
+                _call(cb, "on_status", sc["interactionStatus"])
             if sc.get("turnComplete"):
                 _call(cb, "on_turn_complete")
         tc = msg.get("toolCall")

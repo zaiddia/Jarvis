@@ -262,10 +262,11 @@ def _ai_cfg(override=None):
                     label="Ollama (sin internet)", offline=True)
     fast = getattr(J._tl, "fast_model", "") if override is None and pid not in ("ollama", "motor") else ""      # 12.1: dos cerebros
     strong = getattr(J._tl, "strong_model", "") if override is None and pid not in ("ollama", "motor") and not fast else ""   # 12.71
-    return {"ai_provider": pid, "kind": sp["kind"], "spec": sp, "label": sp["short"],
+    out = {"ai_provider": pid, "kind": sp["kind"], "spec": sp, "label": sp["short"],
             "model": fast or strong or get(f"{pid}_model"), "fast": bool(fast), "key": "" if pid == "ollama" else get(f"{pid}_api_key"),
             "base": base.rstrip("/"),
             "ollama_host": get("ollama_host").rstrip("/") or J.DEFAULT_SETTINGS["ollama_host"]}
+    return J.pr122_safe(out) if override is None else out      # 12.122: en la práctica de estudiantes, nunca una IA sin censura
 
 
 def _need_key(cfg):
@@ -707,6 +708,7 @@ def _try_other_models(cfg, fn, err, tries=2):
 
 
 def _cloud_chat(cfg, messages, json_mode=False, image_path=None, max_tokens=None):
+    J.pr122_guard(cfg)
     if cfg.get("ai_provider") == "motor":              # 12.6: la IA integrada se enciende sola si hace falta
         J.motor_ensure()
         if image_path and not J.motor_sees():
@@ -835,6 +837,7 @@ def ai_chat(messages, json_mode=False, max_tokens=None):
             # num_predict limita la longitud -> responde/habla antes.
             opts = {"temperature": J.settings["ai_temperature"],
                     "num_predict": max_tokens or (120 if json_mode else 220)}
+            J.pr122_guard(cfg)
             J.ollama_ensure(cfg["ollama_host"])
             try:
                 r = J._ollama_chat(cfg, model=cfg["model"], messages=messages, options=opts, keep_alive=J._keep_alive(), **kwargs)

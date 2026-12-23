@@ -602,6 +602,10 @@ def audio_loop():
                     J.socketio.emit("mic_level", {"v": round(min(1.0, peak * 1.6), 3)})
                     J.orb_feed["level"] = round(min(1.0, peak * 1.6), 3)
                     last_level = now
+                if J.v4_recording():                   # 12.122: grabando las frases para comparar las voces en vivo
+                    J.v4_rec_feed(data, peak)
+                    was_speaking = True
+                    continue
                 if J.live["active"] or J.live["connecting"]:
                     # 12.18.1: mientras habla en vivo, su voz no va a Gemini; el reconocimiento local solo
                     # busca «Jarvis, …» o «basta» para interrumpirlo.

@@ -91,7 +91,7 @@ def next_exercise(curso, est, tok):
                 new = []
                 if J.state.get("ai") == "ok":
                     try:
-                        raw = J.ai_chat([{"role": "user", "content": practica.exercise_prompt(tema.replace("Saber: ", "competencia Saber "), detalle, nivel,
+                        raw = J.practice_chat([{"role": "user", "content": practica.exercise_prompt(tema.replace("Saber: ", "competencia Saber "), detalle, nivel,
                                                                                                 _grade_label(curso), _subject(curso))}],
                                         json_mode=True, max_tokens=5000)
                         new = practica.clean_exercises(J._extract_json(raw), tema, nivel)
@@ -221,7 +221,7 @@ def practice_ask(code):
     e = tok.get("actual") or {}
     sys = practica.TUTOR_CHAT.format(grado=_grade_label(ps["curso"]), asignatura=_subject(ps["curso"]), ejercicio=e.get("enunciado", "(práctica)"))
     try:
-        ans = J.ai_chat([{"role": "user", "content": f"{sys}\n\nPregunta del estudiante: {q}"}], max_tokens=200).strip()
+        ans = J.practice_chat([{"role": "user", "content": f"{sys}\n\nPregunta del estudiante: {q}"}], max_tokens=200).strip()
     except Exception:
         return {"ok": False, "msg": "No pude responder ahora. Inténtalo otra vez."}
     nans = J.normalize(ans)

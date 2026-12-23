@@ -433,6 +433,19 @@
           <option value="deepgram">Deepgram (con crédito)</option>
         </select>
       </div>
+      <div class="field stack" data-livep="gemini">
+        <div class="ft"><label for="f-live-version">Versión de Gemini Live (12.122)</label><p><b>Estable (3.8)</b>: la de siempre. <b>Nueva (Gemini 4)</b>: empieza a responder más rápido, pero todavía puede fallar al ejecutar órdenes; si no conecta o se queda sin cuota, Jarvis usa la estable. Las dos son gratis con una clave de Gemini sin facturación, y en ese nivel Google puede usar lo que dices para mejorar sus productos: no menciones datos de estudiantes.</p></div>
+        <div class="row wrap">
+          <select class="inp" id="f-live-version" data-key="live_version" style="max-width:340px">
+            <option value="estable">Estable (3.8, recomendada)</option>
+            <option value="nueva">Nueva (Gemini 4, de prueba)</option>
+          </select>
+          <button class="btn btn-ghost" type="button" id="btn-live4">Comparar con mi voz</button>
+          <button class="btn btn-ghost" type="button" id="btn-live4-stop" hidden>Cancelar</button>
+        </div>
+        <p class="status" id="live4-status">Lees 10 frases una vez (unos 2 minutos) y Jarvis prueba las dos versiones con el mismo audio. Las órdenes no se ejecutan y tu voz no se guarda en este equipo.</p>
+        <div id="live4-list"></div>
+      </div>
       <div class="field">
         <div class="ft"><label for="f-live-fallback">Si falla, usar otro</label><p>Si el proveedor elegido no responde o se le acaba la cuota, Jarvis prueba los otros que tengan clave y, si ninguno puede, usa el modo clásico.</p></div>
         <label class="switch"><input type="checkbox" id="f-live-fallback" data-key="live_fallback"><span></span></label>

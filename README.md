@@ -157,6 +157,20 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## La práctica de estudiantes nunca usa la IA sin censura (v12.122)
+
+- Aunque la tenga de principal, en la práctica por QR (ejercicios, pistas y «pregúntale al tutor») responde otra IA que tenga clave o la de su PC. Vale para cualquier modelo sin censura: Inferway, Infron, OpenRouter u Ollama.
+- Si no hay otra IA lista, los ejercicios salen del banco de preguntas y el tutor dice que no pudo responder.
+- Solo cambia la práctica: en lo demás sigue la IA que usted elija. Las guías por QR y el material de clase no tienen este bloqueo.
+
+## Voz en vivo nueva: Gemini 4 Live, de prueba (v12.122)
+
+- **Dos versiones a escoger** en Ajustes › Micrófono › «Versión de Gemini Live»: la estable (3.8, la de siempre) y la nueva (Gemini 4), que empieza a responder más rápido. Por voz: «usa la voz en vivo nueva» y «vuelve a la voz en vivo estable».
+- **Gratis** con una clave de Gemini sin facturación. En ese nivel Google puede usar lo que se dice para mejorar sus productos: no mencione datos de estudiantes.
+- **Respaldo:** si la nueva no conecta o se queda sin cuota, Jarvis usa la estable y vuelve a probar la nueva a los 15 minutos.
+- **«Comparar con mi voz»:** usted lee 10 frases una vez y el mismo audio va a las dos versiones. Muestra aciertos, rapidez y silencios, y recomienda una. Las órdenes no se ejecutan y la grabación no se guarda en el equipo.
+- **No se cuelga a mitad de una tarea:** si Gemini 4 dice «déjame revisar» y sigue trabajando, Jarvis lo espera.
+
 ## Qwen4 35B sin censura, gratis con Inferway (v12.121)
 
 - **Nuevo proveedor Inferway**, con el mismo modelo `qwen/qwen4-35b-a3b-uncensored`. En Ajustes › Inteligencia artificial elija «Inferway (Qwen4 35B sin censura, gratis cada día)», pegue la clave (inferway.ai/console/keys) y pulse «Probar».
