@@ -116,6 +116,8 @@ async def main():
     def bien(n, ok, v=""):
         print(("bien  " if ok else "MAL   ") + n, "·", str(v)[:200], flush=True)
         hecho.append((n, ok))
+    r = await p.js("[innerHeight, devicePixelRatio, screen.height, document.querySelector('nav').getBoundingClientRect().bottom, document.documentElement.scrollWidth <= innerWidth]")
+    bien("nada queda debajo de las barras del teléfono", r[0] < r[2] - 30 and r[3] <= r[0] + 1 and r[4], r)
     r = await p.pide("¿cuánta batería tengo?")
     bien("batería", "% de batería" in r, r)
     r = await p.pide("sube el volumen")
@@ -208,4 +210,9 @@ async def main():
         sys.exit("Fallaron: " + ", ".join(malas))
 
 
-asyncio.run(main())
+try:
+    asyncio.run(main())
+except BaseException:
+    captura("fallo")
+    print("\n".join(x for x in adb("logcat", "-d", check=False).splitlines() if any(k in x for k in ("AndroidRuntime", "FATAL", "zaiddia", "chromium", "DEBUG   :", "lowmemory")))[-9000:])
+    raise

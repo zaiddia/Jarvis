@@ -13,6 +13,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import android.window.OnBackInvokedDispatcher;
 
 import org.json.JSONException;
@@ -36,8 +37,10 @@ public final class MainActivity extends Activity {
         super.onCreate(b);
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(14, 17, 22));
-        setContentView(web);
-        if (Build.VERSION.SDK_INT >= 30) web.setOnApplyWindowInsetsListener((v, in) -> {      // que nada quede debajo de las barras ni del teclado
+        FrameLayout marco = new FrameLayout(this);
+        marco.addView(web);
+        setContentView(marco);
+        if (Build.VERSION.SDK_INT >= 30) marco.setOnApplyWindowInsetsListener((v, in) -> {      // que nada quede debajo de las barras ni del teclado
             Insets s = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
             v.setPadding(s.left, s.top, s.right, s.bottom);
             return WindowInsets.CONSUMED;
