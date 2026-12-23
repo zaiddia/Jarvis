@@ -46,5 +46,7 @@ imageio-ffmpeg
 playwright
 # 12.8: boletines del periodo en PDF
 fpdf2
+# 12.124: pulsar botones y llenar campos de otros programas de Windows
+uiautomation
 # 12.119: fotos HEIC del iPhone en el chat
 pillow-heif

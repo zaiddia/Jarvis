@@ -37,3 +37,4 @@ fpdf2<3
 pillow-heif<2
 numpy<3
 pyinstaller<7
+uiautomation<3

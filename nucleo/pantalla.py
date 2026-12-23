@@ -426,6 +426,9 @@ def run_skill(name, args, confirmed=False):
     sk = skills.REGISTRY.get(name)
     if not sk:
         return False
+    if J.alto124["on"]:                                 # 12.124: parada de emergencia (también para la voz en vivo y las tareas)
+        J.reply("Estoy en parada de emergencia. Di «reanuda» para seguir.", "ALTO")
+        return True
     if getattr(J._tl, "remote", False):
         why = J.remote_blocked(name, args)
         if why:

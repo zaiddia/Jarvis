@@ -59,7 +59,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.123"
+VERSION = "12.124"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1002,6 +1002,8 @@ DEFAULT_SETTINGS = {
     "memory_last": "",
     "kokoro_voice": "dora",        # 12.1: voz de Kokoro (dora o alex)
     "agent_browser": "",           # 12.2: navegador del agente de plataformas ("" = Edge en Windows; o "chrome", o la ruta del .exe)
+    "plan_start": "07:00",         # 12.124: el plan del día usa los ratos libres entre estas horas
+    "plan_end": "18:00",
     "self_repair": True,           # 12.123: revisar una vez al día los errores que se repiten y proponer arreglos
     "agent_headless": False,       # 12.2: sin ventana (solo para pruebas)
     "platform_url": "",            # 12.2: otra plataforma de notas (vacío = Zeti)
@@ -1186,6 +1188,11 @@ def _validate(key, value):
     v = str(value).strip()[:6000]
     if key in ("zeti_since", "period_end", "year_start") and v:                     # 8.7: una fecha AAAA-MM-DD
         v = datetime.date.fromisoformat(v[:10]).isoformat()
+    if key in ("plan_start", "plan_end"):              # 12.124
+        m = re.fullmatch(r"([01]?\d|2[0-3]):([0-5]\d)", v)
+        if not m:
+            raise ValueError("escribe la hora así: 07:00")
+        v = f"{int(m.group(1)):02d}:{m.group(2)}"
     if key == "zeti_weights":                          # 10.1: cuatro porcentajes que suman 100
         nums = [int(x) for x in re.findall(r"\d{1,3}", v)]
         if len(nums) != 4 or sum(nums) != 100:
@@ -1859,6 +1866,8 @@ def process_command(text):
     t = normalize(text)
     if not t:
         return
+    if alto124_gate(t):                               # 12.124: la parada de emergencia va antes que todo
+        return
     if not dictation_on.is_set():
         t, text = cortesia.strip(t, text)             # 12.78: «Jarvis, baja el brillo por favor» = «baja el brillo»
     rapidez.mark("orden")
@@ -1955,6 +1964,8 @@ def process_command(text):
     if learn_answer(t):                                # «sí» a «¿lo guardo como rutina?»
         return
     if approvals_answer(t):                            # «sí», «sí 3», «no 2» a una aprobación pendiente
+        return
+    if manos124_voice(text, t) or plandia124_voice(text, t) or medios124_voice(text, t) or registro124_voice(text, t):   # 12.124: botones, plan del día, silencios, archivos, imágenes
         return
     if centro123_voice(text, t):                       # 12.123: memoria conectada, misiones, agente web, trámites y mejoras
         return
@@ -2941,6 +2952,10 @@ from nucleo.mejora123 import *  # noqa: F401,F403,E402
 from nucleo.misiones123 import *  # noqa: F401,F403,E402
 from nucleo.web123 import *  # noqa: F401,F403,E402
 from nucleo.centro123 import *  # noqa: F401,F403,E402
+from nucleo.alto124 import *  # noqa: F401,F403,E402
+from nucleo.manos124 import *  # noqa: F401,F403,E402
+from nucleo.plandia124 import *  # noqa: F401,F403,E402
+from nucleo.medios124 import *  # noqa: F401,F403,E402
 from nucleo.orbe89 import *  # noqa: F401,F403,E402
 from nucleo.conexion93 import *  # noqa: F401,F403,E402
 from nucleo.maravillas94 import *  # noqa: F401,F403,E402
@@ -3200,6 +3215,7 @@ def main():
         night_start()                     # 12.0: turno de noche
         adventure_start()                 # 12.0: reloj de la aventura matemática
         memory_night_start()              # 12.1: memoria que se ordena sola
+        plandia124_start()                # 12.124: lo que te toma cada cosa
         centro123_start()                 # 12.123: fichas, misiones, trámites y mejoras
         load_memory()
         diario.configure(CONFIG_DIR, settings["diary_enabled"], settings["diary_days"])

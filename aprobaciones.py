@@ -6,12 +6,14 @@ Todo queda en el registro de acciones: qué se pidió, quién lo aprobó y cuán
 jarvis.py guarda qué hacer al aprobar; aquí solo están los datos.
 """
 import datetime
+import hashlib
 import json
 import os
 import threading
 import time
 
 _lock = threading.Lock()
+_log_lock = threading.Lock()
 _dir = None
 items = []                 # [{"id", "tipo", "titulo", "detalle", "creada", "caduca", "estado", "por", "resuelta"}]
 _seq = {"n": 0}
@@ -79,6 +81,44 @@ def resolve(aid, ok, por="voz", now=None):
 
 
 # ----------------------------------------------------------------------------- registro de acciones
+def _sello(antes, line):
+    body = json.dumps({k: v for k, v in line.items() if k != "h"}, ensure_ascii=False, sort_keys=True)
+    return hashlib.sha256((antes + body).encode("utf-8")).hexdigest()[:24]
+
+
+def _ultimo(path):
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 8000))
+            rows = f.read().decode("utf-8", "replace").strip().splitlines()
+        return str(json.loads(rows[-1]).get("h", "")) if rows else ""
+    except (OSError, ValueError, AttributeError):
+        return ""
+
+
+def revisar_registro():
+    """→ (líneas selladas, [(archivo, número de línea)] que no cuadran). Las de antes de la 12.124 no llevan sello."""
+    n, malas = 0, []
+    for name in sorted(os.listdir(_dir)) if _dir and os.path.isdir(_dir) else []:
+        if not name.endswith(".jsonl"):
+            continue
+        antes = ""
+        with open(os.path.join(_dir, name), encoding="utf-8", errors="replace") as f:
+            for i, raw in enumerate(f, 1):
+                try:
+                    x = json.loads(raw)
+                except ValueError:
+                    malas.append((name, i))
+                    continue
+                if "h" in x or antes:
+                    n += 1
+                    if x.get("h") != _sello(antes, x):
+                        malas.append((name, i))
+                    antes = str(x.get("h", ""))
+    return n, malas
+
+
 def log(evento, item=None, texto="", now=None):
     """Una línea en el registro: aprobaciones y acciones que Jarvis hizo por su cuenta. Nunca falla."""
     if not _dir:
@@ -90,8 +130,11 @@ def log(evento, item=None, texto="", now=None):
         line.update(id=item["id"], tipo=item["tipo"], titulo=item["titulo"], por=item.get("por", ""))
     try:
         os.makedirs(_dir, exist_ok=True)
-        with open(os.path.join(_dir, d.strftime("%Y-%m") + ".jsonl"), "a", encoding="utf-8") as f:
-            f.write(json.dumps(line, ensure_ascii=False) + "\n")
+        path = os.path.join(_dir, d.strftime("%Y-%m") + ".jsonl")
+        with _log_lock:                                 # 12.124: cada línea lleva la huella de la anterior; si alguien borra o cambia una, se nota
+            line["h"] = _sello(_ultimo(path), line)
+            with open(path, "a", encoding="utf-8") as f:
+                f.write(json.dumps(line, ensure_ascii=False) + "\n")
     except OSError:
         pass
 

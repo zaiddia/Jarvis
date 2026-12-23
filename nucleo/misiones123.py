@@ -170,7 +170,7 @@ def mi123_replan(m, av):
 def mi123_day(m, forzar=False, hoy=None):
     """La revisión del día de una misión."""
     hoy = hoy or datetime.date.today()
-    if m["estado"] != "activa" or (m["revisada"] == hoy.isoformat() and not forzar):
+    if J.alto124["on"] or m["estado"] != "activa" or (m["revisada"] == hoy.isoformat() and not forzar):
         return
     with _mi_busy123:
         av = mi123_measure(m)

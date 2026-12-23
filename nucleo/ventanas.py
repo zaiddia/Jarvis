@@ -602,6 +602,8 @@ def hotkey_loop():
     ok2 = user32.RegisterHotKey(None, 2, mods, 0x20)
     if not user32.RegisterHotKey(None, 3, mods, ord("P")):          # 12.100: el puntero que mira
         J.log_terminal("Atajo ocupado por otro programa: Ctrl+Alt+P (puntero que mira). Puede decir «¿qué es esto?».", "AVISO")
+    if not user32.RegisterHotKey(None, 4, mods, 0x23):              # 12.124: Ctrl+Alt+Fin, la parada de emergencia
+        J.log_terminal("Atajo ocupado por otro programa: Ctrl+Alt+Fin (parada de emergencia). Puede decir «parada de emergencia».", "AVISO")
     if not (ok1 and ok2):
         ocupados = [n for n, ok in (("Ctrl+Alt+J (mostrar/ocultar)", ok1),
                                     ("Ctrl+Alt+Espacio (hablar)", ok2)) if not ok]
@@ -618,6 +620,8 @@ def hotkey_loop():
                     J.activate_listening()
                 elif msg.wParam == 3:
                     threading.Thread(target=J.pt_hotkey, daemon=True, name="puntero").start()
+                elif msg.wParam == 4:
+                    threading.Thread(target=J.alto124_go, args=("Ctrl+Alt+Fin",), daemon=True, name="alto").start()
             except Exception as e:
                 J.log_terminal(f"Error en atajo: {e}", "ERROR")
 

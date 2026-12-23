@@ -284,7 +284,9 @@ ASSISTANT_ORDERS = ("instala <programa>", "actualiza todos mis programas", "¿qu
                     "precio del euro", "¿cuánto vale el bitcoin?", "¿cuánto son <N> dólares en pesos?", "gasté <N> dólares en <concepto>",
                     "¿qué sabes de <persona>?", "prepárame para hablar con <persona>", "anota sobre <persona> que <dato>",
                     "misión: <objetivo> antes del <fecha>", "¿cómo van mis misiones?", "en la web: <qué hacer>", "¿qué trámites sabes?",
-                    "haz el trámite <nombre>", "¿qué has fallado?", "abre el centro")
+                    "haz el trámite <nombre>", "¿qué has fallado?", "abre el centro", "planea mi día", "¿me alcanza el tiempo hoy?",
+                    "¿qué pasa si aplazo <pendiente>?", "quita los silencios al último video", "encuentra el documento <de qué trata>",
+                    "explícame con imágenes <tema>")
 
 
 @skills.skill("orden_asistente", "El PC y el día a día con órdenes de Jarvis: instalar, actualizar o desinstalar programas; qué "
@@ -306,7 +308,8 @@ def assistant_direct(orden):
     t = J.normalize(text)
     from nucleo.dinero import money_voice
     from nucleo.modocodigo import code_review_voice
-    for fn in (mode_voice, trigger_voice, code_review_voice, money_voice, payment_voice, expense_voice, list_voice, pc_voice, window_voice, home_voice):
+    for fn in (mode_voice, trigger_voice, code_review_voice, money_voice, payment_voice, expense_voice, list_voice, pc_voice, window_voice, home_voice,
+               J.centro123_voice, J.plandia124_voice, J.medios124_voice):
         if fn(text, t):
             return True
     J.reply(f"No supe cómo hacer «{text}». Prueba con la orden directa, por ejemplo «instala VLC» o «limpia los temporales».", "PC")

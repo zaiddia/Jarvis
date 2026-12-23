@@ -1674,6 +1674,13 @@ def _search_files(q, limit=8, budget=5.0):
                          "y opcionalmente lo abre", "nombre, abrir: true|false")
 def find_file(nombre, abrir=False):
     hits = _search_files(nombre)
+    if not hits:                                        # 12.124: quizá se llama de otra forma y lo dice adentro
+        import archivosid
+        home = os.path.expanduser("~")
+        hits = [h["path"] for h in archivosid.buscar(nombre, [d for d in (os.path.join(home, x) for x in ("Desktop", "Documents", "Downloads",
+                "OneDrive")) if os.path.isdir(d)])]
+        if hits:
+            return "Con ese nombre no hay, pero estos se parecen o lo dicen adentro:\n" + "\n".join(f"• {p}" for p in hits[:5])
     if not hits:
         raise SkillError(f"No encontré archivos que se llamen «{nombre}».")
     if str(abrir).lower() in ("true", "1", "si", "sí") or abrir is True:

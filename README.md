@@ -157,6 +157,18 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Manos, plan del día y ojos en sus archivos (v12.124)
+
+Seis habilidades inspiradas en [ITACHI](https://github.com/techgptoffical/ITACHI) (licencia MIT), escritas de nuevo para Jarvis.
+
+- **Pulsa botones en los programas de Windows.** «Pulsa Guardar en Word», «escribe Séptimo en el campo Curso», «¿qué botones hay?». Usa la descripción que Windows da de cada botón, no coordenadas. Si hay dos iguales, pregunta; si nada cambió después de pulsar, lo dice. Enviar, eliminar, publicar o instalar esperan su «sí». No paga, no escribe contraseñas, no toca programas protegidos y no obedece desde el celular. Algunos programas no describen sus botones: ahí no funciona.
+- **Plan del día.** «Planea mi día» acomoda sus pendientes en los ratos libres entre clases y citas. «¿Me alcanza el tiempo?», «¿qué pasa si aplazo calificar 7A?», «calificar 7A me toma 40 minutos». Con «empiezo a calificar 7A» y «terminé» aprende cuánto le toma de verdad. La jornada se cambia en Ajustes › Rutinas y alarmas o con «mi jornada es de 6 a 3 pm».
+- **Parada de emergencia.** Ctrl+Alt+Fin o «parada de emergencia»: se calla, suelta el navegador, detiene proyectos, rechaza lo que esperaba permiso y no hace nada más hasta que diga «reanuda».
+- **Encuentra archivos por lo que dicen.** «¿Dónde guardé la evaluación de fracciones?» la encuentra aunque se llame «Documento1.docx». Lee el comienzo de sus documentos recientes en este equipo; no guarda ni envía nada.
+- **Explica con imágenes.** «Explícame con imágenes la fotosíntesis» abre una página por partes, con fotos de licencia libre y su autor, y la recorre hablando. «Siguiente parte», «para el recorrido». El texto es de Wikipedia: revíselo antes de evaluarlo.
+- **Quita los silencios a un video.** «Quítale los silencios al último video» deja una copia sin las pausas largas en la misma carpeta. El original no se toca.
+- **Registro sellado.** Cada acción lleva la huella de la anterior. «¿Está intacto el registro?» dice si alguien borró o cambió una línea.
+
 ## Superasistente: memoria conectada, misiones, agente web, trámites y autocorrección (v12.123)
 
 «**Abre el centro**» muestra y controla todo lo de esta versión.

@@ -51,6 +51,8 @@ def request_approval(tipo, titulo, detalle="", on_ok=None, on_no=None, ttl=900, 
 
 
 def resolve_approval(aid, ok, por="voz"):
+    if ok and J.alto124["on"]:                          # 12.124: en parada de emergencia no se aprueba nada
+        return None
     item = aprobaciones.resolve(aid, ok, por)
     if not item:
         return None
