@@ -192,10 +192,11 @@ async def main():
     r = await p.js("[document.querySelector('#texto').value, document.querySelector('#chat').innerText.includes('llama al 123\\n')]")
     bien("lo compartido solo se escribe", r[0] == "llama al 123" and not r[1], r)
     # abrir para hablar
+    await p.js("(() => { const n = Jv.nat; Jv.nat = (a, x) => { const r = n(a, x); if (a === 'escuchar') r.then(() => { window.oyo = true; }); return r; }; })()")
     adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "-a", "android.intent.action.ASSIST")
     await asyncio.sleep(3)
-    r = await p.js("[document.querySelector('#mic').className, [...document.querySelectorAll('.m')].pop().textContent]")
-    bien("abre escuchando (o dice por qué no)", r[0] == "oye" or "voz" in r[1] or "oírte" in r[1], r)
+    r = await p.js("[window.oyo === true, document.querySelector('#mic').className, document.querySelector('#texto').placeholder, [...document.querySelectorAll('.m')].pop().textContent]")
+    bien("abre escuchando y avisa si no oyó", r[0] and (r[1] == "oye" or "No te oí" in r[2] or "voz" in r[3] or "oírte" in r[3]), r)
     captura("t6-asistente")
     # la versión final también abre
     await p.ws.close()

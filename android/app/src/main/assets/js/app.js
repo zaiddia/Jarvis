@@ -293,7 +293,7 @@
   Jv.evento = (n, x) => {
     if (n === "parcial") $("#texto").placeholder = x || "Te escucho…";
     else if (n === "oido") { finOir(); if (x) pedir(x, true); }
-    else if (n === "noOido") { finOir(); if (x) decir(x, { mal: 1 }); }
+    else if (n === "noOido") { finOir(); if (x) decir(x, { mal: 1 }); else $("#texto").placeholder = "No te oí. Toca y repite"; }
     else if (n === "dicho") { habl = false; pinta(); const f = alDecir; alDecir = null; if (f) f(); else if (d.ajustes.seguido && porVoz && !document.hidden) escuchar(); }
     else if (n === "lanzado") lanzado(x);
     else if (n === "atras") { if ($("#dlg").open) cierra(); else if (v !== "hablar") irA("hablar"); else Jv.nat("salir"); }
