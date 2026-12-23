@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Centro de Jarvis</title>
+<style>
+  body { margin: 0; background: #0e1116; color: #e6ebf2; font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 18px; }
+  h1 { font-size: 21px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 26px 0 8px; }
+  .hint { color: #93a0b4; margin: 4px 0; } .c { background: #161b23; border: 1px solid #263040; border-radius: 12px; padding: 12px 16px; margin: 10px 0; }
+  .c h3 { margin: 0 0 6px; font-size: 16px; } .row { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-top: 1px solid #222b38; }
+  .row > span:first-child { flex: 1; } .src { color: #93a0b4; font-size: 13px; white-space: nowrap; } .e { font-size: 13px; color: #9fd3ff; }
+  .alerta { color: #ffb74d; } .acuerdo, .pendiente { color: #9fd3ff; } .positivo { color: #7bd88f; }
+  button { background: #22303f; color: #e6ebf2; border: 1px solid #35475c; border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+  button:hover, button:focus-visible { background: #2c3e52; } button.go { background: #4fc3f7; color: #06202c; border-color: #4fc3f7; font-weight: 600; }
+  input { background: #0b0f14; color: #fff; border: 1px solid #35475c; border-radius: 8px; padding: 7px 10px; font: inherit; width: 100%; box-sizing: border-box; }
+  label { display: block; font-size: 13px; color: #b8c3d3; margin: 6px 0; } .f { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; margin: 6px 0 10px; }
+  #msg { min-height: 1.5em; color: #9fd3ff; } @media (max-width: 640px) { .row { flex-wrap: wrap; } .src { white-space: normal; } }
+</style>
+<style>{% include "_aurora.css" %}</style>
+</head>
+<body>
+<main>
+  <h1>Centro de Jarvis</h1>
+  <p class="hint">Lo que Jarvis recuerda, persigue y aprende. Se guarda en este equipo.</p>
+  <p id="msg" role="status"></p>
+  <section id="web"></section>
+  <h2>Misiones</h2><section id="misiones"></section>
+  <h2>Personas</h2><section id="personas"></section>
+  <h2>Trámites que aprendió</h2><section id="tramites"></section>
+  <h2>Lo que corrigió</h2><section id="mejoras"></section>
+</main>
+<script src="{{ url_for('static', filename='vendor/socket.io.min.js', v=asset_v) }}"></script>
+<script>
+  const socket = io(), $ = (id) => document.getElementById(id);
+  const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+  const btn = (txt, fn, cls) => { const b = el("button", cls, txt); b.type = "button"; b.addEventListener("click", fn); return b; };
+  const send = (d) => socket.emit("centro123", d || {}, (r) => { $("msg").textContent = r.msg || ""; if (r.estado) draw(r.estado); });
+  const card = (title) => { const c = el("div", "c"); c.append(el("h3", "", title)); return c; };
+  const row = (txt, src, cls) => { const r = el("div", "row"); r.append(el("span", cls, txt)); if (src) r.append(el("span", "src", src)); return r; };
+  function list(id, items, empty, make) { const s = $(id); s.textContent = ""; if (!items.length) s.append(el("p", "hint", empty)); items.forEach((x) => s.append(make(x))); }
+  function draw(e) {
+    const w = $("web"); w.textContent = "";
+    if (e.web.on || e.web.grabando) {
+      const c = card(e.web.grabando ? "Estoy mirando cómo lo haces" : "En mi navegador: " + e.web.pedido);
+      e.web.hist.forEach((h) => c.append(row(h)));
+      if (e.web.espera) c.append(el("p", "alerta", { login: "Te espero: haz tu parte y di «sigue».", dato: "Me falta un dato: di «el dato es …».", aprobar: "Espero tu «sí»." }[e.web.espera]));
+      c.append(btn("Detener", () => send({ accion: "web_parar" }))); w.append(c);
+    }
+    list("misiones", e.misiones, "Sin misiones. Di: «misión: que los que van perdiendo en 7A se recuperen antes del 15 de marzo».", (m) => {
+      const c = card(`${m.n}. ${m.objetivo}`); c.append(el("p", "hint", `${m.estado}${m.limite ? " · hasta " + m.limite : ""} · ${m.avance}`));
+      m.pasos.forEach((p, i) => { const r = row(p.titulo, `${p.tipo === "tu" ? "Tú" : "Jarvis"} · ${p.fecha} · ${p.estado}`);
+        if (p.resultado) r.title = p.resultado;
+        if (m.estado === "activa" && p.estado !== "hecho" && p.tipo === "tu") r.append(btn("Ya lo hice", () => send({ accion: "paso_hecho", n: m.n, i })));
+        c.append(r); });
+      const b = el("div", "row"); b.append(el("span"));
+      if (m.estado === "activa") b.append(btn("Pausar", () => send({ accion: "pausa", n: m.n })));
+      if (m.estado === "pausada") b.append(btn("Reanudar", () => send({ accion: "reanuda", n: m.n }), "go"));
+      if (["activa", "pausada"].includes(m.estado)) { b.append(btn("Cancelar", () => confirm("¿Cancelar esta misión?") && send({ accion: "cancela", n: m.n }))); c.append(b); }
+      return c; });
+    const fact = (h, pid) => { const r = row(h.texto, `${h.fuente} · ${h.fecha}`, h.clase);
+      if (pid && (h.hid || h.id)) { const hid = h.hid || h.id;
+        r.append(btn("Corregir", () => { const t = prompt("¿Cómo queda?", h.texto); if (t && t.trim()) send({ accion: "dato_corregir", pid, hid, texto: t }); }),
+                 btn("Borrar", () => confirm("¿Borrar este dato?") && send({ accion: "dato_borrar", pid, hid }))); }
+      return r; };
+    list("personas", (e.ultima.items.length ? [{ ultima: true, nombre: "Lo último que preguntaste: " + e.ultima.titulo, hechos: e.ultima.items }] : []).concat(e.personas),
+      "Sin fichas. Di: «anota sobre la mamá de Juan de 7A que trabaja de noche».", (p) => { const c = card(p.nombre + (p.curso ? ` · ${p.curso}` : ""));
+        p.hechos.forEach((h) => c.append(fact(h, p.ultima ? h.pid : p.id))); return c; });
+    list("tramites", e.tramites, "Ninguno todavía. Di: «te voy a enseñar a subir la asistencia» y hazlo una vez.", (x) => { const c = card(x.nombre);
+      c.append(el("p", "hint", `${x.sitio} · ${x.pasos} pasos${x.usado ? " · usado el " + x.usado : ""}`));
+      const f = el("div", "f"), ins = {};
+      x.campos.forEach((k) => { const l = el("label", "", k.nombre), i = el("input"); i.value = k.antes; ins[k.nombre] = i; l.append(i); f.append(l); });
+      c.append(f, btn("Hacerlo ahora", () => send({ accion: "tramite", nombre: x.nombre, valores: Object.fromEntries(Object.entries(ins).map(([k, i]) => [k, i.value])) }), "go"));
+      return c; });
+    list("mejoras", e.mejoras, "Nada todavía. Di: «¿qué has fallado?».", (m) => { const c = card(`${m.n}. ${m.titulo}`);
+      const r = row(m.dice, m.estado); if (m.estado !== "deshecha") r.append(btn("Deshacer", () => send({ accion: "mejora_deshacer", n: m.n }))); c.append(r); return c; });
+  }
+  socket.on("connect", () => send());
+</script>
+</body>
+</html>

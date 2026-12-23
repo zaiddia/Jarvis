@@ -281,7 +281,10 @@ ASSISTANT_ORDERS = ("instala <programa>", "actualiza todos mis programas", "¿qu
                     "historial del portapapeles", "recorte de pantalla", "abre el explorador",
                     "activa el control por voz", "desactiva el control por voz",
                     "abre <página> en <Brave|Chrome|Edge|Firefox>", "busca <algo> en <navegador>", "¿a cómo está el dólar?",
-                    "precio del euro", "¿cuánto vale el bitcoin?", "¿cuánto son <N> dólares en pesos?", "gasté <N> dólares en <concepto>")
+                    "precio del euro", "¿cuánto vale el bitcoin?", "¿cuánto son <N> dólares en pesos?", "gasté <N> dólares en <concepto>",
+                    "¿qué sabes de <persona>?", "prepárame para hablar con <persona>", "anota sobre <persona> que <dato>",
+                    "misión: <objetivo> antes del <fecha>", "¿cómo van mis misiones?", "en la web: <qué hacer>", "¿qué trámites sabes?",
+                    "haz el trámite <nombre>", "¿qué has fallado?", "abre el centro")
 
 
 @skills.skill("orden_asistente", "El PC y el día a día con órdenes de Jarvis: instalar, actualizar o desinstalar programas; qué "

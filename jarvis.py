@@ -59,7 +59,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.122"
+VERSION = "12.123"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1002,6 +1002,7 @@ DEFAULT_SETTINGS = {
     "memory_last": "",
     "kokoro_voice": "dora",        # 12.1: voz de Kokoro (dora o alex)
     "agent_browser": "",           # 12.2: navegador del agente de plataformas ("" = Edge en Windows; o "chrome", o la ruta del .exe)
+    "self_repair": True,           # 12.123: revisar una vez al día los errores que se repiten y proponer arreglos
     "agent_headless": False,       # 12.2: sin ventana (solo para pruebas)
     "platform_url": "",            # 12.2: otra plataforma de notas (vacío = Zeti)
     "hud_subtitles": True,         # 8.6: subtítulos de lo que dice Jarvis, palabra por palabra
@@ -1954,6 +1955,8 @@ def process_command(text):
     if learn_answer(t):                                # «sí» a «¿lo guardo como rutina?»
         return
     if approvals_answer(t):                            # «sí», «sí 3», «no 2» a una aprobación pendiente
+        return
+    if centro123_voice(text, t):                       # 12.123: memoria conectada, misiones, agente web, trámites y mejoras
         return
     if nl_pick(t):                                     # 12.29: «la primera» tras «¿cuál de estas?»
         return
@@ -2933,6 +2936,11 @@ from nucleo.asistente117 import *  # noqa: F401,F403,E402
 from nucleo.motores119 import *  # noqa: F401,F403,E402
 from nucleo.vivo4 import *  # noqa: F401,F403,E402
 from nucleo.practica122 import *  # noqa: F401,F403,E402
+from nucleo.memoria123 import *  # noqa: F401,F403,E402
+from nucleo.mejora123 import *  # noqa: F401,F403,E402
+from nucleo.misiones123 import *  # noqa: F401,F403,E402
+from nucleo.web123 import *  # noqa: F401,F403,E402
+from nucleo.centro123 import *  # noqa: F401,F403,E402
 from nucleo.orbe89 import *  # noqa: F401,F403,E402
 from nucleo.conexion93 import *  # noqa: F401,F403,E402
 from nucleo.maravillas94 import *  # noqa: F401,F403,E402
@@ -3192,6 +3200,7 @@ def main():
         night_start()                     # 12.0: turno de noche
         adventure_start()                 # 12.0: reloj de la aventura matemática
         memory_night_start()              # 12.1: memoria que se ordena sola
+        centro123_start()                 # 12.123: fichas, misiones, trámites y mejoras
         load_memory()
         diario.configure(CONFIG_DIR, settings["diary_enabled"], settings["diary_days"])
         diario.purge()

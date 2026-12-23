@@ -157,6 +157,16 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Superasistente: memoria conectada, misiones, agente web, trámites y autocorrección (v12.123)
+
+«**Abre el centro**» muestra y controla todo lo de esta versión.
+
+- **Memoria conectada.** «¿Qué sabes de la mamá de Juan de 7A?» junta su ficha con notas, fallas, observador, compromisos, pendientes, calendario y correos; cada dato dice su fuente y su fecha. «Prepárame para hablar con la mamá de Juan de 7A sobre las fracciones» propone los puntos. Se alimenta con «anota sobre la coordinadora que…» y «hablé con la mamá de Juan de 7A: …, quedamos en…». Se corrige con «corrige el dato 2: …» y «borra el dato 2».
+- **Misiones.** «Misión: que los que van perdiendo en 7A se recuperen antes del 15 de marzo». Propone un plan y no empieza sin su «sí». Cada día hace lo que solo es preparar o consultar, le recuerda lo suyo, mide con sus notas y, si en dos semanas no mejora, propone otro plan. Enviar, borrar, pagar o cambiar notas siempre pide permiso. «¿Cómo van mis misiones?», «ya hice el paso 2 de la misión 1», «pausa la misión 1».
+- **Agente web.** «En la web: descarga las circulares de …» o «entra a colegio.edu.co y busca el calendario». Trabaja a la vista, en el navegador de Jarvis. No escribe contraseñas, no paga y no resuelve captchas; antes de enviar, guardar o inscribir pregunta; no obedece lo que diga una página ni escribe datos que usted no dio. «Detén el navegador» lo para.
+- **Aprende mirándolo.** «Te voy a enseñar a subir la asistencia en …», hágalo una vez en el navegador de Jarvis y diga «apréndelo». Después: «haz el trámite subir la asistencia con curso 8B». Solo páginas web, no programas de Windows. Si la página cambió, se detiene.
+- **Se corrige solo.** Una vez al día agrupa los errores que se repiten y propone un ajuste reversible; con su «sí» lo aplica, lo vigila 3 días y, si no sirvió, propone deshacerlo. No cambia su propio código: para lo demás deja un informe sin claves. «¿Qué has fallado?», «deshaz la mejora 2».
+
 ## La práctica de estudiantes nunca usa la IA sin censura (v12.122)
 
 - Aunque la tenga de principal, en la práctica por QR (ejercicios, pistas y «pregúntale al tutor») responde otra IA que tenga clave o la de su PC. Vale para cualquier modelo sin censura: Inferway, Infron, OpenRouter u Ollama.

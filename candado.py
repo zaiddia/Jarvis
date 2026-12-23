@@ -20,7 +20,7 @@ PROTECTED = re.compile(
     r"finanzas|gastos?|gaste|presupuesto|saldo|banco|deudas?|pagos?|salud|medicamentos?|citas? medicas?|diario|historial|"
     r"ajustes|configuracion|respaldo|copia de seguridad|biblioteca|envios|registro de envios|mis documentos|documentos)\b")
 SAFE = re.compile(r"\b(?:nota musical|notas musicales|toma nota|tomar nota|nota de voz|bloquea|desbloquea|candado|pin)\b")
-PATHS = ("/ajustes", "/aula", "/docente", "/documentos", "/envios", "/salud", "/mi-dia", "/archivo/")
+PATHS = ("/ajustes", "/aula", "/docente", "/documentos", "/envios", "/salud", "/mi-dia", "/archivo/", "/centro")
 
 
 def make_hash(pin, salt=None):
