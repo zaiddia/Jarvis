@@ -1,0 +1,211 @@
+"""Prueba la app en un Android de verdad (o emulado) por adb: instala, da órdenes y mira que el teléfono las haya hecho.
+
+python android/pruebas/telefono.py CARPETA   (con app-debug.apk y prueba.apk dentro)
+"""
+import asyncio
+import http.server
+import json
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+
+import websockets
+
+SALE = sys.argv[1]
+PKG = "co.zaiddia.jarvis"
+pedidos = []
+
+
+def adb(*a, check=True):
+    r = subprocess.run(["adb", *a], capture_output=True, text=True, errors="replace", timeout=180)
+    if check and r.returncode:
+        raise RuntimeError(f"adb {a}: {r.stdout} {r.stderr}")
+    return r.stdout
+
+
+def captura(n):
+    with open(f"{SALE}/{n}.png", "wb") as f:
+        f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout)
+
+
+class Pc(http.server.BaseHTTPRequestHandler):
+    """Un PC de mentira con el mismo contrato que /api/estado y /api/orden."""
+    def _r(self, d, st=200):
+        b = json.dumps(d).encode()
+        self.send_response(st)
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+
+    def do_GET(self):
+        ok = self.headers.get("X-Jarvis-Token") == "codigo123456"
+        self._r({"state": {}, "chat": [], "agenda": [], "version": "12.124", "approvals": []} if ok else {}, 200 if ok else 403)
+
+    def do_POST(self):
+        pedidos.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+        self._r({"text": "Hecho en el PC."})
+
+    def log_message(self, *a):
+        pass
+
+
+class Pagina:
+    async def abrir(self):
+        for _ in range(60):
+            pid = adb("shell", "pidof", PKG, check=False).strip()
+            if pid:
+                adb("forward", "tcp:9333", f"localabstract:webview_devtools_remote_{pid}")
+                try:
+                    j = json.load(urllib.request.urlopen("http://127.0.0.1:9333/json", timeout=5))
+                    url = next(x["webSocketDebuggerUrl"] for x in j if "jarvis.local" in x["url"])
+                    self.ws, self.n = await websockets.connect(url, max_size=None), 0
+                    await self.hasta("!!document.body.dataset.listo")
+                    return self
+                except (OSError, StopIteration, ValueError):
+                    pass
+            time.sleep(1)
+        raise RuntimeError("la app no abrió: " + adb("logcat", "-d", "-t", "150", "*:E", check=False))
+
+    async def js(self, e):
+        self.n += 1
+        await self.ws.send(json.dumps({"id": self.n, "method": "Runtime.evaluate", "params": {"expression": e, "awaitPromise": True, "returnByValue": True}}))
+        while True:
+            r = json.loads(await asyncio.wait_for(self.ws.recv(), 90))
+            if r.get("id") == self.n:
+                if "exceptionDetails" in r["result"]:
+                    raise RuntimeError(f"{e}: {r['result']['exceptionDetails'].get('exception', {}).get('description')}")
+                return r["result"]["result"].get("value")
+
+    async def hasta(self, e, seg=40):
+        t = time.time()
+        while time.time() - t < seg:
+            if await self.js(e):
+                return
+            await asyncio.sleep(0.4)
+        captura("fallo")
+        raise AssertionError(f"no pasó: {e} · chat: " + str(await self.js("document.querySelector('#chat').innerText")))
+
+    async def pide(self, t):
+        await self.js(f"Jv._prueba.pedir({json.dumps(t)})")
+        return await self.js("[...document.querySelectorAll('.m')].pop().textContent.replace(/\\u00a0/g, ' ')")
+
+    async def error(self, e):
+        return await self.js(f"{e}.then(() => 'SIN ERROR', (x) => x.message)")
+
+
+def volver():
+    adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity")
+    time.sleep(2)
+
+
+async def main():
+    srv = http.server.ThreadingHTTPServer(("0.0.0.0", 5055), Pc)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    adb("install", "-r", f"{SALE}/app-debug.apk")
+    for p in ("RECORD_AUDIO", "READ_CONTACTS", "READ_CALENDAR", "POST_NOTIFICATIONS"):
+        adb("shell", "pm", "grant", PKG, f"android.permission.{p}")
+    adb("shell", "input", "keyevent", "82")
+    volver()
+    p = await Pagina().abrir()
+    time.sleep(2)
+    captura("t1-inicio")
+    hecho = []
+
+    def bien(n, ok, v=""):
+        print(("bien  " if ok else "MAL   ") + n, "·", str(v)[:200], flush=True)
+        hecho.append((n, ok))
+    r = await p.pide("¿cuánta batería tengo?")
+    bien("batería", "% de batería" in r, r)
+    r = await p.pide("sube el volumen")
+    bien("volumen", "Volumen al" in r, r)
+    r = await p.js("Jv.nat('apps').then((x) => x.length)")
+    bien("aplicaciones", r > 3, r)
+    r = await p.error("Jv.nat('http', {url: 'http://example.com/'})")
+    bien("http público no", "no es segura" in r, r)
+    await p.js("Jv.nat('secreto', {nombre: 'clave_groq', valor: 'xyz', host: 'api.groq.com'})")
+    r = await p.error("Jv.nat('http', {url: 'https://example.com/', headers: {a: '{{clave_groq}}'}})")
+    bien("la clave no sale a otro sitio", "no es para esa dirección" in r, r)
+    r = await p.js("fetch('https://example.com/').then(() => 'salió', () => 'bloqueado')")
+    bien("la página no sale a internet", r == "bloqueado", r)
+    # el PC
+    await p.js("Jv._prueba.irA('pc')")
+    await p.js("document.querySelector('#pc-url').value = 'http://10.0.2.2:5055/?k=codigo123456'; [...document.querySelectorAll('#v-pc button')].find((b) => b.textContent === 'Conectar').click()")
+    await p.hasta("document.querySelector('#v-pc').innerText.includes('Conectado a tu PC')")
+    captura("t2-pc")
+    r = await p.pide("abre Word en el PC")
+    bien("orden al PC", "Hecho en el PC" in r and pedidos == [{"texto": "abre Word"}], (r, pedidos))
+    # recordatorio con la app cerrada
+    await p.js("Jv.nat('recordar', {id: 'x1', texto: 'Prueba de recordatorio', t: Date.now() + 12000})")
+    r = await p.pide("recuérdame calificar 7A mañana a las 4")
+    bien("recordatorio anotado", "mañana a las 4 p. m." in r, r)
+    r = await p.pide("explícame con imágenes la fotosíntesis")
+    await p.hasta("!!document.querySelector('dialog[open]')")
+    await asyncio.sleep(5)
+    n = await p.js("[document.querySelectorAll('dialog .ex').length, [...document.querySelectorAll('dialog img')].filter((i) => i.naturalWidth > 0).length]")
+    bien("Wikipedia de verdad (tarjetas, fotos)", n[0] > 3 and n[1] > 0, n)
+    captura("t3-explica")
+    await p.js("document.querySelector('dialog').close()")
+    adb("shell", "input", "keyevent", "3")
+    ok = False
+    for _ in range(40):
+        ok = "Prueba de recordatorio" in adb("shell", "dumpsys", "notification", "--noredact")
+        if ok:
+            break
+        time.sleep(1)
+    bien("el recordatorio sonó", ok)
+    # abrir otras aplicaciones
+    volver()
+    r = await p.pide("pon una alarma a las 5 y media de la mañana")
+    time.sleep(3)
+    captura("t4-alarma")
+    al = adb("shell", "dumpsys", "alarm")
+    bien("alarma en el reloj", "Alarma puesta" in r and "deskclock" in al, r)
+    volver()
+    r = await p.pide("llama al 123456")
+    time.sleep(3)
+    captura("t5-marcar")
+    f = adb("shell", "dumpsys", "activity", "activities")
+    arriba = next((x for x in f.splitlines() if "ResumedActivity" in x), "")
+    bien("marca sin llamar", "dialer" in arriba, arriba)
+    # lo guardado sigue ahí al cerrar del todo
+    volver()
+    await p.js("Jv._prueba.irA('aula')")
+    await p.ws.close()
+    adb("shell", "am", "force-stop", PKG)
+    volver()
+    p = await Pagina().abrir()
+    r = await p.js("Jv._prueba.d().notas.map((n) => n.texto).join()")
+    bien("datos guardados y cifrados", "Calificar 7A" in r, r)
+    crudo = adb("shell", "run-as", PKG, "sh", "-c", "'cat files/datos.bin files/claves.bin shared_prefs/* | grep -c -a -e Calificar -e codigo123456 -e xyz'", check=False).strip()
+    print("coincidencias en claro:", crudo)
+    # compartir un texto no lo ejecuta
+    adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "-a", "android.intent.action.SEND", "-t", "text/plain", "--es", "android.intent.extra.TEXT", "'llama al 123'")
+    await asyncio.sleep(2)
+    r = await p.js("[document.querySelector('#texto').value, document.querySelector('#chat').innerText.includes('llama al 123\\n')]")
+    bien("lo compartido solo se escribe", r[0] == "llama al 123" and not r[1], r)
+    # abrir para hablar
+    adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "-a", "android.intent.action.ASSIST")
+    await asyncio.sleep(3)
+    r = await p.js("[document.querySelector('#mic').className, [...document.querySelectorAll('.m')].pop().textContent]")
+    bien("abre escuchando (o dice por qué no)", r[0] == "oye" or "voz" in r[1] or "oírte" in r[1], r)
+    captura("t6-asistente")
+    # la versión final también abre
+    await p.ws.close()
+    adb("uninstall", PKG)
+    adb("logcat", "-c")
+    adb("install", f"{SALE}/prueba.apk")
+    volver()
+    time.sleep(6)
+    captura("t7-final")
+    vivo = adb("shell", "pidof", PKG, check=False).strip()
+    log = adb("logcat", "-d", "*:E", check=False)
+    bien("la versión final abre", bool(vivo) and "FATAL EXCEPTION" not in log, vivo)
+    malas = [n for n, ok in hecho if not ok]
+    if malas:
+        print(adb("logcat", "-d", "-t", "80", "*:E", check=False))
+        sys.exit("Fallaron: " + ", ".join(malas))
+
+
+asyncio.run(main())

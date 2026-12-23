@@ -1,0 +1,126 @@
+"""Las pantallas de la app con un Android de mentira y el panel del celular de verdad (el mismo que corre en el PC).
+
+python android/pruebas/pantallas.py CARPETA_DE_CAPTURAS
+"""
+import json
+import os
+import urllib.error
+import urllib.request
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+ASSETS = os.path.join(AQUI, "..", "app", "src", "main", "assets")
+FALSO = """
+window.hechos = []; const S = JSON.parse(sessionStorage.getItem("s") || "{}"); const pon = () => sessionStorage.setItem("s", JSON.stringify(S)); S.sec = S.sec || {};
+window.Android = { pide(i, a, j) { const x = JSON.parse(j); window.hechos.push([a, x]); (async () => { let v = true;
+  if (a === "info") v = { version: "prueba", datos: S.datos, secretos: Object.keys(S.sec), permisos: { calendario: false }, lanzado: null };
+  else if (a === "guardar") { S.datos = x.json; pon(); }
+  else if (a === "secreto") { if (x.valor) S.sec[x.nombre] = { v: x.valor, h: x.host }; else delete S.sec[x.nombre]; pon(); }
+  else if (a === "http") { const r = await window.pyhttp(j, JSON.stringify(S.sec)); if (r.error) return Jv.vuelve(i, r); v = r; }
+  else if (a === "contactos") v = [{ nombre: "Rosa Gil", numero: "3001234567" }]; else if (a === "apps") v = [{ nombre: "Calculadora", paquete: "c" }];
+  else if (a === "eventos") v = []; else if (a === "foto") v = window.fotoFalsa; else if (a === "descargar") v = "Quedó en Descargas › Jarvis: " + x.nombre;
+  else if (a === "hablar") setTimeout(() => Jv.evento("dicho", ""), 150);
+  else if (a === "recordar") v = { aviso: "" }; else if (a === "volumen") v = { a: 50 };
+  Jv.vuelve(i, { v }); })(); } };
+"""
+
+
+def http(j, sec):
+    d, s = json.loads(j), json.loads(sec)
+    u = d["url"]
+    if "api.groq.com" in u:                             # una IA de mentira
+        assert s["clave_groq"]["h"] == "api.groq.com"
+        if u.endswith("/models"):
+            return {"status": 200, "text": '{"data":[{"id":"llama-9-versatile"}]}'}
+        q = json.loads(d["body"])["messages"][-1]["content"]
+        r = "ORDEN: pon una alarma a las 5 de la mañana" if "madrugar" in str(q) else "Por la dispersión de la luz: el azul se reparte más por el cielo."
+        return {"status": 200, "text": json.dumps({"choices": [{"message": {"content": r}}]})}
+    if "wikipedia" in u:
+        ex = ("La fotosíntesis es un proceso químico que ocurre en las plantas, las algas y algunas bacterias.\n== Cloroplastos ==\n"
+              "Los cloroplastos son los orgánulos donde ocurre la fotosíntesis en las plantas verdes.\n")
+        return {"status": 200, "text": json.dumps({"query": {"pages": [] if "generator=images" in u else [{"title": "Fotosíntesis", "fullurl": "https://es.wikipedia.org/wiki/F", "extract": ex}]}})}
+    h = {k: v.replace("{{pc}}", s.get("pc", {}).get("v", "")) for k, v in (d.get("headers") or {}).items()}
+    try:
+        with urllib.request.urlopen(urllib.request.Request(u, headers=h, data=(d.get("body") or "").encode() or None, method=d.get("method", "GET")), timeout=30) as r:
+            return {"status": r.status, "text": r.read().decode()}
+    except urllib.error.HTTPError as e:
+        return {"status": e.code, "text": ""}
+    except OSError:
+        return {"error": "No contesta en la wifi."}
+
+
+def correr(url_pc, token, carpeta, qr="", respuesta="144"):
+    from playwright.sync_api import sync_playwright
+    os.makedirs(carpeta, exist_ok=True)
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        pg = b.new_page(viewport={"width": 393, "height": 800}, device_scale_factor=2)
+        errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
+        pg.expose_function("pyhttp", http)
+        pg.add_init_script(FALSO)
+
+        def sirve(r):
+            f = os.path.join(ASSETS, r.request.url.split("jarvis.local/")[1])
+            r.fulfill(path=f) if os.path.exists(f) else r.fulfill(status=404)
+        pg.route("https://jarvis.local/**", sirve)
+        pg.goto("https://jarvis.local/index.html")
+        pg.wait_for_selector("body[data-listo]")
+        foto = lambda n: pg.screenshot(path=os.path.join(carpeta, n + ".png"))     # noqa: E731
+
+        def di(t, espera):
+            pg.fill("#texto", t)
+            pg.press("#texto", "Enter")
+            pg.wait_for_function("(x) => [...document.querySelectorAll('.m.jv:not(.pensando)')].pop().textContent.includes(x) && !document.querySelector('.pensando')", arg=espera, timeout=20000)
+        ir = lambda v: pg.click(f"#nav [data-v={v}]")      # noqa: E731
+        foto("1-inicio")
+        di("¿Por qué el cielo es azul?", "Pega tu clave en Ajustes")
+        ir("ajustes")
+        pg.select_option("#ia", "groq")
+        pg.fill("#clave", "clave-de-prueba")
+        pg.click("text=Guardar y probar")
+        pg.wait_for_selector("text=Funciona, con llama-9-versatile")
+        foto("2-ajustes")
+        assert "clave-de-prueba" not in pg.evaluate("JSON.parse(sessionStorage.s).datos")
+        ir("aula")
+        pg.click("text=Crear curso")
+        pg.fill("dialog input", "7A")
+        pg.fill("dialog textarea", "1. Juan Pérez\n2. Ana Ruiz\n3. Luis Gil")
+        pg.click("dialog >> text=Guardar")
+        pg.click("#v-aula button:has-text('Ana Ruiz')")
+        ir("hablar")
+        di("Recuérdame calificar los talleres de 7A para el viernes", "Anotado: Calificar los talleres de 7A")
+        di("Ponle 4,5 a Juan en el quiz", "Juan Pérez, 4,5 en quiz")
+        di("¿Por qué el cielo es azul?", "dispersión")
+        di("mañana me toca madrugar", "Alarma puesta para")
+        foto("3-conversacion")
+        ir("aula")
+        foto("4-aula")
+        ir("hoy")
+        pg.wait_for_selector("#v-hoy >> text=Calificar los talleres")
+        foto("5-hoy")
+        ir("pc")
+        foto("6-pc")
+        if qr:                                            # leer el QR de verdad
+            pg.evaluate("(q) => { window.fotoFalsa = q }", qr)
+            pg.click("text=Escanear el QR")
+        else:
+            pg.fill("#pc-url", f"{url_pc}/?k={token}")
+            pg.click("#v-pc >> text='Conectar'")
+        pg.wait_for_selector("text=Conectado a tu PC", timeout=15000)
+        foto("7-pc-conectado")
+        ir("hablar")
+        pg.wait_for_timeout(1100)
+        di("¿cuánto es 12 por 12 en el PC?", respuesta)
+        foto("8-desde-el-pc")
+        di("explícame con imágenes la fotosíntesis", "Te explico: Fotosíntesis")
+        pg.wait_for_selector("dialog[open]")
+        pg.click("dialog >> text='Escuchar'")
+        pg.wait_for_selector(".ex.on")
+        foto("9-explica")
+        pg.wait_for_selector("dialog >> text='Escuchar'")
+        pg.reload()                                       # lo guardado vuelve
+        pg.wait_for_selector("body[data-listo]")
+        assert pg.evaluate("Jv._prueba.d().cursos['7A'].notas.quiz['Juan Pérez']") == 4.5
+        assert not errs, errs
+        b.close()

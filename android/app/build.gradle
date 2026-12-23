@@ -1,0 +1,17 @@
+plugins { id "com.android.application" }
+
+android {
+    namespace "co.zaiddia.jarvis"
+    compileSdk 35
+    defaultConfig {
+        applicationId "co.zaiddia.jarvis"
+        minSdk 26            // Android 8 o más nuevo
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+    }
+    buildTypes { release { minifyEnabled false } }   // se firma aparte, con la llave del dueño (nunca está en el repositorio)
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    buildFeatures { buildConfig true }
+    lint { abortOnError true; checkReleaseBuilds true; disable "UseTomlInstead", "AndroidGradlePluginVersion", "OldTargetApi", "GradleDependency", "ExactAlarm", "SetJavaScriptEnabled" }
+}

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="hablar" android:enabled="true" android:icon="@drawable/aviso" android:shortcutShortLabel="@string/hablar">
+        <intent android:action="android.intent.action.ASSIST" android:targetPackage="co.zaiddia.jarvis" android:targetClass="co.zaiddia.jarvis.MainActivity" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,57 @@
+# La app de Android: revisa la lógica, compila el APK y lo prueba en un teléfono emulado. No publica nada:
+# el APK sale sin firmar y se firma aparte, con la llave del dueño (que nunca está en el repositorio).
+name: JARVIS (Android)
+
+on:
+  push:
+    branches: [android]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - name: Lógica
+        run: node --test android/pruebas/*.test.js
+      - name: Compilar
+        working-directory: android
+        run: |
+          gradle --no-daemon assembleDebug assembleRelease lintRelease
+          mkdir -p sale
+          cp app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/debug/app-debug.apk sale/
+          B=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          cp $B/lib/apksigner.jar sale/
+          [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -dname CN=Debug
+          $B/zipalign -c -v 4 sale/app-release-unsigned.apk | tail -1
+          $B/apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android --out sale/prueba.apk sale/app-release-unsigned.apk
+      - name: Acelerar el emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          pip install websockets
+      - name: Probar en un Android emulado
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: python android/pruebas/telefono.py android/sale
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: jarvis-android, path: android/sale, retention-days: 14 }

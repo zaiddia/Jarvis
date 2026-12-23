@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hablar">Hablar</string>
+    <color name="fondo">#0E1116</color>
+    <color name="icono_fondo">#0B2A3A</color>
+    <style name="Jarvis" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fondo</item>
+        <item name="android:statusBarColor">@color/fondo</item>
+        <item name="android:navigationBarColor">@color/fondo</item>
+        <item name="android:colorAccent">#4FC3F7</item>
+    </style>
+</resources>
