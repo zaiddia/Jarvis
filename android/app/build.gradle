@@ -10,7 +10,7 @@ android {
         versionCode 1
         versionName "1.0"
     }
-    buildTypes { release { minifyEnabled false } }   // se firma aparte, con la llave del dueño (nunca está en el repositorio)
+    buildTypes { release { minifyEnabled false } }   // la firma se pone al compilar en GitHub
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     buildFeatures { buildConfig true }
     lint { abortOnError true; checkReleaseBuilds true; disable "UseTomlInstead", "AndroidGradlePluginVersion", "OldTargetApi", "GradleDependency", "ExactAlarm", "SetJavaScriptEnabled" }

@@ -1,5 +1,6 @@
 # La app de Android: revisa la lógica, compila el APK y lo prueba en un teléfono emulado. No publica nada:
-# el APK sale sin firmar y se firma aparte, con la llave del dueño (que nunca está en el repositorio).
+# el APK queda en la página de la ejecución, firmado con una llave de prueba que cambia en cada compilación.
+# Para que una versión nueva se instale encima de la anterior hace falta una llave fija (secreto del repositorio).
 name: JARVIS (Android)
 
 on:
@@ -34,10 +35,9 @@ jobs:
           mkdir -p sale
           cp app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/debug/app-debug.apk sale/
           B=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          cp $B/lib/apksigner.jar sale/
           [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -dname CN=Debug
           $B/zipalign -c -v 4 sale/app-release-unsigned.apk | tail -1
-          $B/apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android --out sale/prueba.apk sale/app-release-unsigned.apk
+          $B/apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android --out sale/Jarvis-Android-1.0.apk sale/app-release-unsigned.apk
       - name: Acelerar el emulador
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -52,6 +52,10 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: python android/pruebas/telefono.py android/sale
+      - name: Huella del APK
+        run: sha256sum android/sale/Jarvis-Android-1.0.apk && ls -l android/sale/Jarvis-Android-1.0.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: Jarvis-Android, path: android/sale/Jarvis-Android-1.0.apk, retention-days: 90 }
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: jarvis-android, path: android/sale, retention-days: 14 }
+        with: { name: capturas-de-la-prueba, path: 'android/sale/*.png', retention-days: 14 }
