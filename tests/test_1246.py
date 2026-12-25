@@ -8,7 +8,8 @@ def _setup(jv, monkeypatch):
     monkeypatch.setitem(jv.settings, "ai_heavy_provider", "auto")
     monkeypatch.setitem(jv.net, "offline", False)
     monkeypatch.setattr(jv, "net_preflight", lambda: False)
-    monkeypatch.setitem(jv.heavy, "pause_until", 0.0)
+    monkeypatch.setitem(jv._heavy_off126, "gemini", 9e12)          # 12.126: Helium va antes; aquí se prueba a Kimi
+    monkeypatch.delitem(jv._heavy_off126, "nvidia", raising=False)
     from nucleo.ia import ai_chat
     monkeypatch.setattr(jv, "ai_chat", ai_chat)                              # la de verdad (las pruebas la apagan)
     monkeypatch.setattr(jv, "usage_add", lambda *a, **k: None)
@@ -49,7 +50,7 @@ def test_si_kimi_falla_lo_termina_gemini(jv, monkeypatch):
     jv._tl.in_job = True
     try:
         assert jv.ai_chat([{"role": "user", "content": "x"}], max_tokens=6000) == "de gemini"
-        assert jv.heavy["pause_until"] > 0 and not getattr(jv._tl, "no_heavy", False)
+        assert not jv.heavy_free("nvidia") and not getattr(jv._tl, "no_heavy", False)
         assert jv.heavy_pick(6000, jv._ai_cfg()) is None                  # descansa unos minutos
     finally:
         jv._tl.in_job, jv._tl.heavy_said = False, False

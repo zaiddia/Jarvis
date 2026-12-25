@@ -1,12 +1,13 @@
-"""12.122: la voz en vivo «nueva» (Gemini 4 Live) como modo de prueba, con la estable (3.8) siempre de respaldo.
+"""La voz en vivo de Gemini: 12.126 usa Gemini Live 1; cuando se acaba su cuota gratis (unas 20 al día), Gemini 4 Live; y la 3.8 de último respaldo.
 
   · Ajustes › Micrófono › «Versión de Gemini Live», o por voz: «usa la voz en vivo nueva» / «vuelve a la voz en vivo estable».
-  · Si la nueva no conecta o se queda sin cuota, Jarvis usa la estable y no reintenta la nueva durante 15 minutos.
+  · «Nueva» = Live 1 y luego la 4. La que no conecta o se queda sin cuota descansa; las demás siguen.
   · Comparar: grabas 10 órdenes una vez y el MISMO audio va a las dos versiones. Las órdenes no se ejecutan: la respuesta
     de Jarvis es simulada. Las grabaciones viven en la memoria y se borran al terminar.
 Los nombres globales de Jarvis se usan como J.<nombre>.
 """
 import array
+import datetime
 import re
 import threading
 import time
@@ -17,7 +18,34 @@ from nucleo import J
 V4_MODEL = "gemini-4-live"
 V4_THINK = "HIGH"             # sin pensar falla más al usar herramientas
 V4_PAUSE = 900
-v4 = {"pause": 0.0}
+V1_MODEL = "gemini-live-1"
+V1_THINK = "LOW"              # el mínimo que recomienda Google para ejecutar órdenes sin perder rapidez
+NUEVAS126 = (V1_MODEL, V4_MODEL)
+v4 = {"pausas": {}, "cuotas": {}}
+
+
+def _pausar126(model, cuota=False):
+    """Sin conexión: 15 minutos. Sin cuota: 15 minutos y, si vuelve a pasar el mismo día, hasta que Google la renueva (medianoche del Pacífico)."""
+    now = time.time()
+    hasta = now + V4_PAUSE
+    if cuota:
+        t = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-8)))
+        dia = t.date().isoformat()
+        if v4["cuotas"].get(model) == dia:
+            hasta = (datetime.datetime.combine(t.date() + datetime.timedelta(days=1), datetime.time(0, 5), t.tzinfo)).timestamp()
+        v4["cuotas"][model] = dia
+    v4["pausas"][model] = hasta
+
+
+def live_nuevas():
+    """Las versiones nuevas que toca intentar ahora, en orden."""
+    if J.settings.get("live_version") != "nueva":
+        return []
+    return [m for m in NUEVAS126 if time.time() >= v4["pausas"].get(m, 0)]
+
+
+def live_pensar(model):
+    return {V1_MODEL: V1_THINK, V4_MODEL: V4_THINK}.get(model)
 
 # (lo que lees, lo que debe entender en la orden o en la respuesta, respuesta simulada de Jarvis; "" = no es una orden)
 V4_PHRASES = [
@@ -37,31 +65,35 @@ V4_PHRASES = [
 # ============================================================================ QUÉ VERSIÓN SE USA
 def v4_on():
     """¿Toca intentar la nueva? (elegida y sin una falla hace poco)."""
-    return J.settings.get("live_version") == "nueva" and time.time() >= v4["pause"]
+    return bool(live_nuevas())
 
 
 def v4_after_open(model):
     """Conectó con otro modelo aunque querías la nueva: no perder tiempo reintentándola en cada conversación."""
-    if v4_on() and model != V4_MODEL:
-        v4["pause"] = time.time() + V4_PAUSE
-        J.log_terminal("La voz en vivo nueva (Gemini 4) no está disponible ahora: uso la estable y la vuelvo a probar en 15 minutos.", "AVISO")
+    antes = live_nuevas()
+    fallaron = antes[:antes.index(model)] if model in antes else antes
+    for m in fallaron:
+        _pausar126(m)
+    if fallaron:
+        J.log_terminal(f"{J.modelo_bonito(fallaron[0])} no está disponible ahora: uso {J.modelo_bonito(model)} y la vuelvo a probar en 15 minutos.", "AVISO")
 
 
 def v4_after_close(model, reason):
-    if model == V4_MODEL and envivo._classify_close(None, reason) == "quota":
-        v4["pause"] = time.time() + V4_PAUSE
-        J.log_terminal("Se acabó por ahora la cuota gratis de la voz en vivo nueva: la próxima conversación va con la estable.", "AVISO")
+    if model in NUEVAS126 and envivo._classify_close(None, reason) == "quota":
+        _pausar126(model, cuota=True)
+        sigue = (live_nuevas() or ["gemini-3.8-live"])[0]
+        J.log_terminal(f"Se acabó por ahora la cuota gratis de {J.modelo_bonito(model)}: la próxima conversación va con {J.modelo_bonito(sigue)}.", "AVISO")
 
 
 def v4_use(version):
     J.settings["live_version"] = "nueva" if version == "nueva" else "estable"
-    v4["pause"] = 0.0
+    v4.update(pausas={}, cuotas={})
     try:
         J.save_settings_file()
     except OSError:
         pass
     J.socketio.emit("settings_updated", J.public_settings())
-    return ("Listo: la próxima conversación en vivo va con Gemini 4. Si falla, uso la estable."
+    return ("Listo: la próxima conversación en vivo va con Gemini Live 1. Si se acaba su cuota gratis, sigo con Gemini 4 y luego con la estable."
             if version == "nueva" else "Listo: vuelvo a la voz en vivo estable.")
 
 
@@ -222,7 +254,7 @@ def v4_ask(model, phrase, pcm, key, url=None, connect=None, limit=25.0, pace=0.1
                               on_status=lambda s: st.__setitem__("busy", s == "IN_PROGRESS"), on_closed=on_closed)
     system = J.settings["system_prompt"] + J.VOICE_RULE + J.LIVE_RULE
     setup = envivo.build_setup(model, J.settings["gemini_tts_voice"], system, [{"functionDeclarations": J.LIVE_FUNCS}], "nested",
-                               thinking=V4_THINK if model == V4_MODEL else None)
+                               thinking=live_pensar(model))
     sess.start([(model, "nested", setup)])
     try:
         size = int(envivo.IN_RATE * 0.1) * 2
@@ -322,6 +354,6 @@ def handle_live4(data=None):
     return dict(v4_state(), ok=True)
 
 
-__all__ = ["V4_MODEL", "V4_THINK", "V4_PHRASES", "v4", "v4_on", "v4_after_open", "v4_after_close", "v4_use", "vivo4_voice", "cmp4", "v4_state",
+__all__ = ["V1_MODEL", "V1_THINK", "NUEVAS126", "live_nuevas", "live_pensar", "V4_MODEL", "V4_THINK", "V4_PHRASES", "v4", "v4_on", "v4_after_open", "v4_after_close", "v4_use", "vivo4_voice", "cmp4", "v4_state",
            "v4_recording", "v4_rec_feed", "v4_cancel", "v4_start", "v4_trim", "v4_judge", "v4_ask", "v4_summary", "v4_verdict", "v4_compare",
            "handle_live4"]

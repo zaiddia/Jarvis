@@ -636,7 +636,7 @@ def lan96_watch_tick():
         if res["vigilar"]:
             for d in res["nuevos"][:3]:
                 who = d["tipo"] + (f" {d['fabricante']}" if d["fabricante"] and d["fabricante"] not in d["tipo"] else "")
-                J.notify(f"Se conectó a su wifi un aparato que nunca había visto: {who} ({d['ip']}). "
+                J.av126_notify("wifi", f"Se conectó a su wifi un aparato que nunca había visto: {who} ({d['ip']}). "
                          "Si lo reconoce, póngale nombre en «muéstrame mi red».", _PU_O["lan"])
     except Exception as e:                                       # noqa: BLE001
         J.log_terminal(f"Vigilancia del wifi: {e}", _PU_O["lan"])

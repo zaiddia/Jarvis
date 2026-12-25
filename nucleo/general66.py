@@ -204,7 +204,7 @@ def general66_tick(now=None):
     for r in due:
         r["avisado"] = True
         _s, escala, nota = G.sector_of(f"{r['entidad']} {r['hechos']}")
-        J.notify(f"Se venció el plazo para que {r['entidad']} respondiera tu reclamo (radicado el "
+        J.av126_notify("reclamos", f"Se venció el plazo para que {r['entidad']} respondiera tu reclamo (radicado el "
                  f"{datetime.date.fromisoformat(r['radicado']):%d/%m}). Siguiente paso: {escala}. " + (nota + " " if nota else "") +
                  "Si ya te respondieron, dime «me respondieron el reclamo de " + r["entidad"] + "».", "RECLAMOS")
     g66_save(d)

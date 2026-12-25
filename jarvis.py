@@ -59,7 +59,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.125"
+VERSION = "12.126"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -772,7 +772,10 @@ DEFAULT_SETTINGS = {
     "followup_listen": 6,
     "listen_mode": "auto",         # "auto" (en vivo si hay clave de Gemini), "vivo" o "clasico"
     "live_model": "gemini-3.8-live",
-    "live_version": "estable",     # 12.122: "estable" (3.8) o "nueva" (Gemini 4 Live, de prueba; si falla, la estable)
+    "live_version": "nueva",       # 12.126: "nueva" (Gemini Live 1; sin cuota, la 4; si falla, la 3.8) o "estable" (solo la 3.8)
+    "live_version_126": False,     # ya se pasó una vez a la nueva
+    "notice_learn": True,          # 12.126: aprende cuáles avisos propios te sirven en el momento
+    "notice_digest": "12:30, 17:30",
     "live_idle": 15,               # segundos de silencio para cerrar la conversación en vivo
     "live_search": True,           # en vivo puede buscar en Google datos actuales
     "live_barge_level": 30,
@@ -1188,6 +1191,11 @@ def _validate(key, value):
     v = str(value).strip()[:6000]
     if key in ("zeti_since", "period_end", "year_start") and v:                     # 8.7: una fecha AAAA-MM-DD
         v = datetime.date.fromisoformat(v[:10]).isoformat()
+    if key == "notice_digest":                         # 12.126
+        hs = re.findall(r"\b([01]?\d|2[0-3]):([0-5]\d)\b", v)
+        if v.strip() and not hs:
+            raise ValueError("escribe las horas así: 12:30, 17:30")
+        v = ", ".join(f"{int(h):02d}:{m}" for h, m in hs[:6])
     if key in ("plan_start", "plan_end"):              # 12.124
         m = re.fullmatch(r"([01]?\d|2[0-3]):([0-5]\d)", v)
         if not m:
@@ -1350,6 +1358,8 @@ def load_settings():
                 pass
     if settings.get("look") == "aurora" and not settings.get("look_chosen"):
         settings["look"] = "clasico"                # 12.7: la 12.6 puso Aurora sin preguntar; vuelve el clásico (Aurora queda en Ajustes)
+    if not settings["live_version_126"]:             # 12.126: una sola vez; si luego eliges la estable, se respeta
+        settings.update(live_version="nueva", live_version_126=True)
     for k, old in LEGACY_DEFAULT_MODELS.items():
         if settings.get(k) in old:
             settings[k] = DEFAULT_SETTINGS[k]
@@ -1965,7 +1975,7 @@ def process_command(text):
         return
     if approvals_answer(t):                            # «sí», «sí 3», «no 2» a una aprobación pendiente
         return
-    if manos124_voice(text, t) or plandia124_voice(text, t) or medios124_voice(text, t) or registro124_voice(text, t):   # 12.124: botones, plan del día, silencios, archivos, imágenes
+    if manos124_voice(text, t) or plandia124_voice(text, t) or medios124_voice(text, t) or registro124_voice(text, t) or avisos126_voice(text, t):   # 12.124: botones, plan del día, silencios, archivos, imágenes
         return
     if centro123_voice(text, t):                       # 12.123: memoria conectada, misiones, agente web, trámites y mejoras
         return
@@ -2956,6 +2966,8 @@ from nucleo.alto124 import *  # noqa: F401,F403,E402
 from nucleo.manos124 import *  # noqa: F401,F403,E402
 from nucleo.plandia124 import *  # noqa: F401,F403,E402
 from nucleo.medios124 import *  # noqa: F401,F403,E402
+from nucleo.avisos126 import *  # noqa: F401,F403,E402
+from nucleo.sincel126 import *  # noqa: F401,F403,E402
 from nucleo.orbe89 import *  # noqa: F401,F403,E402
 from nucleo.conexion93 import *  # noqa: F401,F403,E402
 from nucleo.maravillas94 import *  # noqa: F401,F403,E402
@@ -3215,6 +3227,8 @@ def main():
         night_start()                     # 12.0: turno de noche
         adventure_start()                 # 12.0: reloj de la aventura matemática
         memory_night_start()              # 12.1: memoria que se ordena sola
+        avisos126_start()                 # 12.126: qué avisos te sirven
+        sincel126_start()                 # 12.126: celular y PC iguales
         plandia124_start()                # 12.124: lo que te toma cada cosa
         centro123_start()                 # 12.123: fichas, misiones, trámites y mejoras
         load_memory()

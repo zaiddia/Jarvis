@@ -28,7 +28,7 @@ def _proc_vision_json(prompt, path, max_tokens=3000):
             raw = r["message"]["content"]
         else:
             J._need_key(cfg)
-            raw = J._with_fallback(cfg, lambda c: J._cloud_chat(c, [{"role": "user", "content": prompt}], json_mode=True, image_path=path,
+            raw = J._with_fallback(J.vision_fina(cfg), lambda c: J._cloud_chat(c, [{"role": "user", "content": prompt}], json_mode=True, image_path=path,
                                                                 max_tokens=max_tokens))
     finally:
         J.thinking -= 1

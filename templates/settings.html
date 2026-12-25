@@ -270,6 +270,14 @@
         <label class="switch"><input type="checkbox" id="f-dnd" data-key="dnd_auto"><span></span></label>
       </div>
       <div class="field">
+        <div class="ft"><label for="f-notice-learn">Aprender cuáles avisos te sirven</label><p>Si sueles callar un aviso que Jarvis da por su cuenta (pausas, lluvia, saludo…), lo deja para el resumen. Nunca toca alarmas, medicamentos, pagos ni lo que pediste. Enséñale en la campana con «Me sirve» o «No me sirve».</p></div>
+        <label class="switch"><input type="checkbox" id="f-notice-learn" data-key="notice_learn"><span></span></label>
+      </div>
+      <div class="field">
+        <div class="ft"><label for="f-notice-digest">Horas del resumen de avisos</label><p>Separadas por comas. Vacío: solo cuando lo pidas («dame el resumen de avisos»).</p></div>
+        <input class="inp narrow" type="text" id="f-notice-digest" data-key="notice_digest" placeholder="12:30, 17:30">
+      </div>
+      <div class="field">
         <div class="ft"><label for="f-pill-secs">Esconderse después de</label><p>Segundos sin usar el HUD (ni el ratón encima) antes de volverse píldora.</p></div>
         <div class="range"><input type="range" id="f-pill-secs" min="2" max="30" step="1" data-key="hud_hide_secs" data-unit=" s"><output></output></div>
       </div>
@@ -434,13 +442,13 @@
         </select>
       </div>
       <div class="field stack" data-livep="gemini">
-        <div class="ft"><label for="f-live-version">Versión de Gemini Live (12.122)</label><p><b>Estable (3.8)</b>: la de siempre. <b>Nueva (Gemini 4)</b>: empieza a responder más rápido, pero todavía puede fallar al ejecutar órdenes; si no conecta o se queda sin cuota, Jarvis usa la estable. Las dos son gratis con una clave de Gemini sin facturación, y en ese nivel Google puede usar lo que dices para mejorar sus productos: no menciones datos de estudiantes.</p></div>
+        <div class="ft"><label for="f-live-version">Versión de Gemini Live</label><p><b>Nueva</b>: Gemini Live 1, la que Google recomienda. Con clave gratis alcanza para unas 20 peticiones al día; después sigue sola con Gemini 4 y, si falla, con la 3.8. <b>Estable</b>: solo la 3.8. Con clave gratis, Google puede usar lo que dices para mejorar sus productos.</p></div>
         <div class="row wrap">
           <select class="inp" id="f-live-version" data-key="live_version" style="max-width:340px">
-            <option value="estable">Estable (3.8, recomendada)</option>
-            <option value="nueva">Nueva (Gemini 4, de prueba)</option>
+            <option value="nueva">Nueva (Live 1, luego Gemini 4)</option>
+            <option value="estable">Estable (3.8)</option>
           </select>
-          <button class="btn btn-ghost" type="button" id="btn-live4">Comparar con mi voz</button>
+          <button class="btn btn-ghost" type="button" id="btn-live4">Comparar 3.8 y Gemini 4 con mi voz</button>
           <button class="btn btn-ghost" type="button" id="btn-live4-stop" hidden>Cancelar</button>
         </div>
         <p class="status" id="live4-status">Lees 10 frases una vez (unos 2 minutos) y Jarvis prueba las dos versiones con el mismo audio. Las órdenes no se ejecutan y tu voz no se guarda en este equipo.</p>
@@ -586,9 +594,9 @@
         </select>
       </div>
       <div class="field">
-        <div class="ft"><label for="f-heavy-provider">IA para trabajos pesados (12.46)</label><p>Los documentos, planes de clase, guías e investigaciones que Jarvis prepara en segundo plano los hace esta IA; lo de todos los días sigue con la de arriba (rápida). «Automática» usa Kimi K3.1 Pro de NVIDIA si guardaste su clave. Si falla o se llena su límite, el trabajo lo hace tu IA de siempre.</p></div>
+        <div class="ft"><label for="f-heavy-provider">IA para trabajos pesados (12.46)</label><p>Los documentos, planes de clase, guías e investigaciones que Jarvis prepara en segundo plano los hace esta IA; lo de todos los días sigue con la de arriba (rápida). «Automática» usa Kimi K3.1 Pro de NVIDIA si guardaste su clave. Si falla o se llena su límite, el trabajo lo hace tu IA de siempre. Desde la 12.126 empieza por <b>Gemini Helium</b> si tienes clave de Gemini, y también revisa con él las fotos de los trabajos. Tiene nivel gratuito; si pagas por uso, cuesta más que Flash Lite: con «Ninguna» no se usa.</p></div>
         <select class="inp" id="f-heavy-provider" data-key="ai_heavy_provider" style="max-width:340px">
-          <option value="auto">Automática (Kimi en NVIDIA; si no, Qwen3.8 en IteraCompute)</option>
+          <option value="auto">Automática (Gemini Helium; si no, Kimi o Qwen3.8)</option>
           <option value="off">Ninguna: todo con la IA de arriba</option>
           {% for pid, p in providers.items() if p.group == "cloud" %}<option value="{{ pid }}">{{ p.label }}</option>{% endfor %}
         </select>

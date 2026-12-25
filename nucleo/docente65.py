@@ -859,7 +859,7 @@ def docente65_tick(now=None):
     for x in due:
         x["avisado"] = True
     d65_save(d)
-    J.notify("Mañana evalúas: " + "; ".join(f"{x['curso']} {x['asignatura']}" for x in due) + ".", "CRONOGRAMA")
+    J.av126_notify("evaluaciones", "Mañana evalúas: " + "; ".join(f"{x['curso']} {x['asignatura']}" for x in due) + ".", "CRONOGRAMA")
 
 
 # ============================================================================ BOTONES AL SUBIR Y VOZ

@@ -293,7 +293,7 @@ def of101_tick(now=None):
     pend = [c for c in d["oficios"] if not d["hechos"].get(VL.done_key(c, today))
             and (c["frecuencia"] == "dia" or today.weekday() >= 4)]          # los de la semana: desde el viernes
     if pend:
-        J.notify("Oficios que faltan: " + VL._join_es([f"{c['nombre']} ({VL.whose_turn(c, today)})" for c in pend]) + ".", _VL_O["of"])
+        J.av126_notify("oficios", "Oficios que faltan: " + VL._join_es([f"{c['nombre']} ({VL.whose_turn(c, today)})" for c in pend]) + ".", _VL_O["of"])
 
 
 @J.app.route("/oficios")

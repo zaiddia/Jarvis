@@ -68,7 +68,9 @@ def test_la_estable_sigue_igual_y_la_nueva_gana_a_la_recordada(jv, monkeypatch, 
     assert all("thinkingConfig" not in json.dumps(a[2]) for a in jv._live_attempts())
     monkeypatch.setitem(jv.settings, "live_version", "nueva")
     at = jv._live_attempts()
-    assert at[0][0] == "gemini-4-live" and "gemini-3.8-live" in _modelos(jv)
+    assert at[0][0] == "gemini-live-1" and "gemini-3.8-live" in _modelos(jv)     # 12.126: antes de la 4
+    at = [a for a in at if a[0] != "gemini-live-1"]
+    assert at[0][0] == "gemini-4-live"
     assert at[0][2]["setup"]["generationConfig"]["thinkingConfig"] == {"thinkingLevel": "HIGH"}
     assert [a[1] for a in at if a[0] == "gemini-3.8-live"][0] == "flat|0"      # el respaldo recuerda lo que le funcionó
     assert "NON_BLOCKING" not in json.dumps(at[0][2])
@@ -76,7 +78,7 @@ def test_la_estable_sigue_igual_y_la_nueva_gana_a_la_recordada(jv, monkeypatch, 
 
 def test_sin_cuota_en_la_nueva_va_la_estable(jv, monkeypatch, servidor):
     def guion(modelo, enviar, recibir, cerrar):
-        if modelo == "gemini-4-live":
+        if modelo in ("gemini-live-1", "gemini-4-live"):
             return cerrar(1011, "You exceeded your current quota")
         enviar({"setupComplete": {}})
         recibir()
@@ -86,11 +88,12 @@ def test_sin_cuota_en_la_nueva_va_la_estable(jv, monkeypatch, servidor):
     monkeypatch.setitem(jv.settings, "live_version", "nueva")
     sess, model = jv._live_open("gemini")
     sess.close()
-    assert model == "gemini-3.8-live" and len(s.setups) == 2       # sin insistir con la que no tiene cuota
+    assert model == "gemini-3.8-live" and len(s.setups) == 3       # sin insistir con la que no tiene cuota
     assert not jv.v4_on() and _modelos(jv)[0] == "gemini-3.8-live"  # 15 minutos sin reintentarla
-    jv.v4["pause"] = 0.0
+    jv.v4.update(pausas={}, cuotas={})
     assert jv.v4_on()
-    jv.v4_after_close("gemini-4-live", "Resource exhausted: quota")
+    for m in ("gemini-live-1", "gemini-4-live"):
+        jv.v4_after_close(m, "Resource exhausted: quota")
     assert not jv.v4_on()
 
 

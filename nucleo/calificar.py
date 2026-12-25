@@ -132,7 +132,7 @@ def _vision_read(img_bytes, n_q):
             raw = r["message"]["content"]
         else:
             J._need_key(cfg)
-            raw = J._with_fallback(cfg, lambda c: J._cloud_chat(c, [{"role": "user", "content": prompt}], json_mode=True, image_path=path,
+            raw = J._with_fallback(J.vision_fina(cfg), lambda c: J._cloud_chat(c, [{"role": "user", "content": prompt}], json_mode=True, image_path=path,
                                                                 max_tokens=1500))
     finally:
         try:

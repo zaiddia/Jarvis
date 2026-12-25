@@ -286,7 +286,7 @@ def _pay_worker():
                 for p, d, left in vd.payments_to_warn():
                     msg = (f"Recuerda pagar {p['nombre']} {vd.when_text(left)}" + (f" ({vd.money(p['monto'])})" if p.get("monto") else "") +
                            (". Ya se venció." if left < 0 else ".") + " Cuando lo pagues, di «ya pagué " + p["nombre"] + "».")
-                    J.notify(msg, "PAGOS")
+                    J.av126_notify("pagos", msg, "PAGOS")
                     if J.settings.get("telegram_alerts") and J.telegram_ready():
                         threading.Thread(target=J.telegram_send, args=("💳 " + msg,), daemon=True).start()
         except Exception as e:

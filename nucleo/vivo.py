@@ -158,9 +158,9 @@ def _live_attempts():
     voice = J.settings["gemini_tts_voice"]
     system = J._live_system()
     models = [J.settings["live_model"]] + [m for m in envivo.MODELS if m != J.settings["live_model"]]
-    if J.v4_on():                                      # 12.122: la nueva primero; la estable queda de respaldo
-        models = [J.V4_MODEL] + [m for m in models if m != J.V4_MODEL]
-    combos = [(m, v, full) for m in models for v in (("nested",) if m == J.V4_MODEL else ("nested", "flat")) for full in (True, False)]
+    nuevas = J.live_nuevas()                           # 12.126: Live 1, luego la 4; la estable queda de respaldo
+    models = nuevas + [m for m in models if m not in nuevas]
+    combos = [(m, v, full) for m in models for v in (("nested",) if m in J.NUEVAS126 else ("nested", "flat")) for full in (True, False)]
     saved = J._live_load().get("combo")
     if saved:
         saved = (saved[0], saved[1], bool(saved[2]))
@@ -172,8 +172,8 @@ def _live_attempts():
         tools = [{"functionDeclarations": J.LIVE_FUNCS}]
         if full and J.settings["live_search"]:
             tools.append({"googleSearch": {}})
-        setup = envivo.build_setup(m, voice, system, tools, v, thinking=J.V4_THINK if m == J.V4_MODEL else None)
-        if full:
+        setup = envivo.build_setup(m, voice, system, tools, v, thinking=J.live_pensar(m))
+        if full and m != J.V1_MODEL:                   # Live 1 no acepta «proactivity»
             setup["setup"]["proactivity"] = {"proactiveAudio": True}   # puede ignorar lo que no va con él
         out.append((m, f"{v}|{int(full)}", setup))
     return out

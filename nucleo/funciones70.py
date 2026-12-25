@@ -140,6 +140,9 @@ def _pro_say(key, text, optional=True):
     now = datetime.datetime.now()
     if not proactivo.can_speak(J.pro_state, now, J._pro_cfg(), optional):
         return False
+    if not J.av126_ok(text, key.split(":")[0]):          # 12.126: ¿te sirve ahora? Si no, queda para el resumen
+        J.pro_state.done.add(key)
+        return False
     proactivo.said(J.pro_state, now, key, optional)
     J.hud_attention()
     J.reply(text, "PROACTIVO")

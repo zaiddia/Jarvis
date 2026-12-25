@@ -30,9 +30,9 @@ AREAS = [
     ("vida", "Vida diaria y hogar", r"^(hogar.*|casa|salud|panelsalud|dinero|divisas|compras|comprador|diaadia|vidadiaria|vidapractica|familia|"
      r"personal|agenda|notas|calendario|rutinas|renta|nocturno|turnonoche|memorianoche|nomolestar|sismos|estafas|infodia|tendencias|momento|"
      r"animo|perfil|recuerdos|atencion|diario|bitacora|eventos|proactivo|novedades|temporizadores|vigilante|retro|secreto|automaticos|"
-     r"automatico|puente\d*|tele\d*|telesam|puntero\d*|velada\d*|ajedrez\d*|tarjetas|asistente\d*|plandia\d*)$"),
+     r"automatico|puente\d*|tele\d*|telesam|puntero\d*|velada\d*|ajedrez\d*|tarjetas|asistente\d*|plandia\d*|interrumpir|avisos126)$"),
     ("comunica", "Comunicación", r"^(correo|gmail|gcorreo|whatsapp|celular|avisos|conecta|colegas|compartir|reunion|aprobaciones|bandeja|atento|"
-     r"compromisos|gservicios|alcance|copianube)$"),
+     r"compromisos|gservicios|alcance|copianube|sincel|sincel126)$"),
     ("pc", "Computador y seguridad", r"^(equipo.*|pcsalud|medicopc|windows_shell|ventanaactiva|misapps|aplicaciones|atajos|actualizar|respaldo|"
      r"copia|sincronizar|diagnostico|proteccion|candado|datos|empaquetar_version|descargar_modelo|consumo|servicios|integracion|autonomia|"
      r"skills|rapidez|selector|versiones|dominio|equipopc|perezoso|archivosid)$"),

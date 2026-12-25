@@ -157,6 +157,14 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Voz nueva, Gemini Helium, celular sincronizado y avisos que aprenden (v12.126)
+
+- **Voz en vivo con Gemini Live 1.** Es la que Google recomienda ahora. Con clave gratis alcanza para unas 20 peticiones al día; después Jarvis sigue solo con Gemini 4 y, si falla, con la 3.8. «Vuelve a la voz en vivo estable» deja solo la 3.8.
+- **Gemini Helium para lo pesado.** Documentos, planes, guías y fotos de trabajos los hace Helium, que piensa más; la conversación sigue con su IA rápida. Tiene nivel gratuito. Si su clave es de pago, cuesta más que Flash Lite: se apaga en Ajustes › Inteligencia artificial.
+- **Celular y PC iguales.** Con la app de Android 1.2, los cursos, la asistencia, las notas, los pendientes y el horario se igualan por la wifi. Si algo cambió en los dos lados, vale lo del PC y se lo cuenta. Antes de un borrado grande, pregunta. Borrar un curso en el celular no lo borra del PC.
+- **Conexión cifrada.** Lo que la app 1.2 y el PC se dicen va cifrado con el código del QR, que nunca viaja por la red.
+- **Avisos que aprenden.** Si suele callar un aviso que Jarvis da por su cuenta (pausas, lluvia, saludo…), lo deja para el resumen de las 12:30 y las 17:30. Enséñele en la campana con «Me sirve» o «No me sirve», o diga «avísame siempre de la lluvia», «no me avises de las pausas», «dame el resumen de avisos». Nunca toca alarmas, medicamentos, pagos ni lo que usted pidió.
+
 ## Qué modelo está respondiendo, siempre a la vista (v12.125)
 
 - **El nombre del modelo en el HUD.** Muestra el que respondió de verdad («Gemini 3.5 Flash Lite»), en el tamaño compacto y en el expandido. Cambia al momento si contestó un respaldo, la IA de tu equipo o la voz en vivo.

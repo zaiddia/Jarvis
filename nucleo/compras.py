@@ -167,7 +167,7 @@ def price_watch_check(it):
     it["ultimo"] = now
     it["minimo"] = min(it.get("minimo", now), now)
     if dropped:
-        J.notify(f"Bajó de precio: {it['nombre']} ahora está en {CM.cop(now)} en {it['tienda'] or 'la tienda'} "
+        J.av126_notify("precios", f"Bajó de precio: {it['nombre']} ahora está en {CM.cop(now)} en {it['tienda'] or 'la tienda'} "
                  f"(estaba en {CM.cop(it['precio_inicial'])} cuando empecé a vigilarlo). Confírmalo en la página antes de comprar.", CM_ORIGIN)
         return now
     return 0

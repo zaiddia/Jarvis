@@ -107,6 +107,10 @@ def _modo_docente(request, monkeypatch):
         monkeypatch.setitem(jarvis.settings, "orb_native", False)
         # 12.40: una práctica de idioma o una lección abierta en una prueba no se cuela en la siguiente
         monkeypatch.setitem(jarvis._st, "convo", "")
+        # 12.126: lo aprendido de los avisos y las IA en descanso tampoco pasan de una prueba a otra
+        import interrumpir
+        interrumpir.data.update(temas={}, cola=[], dichos=[])
+        jarvis._heavy_off126.clear()
         monkeypatch.setitem(jarvis._st, "session", None)
         monkeypatch.setitem(jarvis._cm, "busy", False)
         monkeypatch.setitem(jarvis._cm, "last", None)

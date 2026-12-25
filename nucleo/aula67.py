@@ -809,7 +809,7 @@ def aula67_tick(now=None):
         return
     p["avisado"] = str(today)
     a67_save(d)
-    J.notify(f"Hoy tienes pico y placa: tu placa termina en {C.plate_digit(p['placa'])} y hoy es para {_a67_pair(pair)}, {C.HOURS}."
+    J.av126_notify("placa", f"Hoy tienes pico y placa: tu placa termina en {C.plate_digit(p['placa'])} y hoy es para {_a67_pair(pair)}, {C.HOURS}."
              + ("" if ok else " (Rotación estimada: confírmala en cali.gov.co.)"), "PICO Y PLACA")
 
 

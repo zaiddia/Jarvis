@@ -257,7 +257,7 @@ def _cmp_worker():
             now = datetime.datetime.now()
             if now.day == 1 and now.hour >= 8 and H.once(f"resumen:{now:%Y-%m}"):
                 msg = month_summary(now.date() - datetime.timedelta(days=1), now.date())
-                J.notify("Resumen del mes. " + msg, "RESUMEN DEL MES")
+                J.av126_notify("mes", "Resumen del mes. " + msg, "RESUMEN DEL MES")
                 if J.settings.get("telegram_alerts") and J.telegram_ready():
                     threading.Thread(target=J.telegram_send, args=("📊 Resumen del mes\n" + msg,), daemon=True).start()
         except Exception as e:

@@ -478,6 +478,7 @@ def stop_speech(log=True):
     J.tts_stop.set()
     if log:
         J.log_terminal("Reproducción de audio detenida.", "SISTEMA")
+        J.av126_cut()                                      # 12.126: si callaste un aviso, ese tema interesa menos
 
 
 _tl = threading.local()                 # _tl.quiet: este hilo ejecuta una rutina (no hablar cada paso)

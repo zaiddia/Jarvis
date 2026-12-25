@@ -479,7 +479,7 @@ def review_work(path, estudiante="", que="", clave="", grado="", asignatura=""):
             raw = r["message"]["content"]
         else:
             J._need_key(cfg)
-            raw = J._with_fallback(cfg, lambda c: J._cloud_chat(c, msgs, json_mode=True, image_path=pages if len(pages) > 1 else path,
+            raw = J._with_fallback(J.vision_fina(cfg), lambda c: J._cloud_chat(c, msgs, json_mode=True, image_path=pages if len(pages) > 1 else path,
                                                             max_tokens=4000))
     finally:
         J.thinking -= 1

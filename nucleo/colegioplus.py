@@ -378,9 +378,9 @@ def _school_worker():
             if 6 <= now.hour <= 20 and last != now.date().isoformat():
                 last = now.date().isoformat()
                 for msg in festivos.to_warn(now.date()):
-                    J.notify(msg, "CALENDARIO")
+                    J.av126_notify("festivos", msg, "CALENDARIO")
                 for c, e, left in salon.recup_to_warn(now.date()):
-                    J.notify(f"Recuperación de {e} ({c}): " + ("vence hoy." if left == 0 else "vence en 2 días." if left == 2 else
+                    J.av126_notify("recuperaciones", f"Recuperación de {e} ({c}): " + ("vence hoy." if left == 0 else "vence en 2 días." if left == 2 else
                                                               "se venció ayer sin entrega.") + " Cuando la entregue, di «{} entregó la recuperación».".format(
                         e.split()[0]), "RECUPERACIÓN")
         except Exception as ex:

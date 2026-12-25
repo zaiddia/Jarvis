@@ -83,14 +83,14 @@ def vacation_tick(now=None):
             had_lists = bool(J.settings.get("year_reminder"))
             J.settings["year_reminder"] = ""
             vacation_set(None)
-            J.notify(f"¡Bienvenido de vacaciones! Hoy, {J.fecha_hablada(now.date())}, vuelven los avisos del colegio." +
+            J.av126_notify("vacaciones", f"¡Bienvenido de vacaciones! Hoy, {J.fecha_hablada(now.date())}, vuelven los avisos del colegio." +
                      (" Cuando tengas las listas de este año, pégalas en Ajustes › Aula y colegio (una por curso)." if
                       had_lists else ""), "VACACIONES")
         return
     if (until - now.date()).days <= 3 and now.hour >= 9 and J.settings.get("vacation_warned") != v:
         J.settings["vacation_warned"] = v
         J.save_settings_file()
-        J.notify(f"Se acaban las vacaciones: vuelves el {J.fecha_hablada(until)}. Te dejo los avisos del colegio listos para ese día.",
+        J.av126_notify("vacaciones", f"Se acaban las vacaciones: vuelves el {J.fecha_hablada(until)}. Te dejo los avisos del colegio listos para ese día.",
                  "VACACIONES")
 
 
@@ -285,7 +285,7 @@ def year_reminder_tick(now=None):
         return
     J.settings["year_reminder"] = ""
     J.save_settings_file()
-    J.notify("Hoy vuelven los docentes al colegio. Cuando tengas las listas del año, pégalas en Ajustes › Aula y colegio "
+    J.av126_notify("cierre", "Hoy vuelven los docentes al colegio. Cuando tengas las listas del año, pégalas en Ajustes › Aula y colegio "
              "(una lista por curso).", "CIERRE")
 
 

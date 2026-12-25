@@ -314,6 +314,10 @@ def _gemini_body(cfg, messages, max_tokens, json_mode=False, image_path=None,
             gen["thinkingConfig"] = {"thinkingBudget": 0}
     elif "flash" in ml and "lite" not in ml:
         gen["thinkingConfig"] = {"thinkingLevel": "low"}
+    elif ml.startswith("gemini-helium"):               # 12.126: de fábrica piensa «high»: para conversar tardaría mucho
+        gen["thinkingConfig"] = {"thinkingLevel": "high" if cfg.get("heavy") else "minimal"}
+        if cfg.get("heavy"):
+            gen["maxOutputTokens"] = min(65536, int(max_tokens or 2048) + 8192)     # lo que piensa también cuenta
     if getattr(J._tl, "think", "") == "high" and not re.match(r"gemini-[12]\.", ml):    # 12.71: lo difícil, pensando a fondo
         gen["thinkingConfig"] = {"thinkingLevel": "high"}
         gen["maxOutputTokens"] = max(int(max_tokens or 0), 8192)
@@ -647,6 +651,12 @@ def _with_fallback(cfg, fn):
     try:
         return fn(cfg)
     except J.AIError as e:
+        if cfg.get("heavy") and cfg.get("ai_provider") == "gemini":      # 12.126: que Helium se llene no cambia ni frena tu Gemini de siempre
+            J.heavy_pause("gemini", e.kind)
+            if cfg.get("fina"):
+                J.log_terminal(f"Gemini Helium no pudo ({J._SHORT_REASON.get(e.kind, 'sin responder')}); lo reviso con {cfg['fina']['model']}.", "IA")
+                return _with_fallback(cfg["fina"], fn)
+            raise
         if e.kind in ("server", "quota", "balance") and not J._is_local_ai(cfg):
             J.c73_mark(cfg, e.kind)                    # 12.74: descansa un momento; las siguientes van directo al respaldo
             try:
@@ -777,7 +787,27 @@ def backup_cfg(cfg):
             bc["backup"] = True
             return bc
     return None
-heavy = {"pause_until": 0.0}
+
+
+HELIUM = "gemini-helium"
+_heavy_off126 = {}
+
+
+def heavy_pause(pid, kind):
+    """La de trabajos pesados se llenó o falló: descansa ella sola, las demás siguen."""
+    _heavy_off126[pid] = time.time() + {"quota": 1800, "server": 120, "net": 120, "model": 6 * 3600}.get(kind, 3600)
+
+
+def heavy_free(pid):
+    return time.time() >= _heavy_off126.get(pid, 0)
+
+
+def vision_fina(cfg):
+    """12.126: para revisar trabajos en foto, Gemini Helium (piensa más); si falla, el Gemini de siempre."""
+    if (not cfg or cfg.get("ai_provider") != "gemini" or not cfg.get("key") or cfg.get("model") == HELIUM or J.settings.get("ai_heavy_provider") == "off" or
+            not heavy_free("gemini")):
+        return cfg
+    return dict(cfg, model=HELIUM, heavy=True, fina=cfg)
 
 
 def heavy_pick(max_tokens, cfg):
@@ -786,15 +816,19 @@ def heavy_pick(max_tokens, cfg):
     want = str(J.settings.get("ai_heavy_provider", "auto") or "off")
     if want == "off" or not getattr(J._tl, "in_job", False) or getattr(J._tl, "no_heavy", False):
         return None
-    if (max_tokens or 0) < HEAVY_MIN_TOKENS or J.net.get("offline") or time.time() < heavy["pause_until"]:
+    if (max_tokens or 0) < HEAVY_MIN_TOKENS or J.net.get("offline"):
         return None
     if want == "auto":                                 # 12.48: Kimi en NVIDIA; si no hay su clave, Qwen3.8 en IteraCompute
-        pid = next((p for p in ("nvidia", "iteracompute") if J.settings.get(f"{p}_api_key")), "nvidia")
+        pid = next((p for p in (("nvidia",) if J.settings.get("ai_heavy_model") else ()) + ("gemini", "nvidia", "iteracompute") if J.settings.get(f"{p}_api_key") and heavy_free(p)), "nvidia")      # 12.126: Helium primero
     else:
         pid = want
+    if not heavy_free(pid):
+        return None
     hm = str(J.settings.get("ai_heavy_model") or "")
     if hm and not (want == pid or (want == "auto" and pid == "nvidia")):
         hm = ""                                        # 12.47: p. ej. Kimi aunque converses con Qwen
+    if pid == "gemini" and not hm:
+        hm = HELIUM
     if pid not in J.PROVIDERS or J.PROVIDERS[pid]["group"] != "cloud":
         return None
     if pid == cfg.get("ai_provider") and (not hm or hm == cfg.get("model")):
@@ -819,6 +853,7 @@ def heavy_pick(max_tokens, cfg):
 
 def ai_chat(messages, json_mode=False, max_tokens=None):
     messages = J.esc_messages(messages)                # 12.76: si se leyó algo de afuera, la regla del escudo
+    orig = messages                                    # 12.126: si hay que repetir con otra IA, desde lo original (para devolver los nombres)
     cfg = J._ai_cfg()
     if not J._is_local_ai(cfg) and J.net_preflight():  # 12.20: se cayó el internet: cambia ya, sin esperar a la nube
         cfg = J._ai_cfg()
@@ -874,22 +909,25 @@ def ai_chat(messages, json_mode=False, max_tokens=None):
                 J.log_terminal(f"{cfg['label']} no pudo con el código ({e.why if hasattr(e, 'why') else e}); lo hago con tu IA de siempre.", "IA")
                 J._tl.no_code = True
                 try:
-                    return J.ai_chat(messages, json_mode, max_tokens)
+                    return J.ai_chat(orig, json_mode, max_tokens)
                 finally:
                     J._tl.no_code = False
             if cfg.get("heavy"):                       # 12.46: la de trabajos pesados falló o se llenó: lo hace tu IA de siempre
-                if e.kind in ("quota", "balance", "server", "net", "key"):
-                    heavy["pause_until"] = time.time() + (120 if e.kind in ("quota", "server", "net") else 3600)
+                if e.kind in ("quota", "balance", "server", "net", "key", "model"):
+                    heavy_pause(cfg["ai_provider"], e.kind)
+                    if e.kind != "net" and J.settings.get("ai_heavy_provider", "auto") == "auto" and J.heavy_pick(max_tokens, J._ai_cfg()):
+                        J.log_terminal(f"{cfg['label']} no pudo ({e.why if hasattr(e, 'why') else e}); lo intento con otra IA para trabajos pesados.", "IA")
+                        return J.ai_chat(orig, json_mode, max_tokens)
                 J.log_terminal(f"{cfg['label']} no pudo ({e.why if hasattr(e, 'why') else e}); lo hago con tu IA de siempre.", "IA")
                 J._tl.no_heavy = True
                 try:
-                    return J.ai_chat(messages, json_mode, max_tokens)
+                    return J.ai_chat(orig, json_mode, max_tokens)
                 finally:
                     J._tl.no_heavy = False
             # Se cayó el internet a mitad de la petición: se repite con la IA del equipo.
             if e.kind == "net" and J.net_recheck() and J._ai_cfg()["kind"] == "ollama":
                 J.log_terminal("Sin internet: respondo con la IA de tu equipo.", "RED")
-                return J.ai_chat(messages, json_mode, max_tokens)
+                return J.ai_chat(orig, json_mode, max_tokens)
             raise
     finally:
         J.thinking -= 1
@@ -1715,8 +1753,7 @@ __all__ = [
     '_rejected',
     'backup_cfg',
     'BACKUP_ORDER',
-    'heavy',
-    'HEAVY_MIN_TOKENS',
+        'HEAVY_MIN_TOKENS',
     '_cloud_stream',
     '_current_model',
     '_drop_path',
@@ -1743,7 +1780,7 @@ __all__ = [
     '_stream_chunks',
     '_switch_model',
     '_version_key',
-    '_with_fallback', '_cloud_chat_go', '_cloud_stream_go', '_ai_test_go',
+    'HELIUM', '_heavy_off126', 'heavy_pause', 'heavy_free', 'vision_fina', '_with_fallback', '_cloud_chat_go', '_cloud_stream_go', '_ai_test_go',
     '_alt', '_try_other_models',
     'ai_chat',
     'ai_error_reply',

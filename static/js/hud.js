@@ -572,6 +572,11 @@
           ok.addEventListener("click", go(true)); no.addEventListener("click", go(false)); bb.append(ok, no); row.append(bb);
         }
       }
+      if (n.tema) {                                                                /* 12.126: enseñarle cuáles avisos sirven */
+        const bb = mk("span", "dbtns"), si = mk("button", "mini ok", "Me sirve"), no = mk("button", "mini", "No me sirve"); si.type = no.type = "button";
+        const go = (sirve) => (e) => { e.stopPropagation(); socket.emit("notice_rate", { tema: n.tema, sirve }, (r) => { bb.replaceChildren(mk("span", "ntc-h2", (r && r.msg) || "Anotado.")); }); };
+        si.addEventListener("click", go(true)); no.addEventListener("click", go(false)); bb.append(si, no); row.append(bb);
+      }
       ntc.list.append(row);
     });
     setUnread(r ? r.unread : 0);

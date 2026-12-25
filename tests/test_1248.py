@@ -47,7 +47,8 @@ def test_pesados_auto_usa_iteracompute_si_no_hay_nvidia(jv, monkeypatch):
     monkeypatch.setitem(jv.settings, "ai_provider", "gemini")
     monkeypatch.setitem(jv.settings, "ai_heavy_provider", "auto")
     monkeypatch.setitem(jv.settings, "ai_heavy_model", "")
-    monkeypatch.setitem(jv.heavy, "pause_until", 0.0)
+    monkeypatch.setitem(jv._heavy_off126, "gemini", 9e12)
+    monkeypatch.delitem(jv._heavy_off126, "iteracompute", raising=False)
     jv._tl.in_job = True
     try:
         hc = jv.heavy_pick(6000, jv._ai_cfg())
