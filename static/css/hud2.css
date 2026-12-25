@@ -335,3 +335,5 @@ html[data-look="stark"] .win-btns .ai-btn .ailbl { max-width: 170px; }
   html[data-look="stark"] [data-size="expandido"] .head .titles { flex-direction: row; align-items: center; justify-content: flex-start; }
   html[data-look="stark"] [data-size="expandido"] .titles .mode { align-self: center; flex: none; }
 }
+/* 12.126: «Me sirve / No me sirve» en su propia línea */
+.ntc-item:has(.ntc-rate) { flex-wrap: wrap; } .ntc-item:has(.ntc-rate) .ntc-t { flex: 1 1 60%; min-width: 0; } .ntc-rate { flex: 1 0 100%; display: flex; gap: 6px; padding-left: 26px; }

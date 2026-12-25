@@ -94,7 +94,7 @@ def sc126_mio(ids=()):
 
 def _aplicar126(antes, junto):
     """Escribe en el PC solo lo que cambió. Un estudiante que se quitó de la lista conserva sus notas en el PC."""
-    dif = {k: junto.get(k) for k in set(antes) | set(junto) if not SC._igual(k, antes.get(k), junto.get(k))}
+    dif = {k: junto.get(k) for k in dict.fromkeys(list(junto) + list(antes)) if not SC._igual(k, antes.get(k), junto.get(k))}
     if not dif:
         return 0
     nom = {SC.clave_curso(c): c for c in aula.data["cursos"]}

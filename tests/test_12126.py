@@ -211,6 +211,14 @@ def test_borrados_grandes_y_datos_cerrados(jv, pc, monkeypatch):
     assert c.sync()["ok"] and "8B" in aula.data["cursos"] and "8B" not in c.d["cursos"]
 
 
+def test_el_orden_de_la_lista_se_respeta(jv, pc):
+    c = Celular(jv)
+    lista = [f"Alumno {x}" for x in "ZQAMBYCXD"]
+    c.d["cursos"]["9C"] = {"est": list(lista), "asis": {}, "notas": {}}
+    c.sync()
+    assert aula.data["cursos"]["9C"] == lista and c.d["cursos"]["9C"]["est"] == lista
+
+
 def test_dos_celulares_y_pendiente_repetido(jv, pc):
     a, b = Celular(jv, "a"), Celular(jv, "b")
     b.d["notas"] = [{"id": "zz", "texto": "calificar los talleres", "fecha": "", "hora": "", "hecho": False}]
