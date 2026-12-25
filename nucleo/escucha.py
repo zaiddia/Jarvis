@@ -267,6 +267,19 @@ def refine_speech(raw, fallback):
     return out
 
 
+# 12.127: órdenes fijas, sin nombres ni números que se puedan oír mal y que no hacen daño. Si el reconocimiento del PC
+# las entendió enteras, se hacen ya, sin mandar el audio a transcribir otra vez.
+_FIJAS127 = re.compile(
+    r"^(?:(?:sube|baja|subele|bajale|sube el|baja el|subele el|bajale el|subele al|bajale al) volumen|quita el sonido|silencio|callate|"
+    r"(?:pausa|continua|quita) la musica|(?:siguiente|anterior) cancion|(?:que hora es|dime la hora|que horas son)|(?:que dia es hoy|que fecha es hoy)|"
+    r"(?:sube|baja) el brillo|minimiza todo|muestra el escritorio|que tengo hoy|que clase tengo(?: ahora)?|planea mi dia|"
+    r"(?:cuanta bateria tengo|como esta la bateria)|parada de emergencia)$")
+
+
+def orden_fija(text):
+    return bool(_FIJAS127.match(J.normalize(text or "").strip()))
+
+
 def _voice_worker():
     while True:
         item = J.voice_queue.get()
@@ -329,7 +342,8 @@ def handle_voice(text, raw=None, started=None):
 
     # La frase es para Jarvis: 2ª etapa con el reconocedor preciso.
     rapidez.begin("voz")
-    final = J.refine_speech(raw, text)
+    J.mixer_ready()                                    # 12.127: la salida de audio se alista mientras tanto
+    final = text if J.settings.get("fast_fixed", True) and orden_fija(wake_rest or text) else J.refine_speech(raw, text)
     rapidez.mark("transcripcion")
     if J.settings["wake_word_enabled"]:                  # quita «Jarvis» de la versión precisa
         rest = J._match_wake(final)
@@ -687,7 +701,7 @@ __all__ = [
     'list_mics',
     'make_stt_engine',
     'mic_restart',
-    'open_followup',
+    'open_followup', 'orden_fija',
     'refine_speech',
     'stt_refine_mode',
     'voice_queue',

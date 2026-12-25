@@ -1,4 +1,5 @@
 """Guía de lo que Jarvis sabe hacer (12.16): grupos con ejemplos, búsqueda y «¿qué puedes hacer con …?». Lógica pura."""
+import functools
 import re
 import unicodedata
 
@@ -140,12 +141,14 @@ EXTRA = [
 ]
 
 
+@functools.lru_cache(maxsize=8192)                     # 12.127: la guía se normalizaba entera en cada pregunta
 def norm(t):
     t = unicodedata.normalize("NFD", str(t or "").lower())
     t = "".join(c for c in t if unicodedata.category(c) != "Mn")
     return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", t)).strip()
 
 
+@functools.lru_cache(maxsize=2048)
 def category_of(name):
     n = norm(name)
     for cat, rx in _RULES:
@@ -200,8 +203,9 @@ _SCHOOL = re.compile(r"aula|clase|salon|curso|estudiante|escolar|colegio|recuper
                      r"calific|periodo|docente|alumno|malla|tareas de classroom|classroom")
 
 
+@functools.lru_cache(maxsize=8192)
 def _words(t):
-    return {w for w in norm(t).split() if len(w) > 2 and w not in _STOP}
+    return frozenset(w for w in norm(t).split() if len(w) > 2 and w not in _STOP)
 
 
 def best_example(guide, query, min_score=0.5):

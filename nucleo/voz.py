@@ -144,6 +144,15 @@ def _clean_for_speech(text):
 voz_last = {"t": 0.0}
 
 
+def _primera_frase(text):
+    """12.127: una respuesta larga se parte en dos: la primera frase suena apenas está lista, mientras se genera el resto."""
+    if len(text) < 140:
+        return [text]
+    cut = next((m.start() for m in re.finditer(r"(?<=[.!?…])\s+(?=[¿¡«\"A-ZÁÉÍÓÚÑ])", text)
+                if m.start() >= 25 and not re.search(r"\b(?:Sra?|Dra?|Prof|Lic|Ing|Ud|Uds|art|núm|pág|aprox|[A-Z])\.$", text[:m.start()])), 0)
+    return [text[:cut].strip(), text[cut:].strip()] if 0 < cut < len(text) - 25 else [text]
+
+
 def speak(text, voice=None, rate=None, volume=None, pitch=None, force=False, backend=None, gemini=None,
           prompt=False):
     if not text or not J.audio_ready:
@@ -155,12 +164,18 @@ def speak(text, voice=None, rate=None, volume=None, pitch=None, force=False, bac
     if not prompt:
         rapidez.mark("respuesta")
     voz_last["t"] = time.time()                          # 12.68: cuándo habló Jarvis por última vez («sigo con…»)
-    item = {"text": text, "voice": voice, "rate": rate, "volume": volume, "pitch": pitch,
-            "backend": backend, "gemini": gemini or {}, "gen": J.tts_gen["n"], "prompt": prompt}
-    # La voz se genera YA, en paralelo, mientras suena la frase anterior: así no hay
-    # pausas entre frases aunque el motor (p. ej. Gemini) tarde un segundo en responder.
-    item["future"] = J._synth_pool.submit(J.ob110_synth, item)     # 12.110: y su ritmo, para el orbe
-    J.tts_queue.put(item)
+    parts, clean = [text], False
+    if not prompt and len(str(text)) >= 140 and (backend or J.settings["tts_backend"]) not in ("gemini", "fish"):     # esas cobran por petición
+        parts, clean = _primera_frase(J._clean_for_speech(text)), True
+    for part in parts:
+        if not part:
+            continue
+        item = {"text": part, "voice": voice, "rate": rate, "volume": volume, "pitch": pitch, "clean": clean,
+                "backend": backend, "gemini": gemini or {}, "gen": J.tts_gen["n"], "prompt": prompt}
+        # La voz se genera YA, en paralelo, mientras suena la frase anterior: así no hay
+        # pausas entre frases aunque el motor (p. ej. Gemini) tarde un segundo en responder.
+        item["future"] = J._synth_pool.submit(J.ob110_synth, item)     # 12.110: y su ritmo, para el orbe
+        J.tts_queue.put(item)
 
 
 def _play_file(path, max_seconds=None):
@@ -322,7 +337,7 @@ def _synthesize(item):
     Si el motor elegido falla, prueba el siguiente: Gemini → Edge → Piper."""
     if item.get("gen") != J.tts_gen["n"]:
         return None, False                                 # se canceló (interrupción) antes de empezar
-    text = J._clean_for_speech(item["text"])
+    text = item["text"] if item.get("clean") else J._clean_for_speech(item["text"])
     if not text:
         return None, False
     rate = J.settings["tts_rate"] if item["rate"] is None else int(item["rate"])
@@ -454,18 +469,30 @@ def _tts_worker():
 
 
 _mix = {"last": 0.0}
+_mix_lock127 = threading.Lock()
 
 
 def _mixer_fresh():
     """12.18.1: si lleva un rato callado, vuelve a abrir la salida de audio. Pygame se queda con el parlante que había
     al arrancar: si después conectas audífonos o cambias la salida en Windows, la voz no se oía."""
-    if time.time() - J._mix["last"] < 90 or J.pygame is None:
-        return
-    try:
-        J.pygame.mixer.quit()
-        J.pygame.mixer.init()
-    except Exception as e:
-        J.log_terminal(f"No pude volver a abrir la salida de audio: {e}", "AVISO")
+    with _mix_lock127:                                    # si se está abriendo por adelantado, se espera a que termine
+        if time.time() - J._mix["last"] < 90 or J.pygame is None:
+            return
+        try:
+            J.pygame.mixer.quit()
+            J.pygame.mixer.init()
+            J._mix["last"] = time.time()
+        except Exception as e:
+            J.log_terminal(f"No pude volver a abrir la salida de audio: {e}", "AVISO")
+
+
+def mixer_ready():
+    """12.127: apenas te oye, deja lista la salida de audio en segundo plano; así no se reabre justo al contestar."""
+    if not J.audio_ready or J.pygame is None or J.tts_playing.is_set() or time.time() - J._mix["last"] < 90:
+        return False
+
+    threading.Thread(target=J._mixer_fresh, daemon=True, name="audio-listo").start()
+    return True
 
 
 def stop_speech(log=True):
@@ -547,7 +574,7 @@ __all__ = [
     'find_piper_voice',
     'list_edge_voices',
     'play_sound',
-    'prewarm_voice',
+    'prewarm_voice', 'mixer_ready', '_primera_frase', '_mix_lock127',
     'reply',
     'speak',
     'stop_speech',

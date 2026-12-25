@@ -59,7 +59,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.126"
+VERSION = "12.127"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1005,6 +1005,7 @@ DEFAULT_SETTINGS = {
     "memory_last": "",
     "kokoro_voice": "dora",        # 12.1: voz de Kokoro (dora o alex)
     "agent_browser": "",           # 12.2: navegador del agente de plataformas ("" = Edge en Windows; o "chrome", o la ruta del .exe)
+    "fast_fixed": True,            # 12.127: las órdenes fijas («sube el volumen») no esperan la segunda transcripción
     "plan_start": "07:00",         # 12.124: el plan del día usa los ratos libres entre estas horas
     "plan_end": "18:00",
     "self_repair": True,           # 12.123: revisar una vez al día los errores que se repiten y proponer arreglos

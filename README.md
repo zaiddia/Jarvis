@@ -157,6 +157,13 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Más rápido al contestar (v12.127)
+
+- **Órdenes fijas al instante.** «Sube el volumen», «qué hora es» o «siguiente canción» ya no esperan una segunda transcripción por internet: se hacen con lo que el equipo entendió. Las órdenes con nombres o números sí se siguen revisando.
+- **Empieza a hablar antes.** En las respuestas largas, la primera frase suena apenas está lista, mientras se genera el resto.
+- **Sin pausa después de un rato callado.** La salida de sonido se alista cuando le hablas y no justo al contestar.
+- **Para ver cuánto tarda:** «¿cuánto te demoras en responder?».
+
 ## Voz nueva, Gemini Helium, celular sincronizado y avisos que aprenden (v12.126)
 
 - **Voz en vivo con Gemini Live 1.** Es la que Google recomienda ahora. Con clave gratis alcanza para unas 20 peticiones al día; después Jarvis sigue solo con Gemini 4 y, si falla, con la 3.8. «Vuelve a la voz en vivo estable» deja solo la 3.8.

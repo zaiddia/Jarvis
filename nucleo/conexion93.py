@@ -213,6 +213,8 @@ def cx_on_mode(mode):
         url = cx_ai_url()
         if url:
             cx_warm(url)
+        if url != J.GEMINI_BASE and J.stt_refine_mode() == "gemini":     # 12.127: también la que transcribe, si es otra
+            cx_warm(J.GEMINI_BASE)
 
 
 __all__ = ["CX_IDLE_MAX", "cx93", "cx_key", "cx_direct", "CxResponse", "cx_open", "cx_warm", "cx_ai_url", "cx_on_mode"]
