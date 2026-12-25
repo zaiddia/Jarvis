@@ -89,7 +89,7 @@ def _ex_emit124():
 
 def ex124_load(tema):
     """→ la guía o None. Las fotos llegan aparte (si fallan, queda el texto)."""
-    g = EX.armar(json.loads(J._get_text(EX.url_texto(tema))))
+    g = EX.armar(json.loads(J._get_text(EX.url_titulo(tema)))) or EX.armar(json.loads(J._get_text(EX.url_texto(tema))))
     if not g:
         return None
     try:

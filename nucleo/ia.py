@@ -708,6 +708,12 @@ def _try_other_models(cfg, fn, err, tries=2):
 
 
 def _cloud_chat(cfg, messages, json_mode=False, image_path=None, max_tokens=None):
+    out = J._cloud_chat_go(cfg, messages, json_mode, image_path, max_tokens)
+    J.ia125_note(cfg)                                  # 12.125: el HUD muestra la que respondió de verdad
+    return out
+
+
+def _cloud_chat_go(cfg, messages, json_mode=False, image_path=None, max_tokens=None):
     J.pr122_guard(cfg)
     if cfg.get("ai_provider") == "motor":              # 12.6: la IA integrada se enciende sola si hace falta
         J.motor_ensure()
@@ -732,6 +738,12 @@ def _cloud_chat(cfg, messages, json_mode=False, image_path=None, max_tokens=None
 
 
 def _cloud_stream(cfg, messages, image_path=None):
+    it = J._cloud_stream_go(cfg, messages, image_path)
+    J.ia125_note(cfg)
+    return it
+
+
+def _cloud_stream_go(cfg, messages, image_path=None):
     if cfg.get("ai_provider") == "motor":
         J.motor_ensure()
     if cfg["kind"] == "gemini":
@@ -895,6 +907,14 @@ def ai_test(override=None):
         return {"models": models, "recommended": rec, "test_ok": False,
                 "test_msg": "No hay modelos disponibles."}
     msgs = [{"role": "user", "content": "Responde solo con la palabra: listo"}]
+    J._tl.ia125_prueba = True                          # probar una IA en Ajustes no es usarla
+    try:
+        return J._ai_test_go(override, cfg, models, rec, model, msgs)
+    finally:
+        J._tl.ia125_prueba = False
+
+
+def _ai_test_go(override, cfg, models, rec, model, msgs):
     t0 = time.time()
     try:
         if cfg["kind"] == "ollama":
@@ -1091,6 +1111,7 @@ def _think_failed(e, model):
 def _ollama_chat(cfg, timeout=180, **kw):
     """Una llamada a Ollama con el pensamiento apagado; si no se puede, la repite normal."""
     cli = J.ollama.Client(host=cfg["ollama_host"], timeout=timeout)
+    J.ia125_note(dict(cfg, model=kw.get("model") or cfg.get("model")))
     extra = J._no_think(kw.get("model", ""))
     if extra:
         try:
@@ -1479,6 +1500,7 @@ def _stream_chunks(cfg, msgs):
 
     def oll():
         J.ollama_ensure(cfg["ollama_host"])
+        J.ia125_note(cfg)
         cli = J.ollama.Client(host=cfg["ollama_host"], timeout=180)
         kw = dict(model=cfg["model"], messages=msgs, stream=True, keep_alive=J._keep_alive(),
                   options={"temperature": J.settings["ai_temperature"], "num_predict": 240})
@@ -1721,7 +1743,7 @@ __all__ = [
     '_stream_chunks',
     '_switch_model',
     '_version_key',
-    '_with_fallback',
+    '_with_fallback', '_cloud_chat_go', '_cloud_stream_go', '_ai_test_go',
     '_alt', '_try_other_models',
     'ai_chat',
     'ai_error_reply',

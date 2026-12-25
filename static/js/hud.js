@@ -1057,14 +1057,19 @@
     aiChip.title = (a.donde === "nube" ? `Responde la IA en la nube: ${a.proveedor}${a.modelo ? " · " + a.modelo : ""}.`
       : a.donde === "local" ? `Responde la IA de tu equipo: ${a.modelo}${a.sin_internet ? " (no hay internet)" : ""}.` : a.texto + ".")
       + (a.donde !== "local" ? (a.respaldo ? ` Si se cae el internet: ${a.respaldo}.` : " Si se cae el internet: no hay IA de respaldo (Ajustes › Inteligencia artificial).") : "")
-      + " Clic: escoger otra IA.";
+      + (a.motivo === "voz en vivo" ? " Es la voz en vivo." : a.motivo ? ` La elegida es ${a.elegida}, pero la última respuesta la dio esta.` : "") + " Clic: escoger otra IA.";
     /* 12.19: botón de la cabecera y fila del menú */
-    const short = a.donde === "nube" ? a.proveedor : a.donde === "local" ? a.modelo : "Sin IA";
+    /* 12.125: el modelo que respondió de verdad, a la vista en todos los tamaños */
+    const short = a.donde === "ninguna" ? "Sin IA" : a.bonito || a.proveedor;
+    const now = $("#ia-ahora");
+    now.hidden = false; now.dataset.donde = a.donde; now.dataset.otra = a.motivo && a.motivo !== "voz en vivo" ? "1" : "";
+    now.textContent = a.donde === "ninguna" ? a.texto : (a.donde === "local" ? "En tu PC · " : a.motivo === "voz en vivo" ? "En vivo · " : "") + (a.bonito || a.proveedor);
+    now.title = aiChip.title;
     const btn = $("#btn-ai");
     if (btn) { btn.dataset.donde = a.donde; $("#btn-ai-t").textContent = short || "IA"; btn.title = aiChip.title; }
     const dt = $("#dock-ai-t");
     if (dt) {
-      dt.textContent = a.donde === "nube" ? `IA en la nube: ${a.proveedor}` : a.donde === "local" ? `IA de tu equipo: ${a.modelo}` : a.texto;
+      dt.textContent = a.donde === "nube" ? `IA en la nube: ${a.proveedor}${a.bonito ? " · " + a.bonito : ""}` : a.donde === "local" ? `IA de tu equipo: ${a.modelo}` : a.texto;
       $("#dock-ai-s").textContent = a.donde === "local" && a.sin_internet ? "Sin internet · toca para escoger otra" : (a.respaldo ? `Sin internet: ${a.respaldo} · toca para cambiar` : "Toca para escoger otra");
       $("#dock-ai").dataset.donde = a.donde;
     }
@@ -1119,6 +1124,7 @@
   const toggleAiPick = (e) => { if (e) e.stopPropagation(); aiPick.hidden ? openAiPick() : closeAiPick(); };
   aiChip.addEventListener("click", toggleAiPick);
   btnAi.addEventListener("click", toggleAiPick);
+  $("#ia-ahora").addEventListener("click", toggleAiPick);
   $("#dock-ai").addEventListener("click", toggleAiPick);
   $("#aipick-settings").addEventListener("click", () => { closeAiPick(); socket.emit("open_settings"); });
   /* 12.24: al volver de la bandeja la ventana estuvo oculta y el navegador interno había dejado de dibujar: se le pide
@@ -1229,7 +1235,7 @@
     setPreview((r.ok ? "✓ " : "✕ ") + r.msg, r.ok ? "" : "dim");
     socket.emit("ai_choices", {}, (c) => { if (!aiPick.hidden) drawAiPick(c); });
   });
-  document.addEventListener("click", (e) => { if (!aiPick.hidden && !aiPick.contains(e.target) && !btnAi.contains(e.target) && !aiChip.contains(e.target)) closeAiPick(); });
+  document.addEventListener("click", (e) => { if (!aiPick.hidden && !aiPick.contains(e.target) && !btnAi.contains(e.target) && !aiChip.contains(e.target) && !$("#ia-ahora").contains(e.target)) closeAiPick(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !aiPick.hidden) { closeAiPick(); btnAi.focus(); } });
   /* ---------- 12.9: modo Docente / Asistente general ---------- */
   const modeChip = $("#mode-chip");

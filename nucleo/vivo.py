@@ -253,6 +253,7 @@ def live_start(initial_audio=None):
         sess.send_audio(pre[i:i + 8000])
     J.set_state(live=True)
     J.refresh_mode()
+    J.ia125_emit()
     J.log_terminal(f"Conversación en vivo con {model} ({time.time() - t0:.1f} s). Habla con normalidad; "
                  f"termina sola tras {J.settings['live_idle']} s de silencio.", "EN VIVO")
     threading.Thread(target=J._live_watchdog, args=(sess,), daemon=True).start()
@@ -441,6 +442,7 @@ def _live_on_closed(reason):
     with J._live_lock:
         was = J.live["active"]
         J.live.update(active=False, connecting=False, session=None, busy_until=0.0)
+    J.ia125_emit()
     J._live_flush_user()
     J._live_flush_jarvis()
     p = J.live.get("player")

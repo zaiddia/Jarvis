@@ -19,7 +19,72 @@ _last = {"ai_now": None}
 
 
 # ============================================================================ ¿QUIÉN RESPONDE?
+ia125 = {"t": 0.0, "prov": "", "id": "", "modelo": "", "local": False, "para": None}      # 12.125: la última que respondió
+_SIGLAS125 = {"gpt": "GPT", "glm": "GLM", "ai": "AI", "vl": "VL", "it": "IT", "oss": "OSS", "deepseek": "DeepSeek", "chatgpt": "ChatGPT", "openai": "OpenAI"}
+
+
+def modelo_bonito(m):
+    """«qwen/qwen4-35b-a3b-uncensored» → «Qwen4 35B Uncensored»; «gemini-3.5-flash-lite» → «Gemini 3.5 Flash Lite»."""
+    m = re.sub(r":latest$", "", str(m or "").split("/")[-1])
+    m = re.sub(r"[-_@](?:20\d{6}|20\d\d-\d\d-\d\d)$", "", m)
+    out = []
+    for w in re.split(r"[-_:\s]+", m):
+        if not w or re.fullmatch(r"a\d+b", w, re.I) or w.lower() in ("instruct", "gguf"):
+            continue
+        lw = w.lower()
+        out.append(_SIGLAS125.get(lw) or (w.upper() if re.fullmatch(r"[\d.]+[bkm]", lw) else w[0].upper() + w[1:]))
+    s = " ".join(out)
+    return re.sub(r"\b(\d) (\d)\b", r"\1.\2", s) if s.startswith("Claude") else s      # claude-haiku-5-5 → Claude Haiku 5.5
+
+
+def _elegida125():
+    try:
+        c = J._ai_cfg()
+        return c.get("ai_provider"), c.get("model") or ""
+    except Exception:
+        return None
+
+
+def ia125_note(cfg):
+    """Una IA acaba de responder: se guarda cuál y el HUD se entera al momento. Nunca estorba a la respuesta."""
+    try:
+        if getattr(J._tl, "ia125_prueba", False):
+            return
+        pid = cfg.get("ai_provider") or ""
+        ia125.update(t=time.time(), id=pid, prov=cfg.get("label") or cfg["spec"].get("short", ""), modelo=cfg.get("model") or "",
+                     local=J._is_local_ai(cfg), para=_elegida125())
+        J.ia125_emit()
+    except Exception as e:
+        J.log_terminal(f"Indicador de la IA: {str(e)[:80]}", "AVISO")
+
+
+def ia125_emit():
+    d = J.ai_now()
+    if d != _last["ai_now"]:
+        _last["ai_now"] = d
+        J.socketio.emit("ai_now", d)
+
+
 def ai_now():
+    """12.125: la que está respondiendo DE VERDAD: la voz en vivo si está abierta; si la última respuesta la dio otra (un
+    respaldo, la de código, la de trabajos pesados), esa; si no, la elegida. Suma "bonito", "motivo" y "elegida"."""
+    d = J._ai_chosen()
+    d.update(bonito=modelo_bonito(d["modelo"]), motivo="", elegida=d["proveedor"] + (f" · {modelo_bonito(d['modelo'])}" if d["modelo"] else ""))
+    if J.live.get("active") and J.live.get("model"):
+        prov = J.LIVE_PROVIDERS.get(J.live.get("provider"), "Voz en vivo")
+        d.update(donde="nube", proveedor=prov, modelo=J.live["model"], bonito=modelo_bonito(J.live["model"]), motivo="voz en vivo", ok=True)
+    elif ia125["modelo"] and time.time() - ia125["t"] < 600 and ia125["para"] == _elegida125() and not (d["sin_internet"] and not ia125["local"]):
+        if (ia125["id"], ia125["modelo"]) != ia125["para"]:
+            motor = ia125["id"] == "motor"
+            name = (J.motor_name() if motor else J.local_label(ia125["modelo"])) if ia125["local"] else ia125["modelo"]
+            d.update(donde="local" if ia125["local"] else "nube", proveedor=("Jarvis local" if motor else "Ollama") if ia125["local"] else ia125["prov"], modelo=name,
+                     bonito=modelo_bonito(name), motivo="respondió en lugar de la elegida", ok=True)
+    if d["motivo"]:
+        d["texto"] = f"{'IA de tu equipo' if d['donde'] == 'local' else 'IA en la nube'} · {d['proveedor']}"
+    return d
+
+
+def _ai_chosen():
     """{"donde": "nube"|"local"|"ninguna", "texto", "proveedor", "modelo", "sin_internet", "respaldo"}."""
     try:
         cfg = J._ai_cfg()
@@ -59,10 +124,7 @@ def handle_ai_now(data=None):
 def _ai_now_worker():
     while True:
         try:
-            d = J.ai_now()
-            if d != _last["ai_now"]:
-                _last["ai_now"] = d
-                J.socketio.emit("ai_now", d)
+            J.ia125_emit()
         except Exception:
             pass
         time.sleep(10)
@@ -237,7 +299,7 @@ def handle_offline_setup(data=None):
     return {"ok": False, "msg": "Acción desconocida."}
 
 
-_AI_WHO = re.compile(r"\b(?:que|cual) (?:ia|inteligencia artificial|cerebro) (?:estas usando|usas|esta activa|esta respondiendo|tienes activa)\b|"
+_AI_WHO = re.compile(r"\b(?:que|cual) (?:modelo(?: de (?:ia|inteligencia artificial))?|ia|inteligencia artificial|cerebro) (?:estas usando|usas|esta activa|esta respondiendo|tienes activa)\b|"
                      r"\b(?:estas|estas usando) (?:la ia|la inteligencia artificial) (?:de la nube|local)\b|\b(?:ia|cerebro) (?:local|de la nube) o (?:local|de la nube)\b")
 _PIPER_INST = re.compile(r"\b(?:instala|descarga|baja)\s+(?:la\s+)?(?:voz sin internet|voz offline|voz piper|voz local)\b")
 
@@ -249,7 +311,10 @@ def ai_who_voice(text, t):
     if not _AI_WHO.search(t):
         return False
     a, d = J.ai_now(), J.offline_detail()
-    if a["donde"] == "nube":
+    if a["motivo"] and a["donde"] != "ninguna":        # 12.125: la que de verdad respondió
+        msg = (f"En esta conversación en vivo uso {a['bonito']}. " if a["motivo"] == "voz en vivo" else
+               f"La última respuesta la dio {a['bonito']}, de {a['proveedor']}. La que tienes elegida es {a['elegida']}. ")
+    elif a["donde"] == "nube":
         msg = f"Estoy usando la IA en la nube: {a['proveedor']}" + (f", modelo {a['modelo']}" if a["modelo"] else "") + ". "
     elif a["donde"] == "local":
         msg = f"Estoy usando la IA de tu equipo: {a['modelo']}" + (", porque no hay internet" if a["sin_internet"] else "") + ". "
@@ -265,5 +330,5 @@ def ai_state_start():
     threading.Thread(target=_ai_now_worker, daemon=True, name="ai-now").start()
 
 
-__all__ = ['_AI_WHO', '_PIPER_INST', '_ai_now_worker', '_download', '_last', '_ollama_exe', 'ai_now', 'ai_state_start', 'ai_who_voice',
+__all__ = ['ia125', 'ia125_note', 'ia125_emit', 'modelo_bonito', '_ai_chosen', '_elegida125', '_AI_WHO', '_PIPER_INST', '_ai_now_worker', '_download', '_last', '_ollama_exe', 'ai_now', 'ai_state_start', 'ai_who_voice',
            'handle_ai_now', 'handle_offline_setup', 'install_piper', 'offline_detail', 'open_ollama', 'piper_job']

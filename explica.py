@@ -19,6 +19,13 @@ def norm(t):
     return re.sub(r"[^a-z0-9ñ]+", " ", "".join(c for c in t if unicodedata.category(c) != "Mn")).strip()
 
 
+def url_titulo(tema):
+    """Primero el artículo que se llama así: la búsqueda a veces trae otro parecido (12.125)."""
+    t = re.sub(r"^(?:el|la|los|las|un|una)\s+", "", tema.strip(), flags=re.I)
+    return (API + "&redirects=1&titles=" + urllib.parse.quote(t, safe="") +
+            "&prop=extracts%7Cinfo%7Cpageprops&ppprop=disambiguation&inprop=url&explaintext=1&exsectionformat=wiki&exlimit=1")
+
+
 def url_texto(tema):
     return (API + "&redirects=1&generator=search&gsrlimit=1&gsrsearch=" + urllib.parse.quote(tema) +
             "&prop=extracts%7Cinfo&inprop=url&explaintext=1&exsectionformat=wiki&exlimit=1")
@@ -100,7 +107,7 @@ def fotos(paginas, partes_, titulo, limite=8):
 def armar(d):
     """La respuesta de url_texto → {"titulo", "url", "partes"} o None."""
     ps = ((d or {}).get("query") or {}).get("pages") or []
-    if not ps or not ps[0].get("extract"):
+    if not ps or not ps[0].get("extract") or "disambiguation" in (ps[0].get("pageprops") or {}):
         return None
     p = partes(ps[0]["extract"])
     return {"titulo": ps[0]["title"], "url": ps[0].get("fullurl") or "", "partes": p, "fotos": []} if p else None

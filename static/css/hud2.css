@@ -304,3 +304,34 @@ html[data-look="aurora"] .xtab.active { color: #fff; }
 .tcard .tc-btn { display: inline-block; margin-top: 8px; padding: 6px 12px; border-radius: 999px; text-decoration: none;
   border: 1px solid rgba(var(--a-rgb), .6); color: var(--a); font-size: 12px; font-weight: 600; }
 .tcard .tc-btn:hover { background: rgba(var(--a-rgb), .14); }
+
+/* 12.125: el modelo que está respondiendo, siempre a la vista bajo el estado */
+.ia-ahora { display: block; max-width: 100%; min-width: 0; padding: 0; margin: 1px 0 0; border: 0; background: none; color: rgba(var(--a-rgb), .85); font-family: var(--sans) !important; font-weight: 600; font-size: calc(11px * var(--fs, 1)) !important; line-height: 1.25;
+  letter-spacing: 0; text-transform: none; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.ia-ahora:hover, .ia-ahora:focus-visible { text-decoration: underline; }
+.ia-ahora[data-donde="local"] { color: #c9a8ff; } .ia-ahora[data-donde="ninguna"] { color: #ff8a95; } .ia-ahora[data-otra="1"] { color: #ffc46b; }
+[data-size="compacto"] .titles { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
+[data-size="compacto"] .titles .mode { max-width: 100%; align-self: flex-start; padding: 0; line-height: 1.1; }
+[data-size="compacto"] .ia-ahora { margin: 0; font-size: calc(10.5px * var(--fs, 1)) !important; line-height: 1.2; }
+html[data-look="stark"] [data-size="compacto"] .titles .mode { align-self: center; line-height: 1.2; flex: none; }
+html[data-look="stark"] [data-size="compacto"] .titles { flex-direction: row; align-items: center; justify-content: flex-start; }
+[data-size="compacto"] .leds { display: none; }
+[data-size="expandido"] .ia-ahora { display: none; }                                            /* ahí lo dice el botón de la cabecera */
+.win-btns .ai-btn { max-width: 210px; }
+@media (max-width: 560px) {
+  [data-size="expandido"] .ia-ahora { display: block; }
+  [data-size="expandido"] .win-btns .ai-btn .ailbl { display: none; }
+  [data-size="expandido"] .win-btns .ai-btn { width: 26px; padding: 0; justify-content: center; }
+}
+html[data-look="stark"] .win-btns .ai-btn .ailbl { max-width: 170px; }
+@media (min-width: 561px) {                                                                     /* en Stark los dos botones con texto se montaban */
+  html[data-look="stark"] [data-size="expandido"] .win-btns .ai-btn, html[data-look="stark"] [data-size="expandido"] .win-btns .menu-btn { width: auto; padding: 0 9px 0 7px; }
+}
+@media (max-width: 560px) {
+  [data-size="expandido"] .brand { display: none; }
+  [data-size="expandido"] .head .titles { flex: 1 1 auto; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; }
+  [data-size="expandido"] .titles .mode { max-width: 100%; align-self: flex-start; padding: 0; border: 0; background: none; line-height: 1.2; }
+  [data-size="expandido"] .head .preview { display: none; }
+  html[data-look="stark"] [data-size="expandido"] .head .titles { flex-direction: row; align-items: center; justify-content: flex-start; }
+  html[data-look="stark"] [data-size="expandido"] .titles .mode { align-self: center; flex: none; }
+}

@@ -157,6 +157,14 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Qué modelo está respondiendo, siempre a la vista (v12.125)
+
+- **El nombre del modelo en el HUD.** Muestra el que respondió de verdad («Gemini 3.5 Flash Lite»), en el tamaño compacto y en el expandido. Cambia al momento si contestó un respaldo, la IA de tu equipo o la voz en vivo.
+- **Con colores.** Naranja: respondió otra en lugar de la elegida. Morado: la IA de tu equipo. Rojo: sin IA. Pase el mouse para ver el detalle; con un clic escoge otra.
+- **Por voz.** «¿Qué modelo estás usando?».
+- **Explicar con imágenes** abre primero el artículo que se llama igual que el tema; antes, a veces abría otro parecido y sin fotos.
+- **Estilo Stark:** el botón del menú ya no se monta sobre los demás.
+
 ## Manos, plan del día y ojos en sus archivos (v12.124)
 
 Seis habilidades inspiradas en [ITACHI](https://github.com/techgptoffical/ITACHI) (licencia MIT), escritas de nuevo para Jarvis.
