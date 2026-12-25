@@ -1,5 +1,7 @@
 package co.zaiddia.jarvis;
 
+import android.util.Base64;
+
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -9,13 +11,20 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Iterator;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import javax.crypto.Cipher;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
 
 /** Las conexiones. Una clave solo viaja a la dirección para la que se guardó, y http solo se permite dentro de la red de la casa. */
 final class Red {
     private static final Pattern HUECO = Pattern.compile("\\{\\{([a-z_]+)\\}\\}");
+    private static final byte[] AAD = "jarvis".getBytes(StandardCharsets.UTF_8);
     private static final int TOPE = 12_000_000;
 
     static boolean privada(String h) {
@@ -61,6 +70,39 @@ final class Red {
             c.disconnect();
         }
     }
+
+    private static volatile long desfase;               // cuánto se adelanta el reloj del PC, en milisegundos
+
+    /** Una petición al PC dentro de un sobre cifrado (AES-GCM). La llave sale del código del QR, que no viaja. */
+    static JSONObject sobre(JSONObject d, JSONObject secretos) throws Exception {
+        JSONObject s = secretos.optJSONObject("pc");
+        String base = d.getString("base");
+        if (s == null) throw new IOException("Falta conectar el PC.");
+        if (!s.getString("h").equalsIgnoreCase(new URL(base).getHost())) throw new IOException("Ese código no es de ese PC.");
+        byte[] llave = MessageDigest.getInstance("SHA-256").digest(("jarvis-sobre-v1:" + s.getString("v")).getBytes(StandardCharsets.UTF_8));
+        SecretKeySpec k = new SecretKeySpec(llave, "AES");
+        for (int vez = 0; ; vez++) {
+            JSONObject carta = new JSONObject().put("ruta", d.getString("ruta")).put("cuerpo", d.getJSONObject("cuerpo")).put("id", UUID.randomUUID().toString())
+                    .put("t", (System.currentTimeMillis() + desfase) / 1000.0);
+            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(Cipher.ENCRYPT_MODE, k);
+            c.updateAAD(AAD);
+            byte[] ct = c.doFinal(carta.toString().getBytes(StandardCharsets.UTF_8));
+            JSONObject r = pedir(new JSONObject().put("url", base + "/api/sobre").put("method", "POST").put("espera", d.optInt("espera", 8))
+                    .put("headers", new JSONObject().put("Content-Type", "application/json"))
+                    .put("body", new JSONObject().put("iv", b64(c.getIV())).put("ct", b64(ct)).toString()), new JSONObject());
+            if (r.getInt("status") == 409 && vez == 0) {            // los relojes no coinciden: se ajusta y se repite una vez
+                double h = new JSONObject(r.getString("text")).optDouble("hora", 0);
+                if (h > 0) { desfase = (long) (h * 1000) - System.currentTimeMillis(); continue; }
+            }
+            if (r.getInt("status") != 200) return r.put("text", "");
+            JSONObject v = new JSONObject(r.getString("text"));
+            c.init(Cipher.DECRYPT_MODE, k, new GCMParameterSpec(128, Base64.decode(v.getString("iv"), Base64.NO_WRAP)));
+            c.updateAAD(AAD);
+            return r.put("text", new String(c.doFinal(Base64.decode(v.getString("ct"), Base64.NO_WRAP)), StandardCharsets.UTF_8));
+        }
+    }
+    private static String b64(byte[] b) { return Base64.encodeToString(b, Base64.NO_WRAP); }
 
     private static String rellenar(String v, JSONObject secretos, String host) throws Exception {
         Matcher m = HUECO.matcher(v);

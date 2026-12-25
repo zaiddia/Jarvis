@@ -113,6 +113,7 @@ final class Puente {
             case "guardar": caja.escribir("datos.bin", d.getString("json")); return true;
             case "secreto": caja.secreto(d.getString("nombre"), d.getString("valor"), d.getString("host")); return true;
             case "http": return Red.pedir(d, caja.secretos());
+            case "pc": return Red.sobre(d, caja.secretos());
             case "escuchar": exige(Manifest.permission.RECORD_AUDIO, "micrófono"); a.runOnUiThread(voz::escuchar); return true;
             case "dejaDeEscuchar": a.runOnUiThread(voz::dejarDeEscuchar); return true;
             case "hablar": { String t = d.getString("texto"); a.runOnUiThread(() -> voz.hablar(t)); return true; }

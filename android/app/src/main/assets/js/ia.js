@@ -17,11 +17,11 @@
   const datos = (img) => { const m = /^data:([^;]+);base64,(.*)$/.exec(img); return { mime: m[1], b64: m[2] }; };
 
   /** msgs: [{rol: "user"|"assistant", texto, img?}] → la petición para Jv.nat("http"). */
-  function armar(prov, modelo, sistema, msgs, tope) {
+  function armar(prov, modelo, sistema, msgs, tope, pensar) {
     const p = P[prov], clave = `{{clave_${prov}}}`, J = { "Content-Type": "application/json" };
     tope = tope || 1500;
     if (prov === "gemini") return { url: `https://${p.host}/v1beta/models/${encodeURIComponent(modelo)}:generateContent`, headers: { ...J, "x-goog-api-key": clave }, method: "POST",
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: sistema }] }, generationConfig: { maxOutputTokens: tope },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: sistema }] }, generationConfig: Object.assign({ maxOutputTokens: tope }, /^gemini-helium/.test(modelo) ? { thinkingConfig: { thinkingLevel: pensar ? "medium" : "minimal" } } : {}),
         contents: msgs.map((m) => ({ role: m.rol === "user" ? "user" : "model", parts: (m.img ? [{ inlineData: { mimeType: datos(m.img).mime, data: datos(m.img).b64 } }] : []).concat([{ text: m.texto }]) })) }) };
     if (prov === "anthropic") return { url: p.base + "/messages", headers: { ...J, "x-api-key": clave, "anthropic-version": "2023-06-01" }, method: "POST",
       body: JSON.stringify({ model: modelo, max_tokens: tope, system: sistema, messages: msgs.map((m) => ({ role: m.rol, content: (m.img ? [{ type: "image", source: { type: "base64", media_type: datos(m.img).mime, data: datos(m.img).b64 } }] : []).concat([{ type: "text", text: m.texto }]) })) }) };

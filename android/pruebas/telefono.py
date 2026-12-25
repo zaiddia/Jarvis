@@ -3,6 +3,8 @@
 python android/pruebas/telefono.py CARPETA   (con app-debug.apk y Jarvis-Android.apk dentro)
 """
 import asyncio
+import base64
+import hashlib
 import http.server
 import json
 import subprocess
@@ -12,10 +14,12 @@ import time
 import urllib.request
 
 import websockets
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 SALE = sys.argv[1]
 PKG = "co.zaiddia.jarvis"
-pedidos = []
+pedidos, crudos, sync = [], [], []
+CAJA = AESGCM(hashlib.sha256(b"jarvis-sobre-v1:codigo123456").digest())
 
 
 def adb(*a, check=True):
@@ -39,13 +43,29 @@ class Pc(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
 
-    def do_GET(self):
-        ok = self.headers.get("X-Jarvis-Token") == "codigo123456"
-        self._r({"state": {}, "chat": [], "agenda": [], "version": "12.124", "approvals": []} if ok else {}, 200 if ok else 403)
-
     def do_POST(self):
-        pedidos.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
-        self._r({"text": "Hecho en el PC."})
+        b = self.rfile.read(int(self.headers["Content-Length"]))
+        crudos.append(str(self.headers).encode() + b)
+        try:
+            s = json.loads(b)
+            d = json.loads(CAJA.decrypt(base64.b64decode(s["iv"]), base64.b64decode(s["ct"]), b"jarvis"))
+        except Exception:
+            return self._r({}, 403)
+        reloj = time.time() + 7200                      # el reloj del PC va dos horas adelantado: la app debe ajustarse
+        if self.path != "/api/sobre" or abs(reloj - d["t"]) > 300:
+            return self._r({"hora": reloj}, 409)
+        if d["ruta"] == "/api/sync":
+            sync.append(d["cuerpo"])
+            x = d["cuerpo"]["datos"]
+            x["cursos"]["8B"] = {"est": ["Mara Lía"], "asis": {}, "notas": {"Taller": {"Mara Lía": 3.8}}}
+            r = {"ok": True, "ver": f"v{len(sync)}", "datos": x, "ids": {}, "choques": [], "cuenta": {"cursos": 1, "notas": 1, "pendientes": 0}}
+        elif d["ruta"] == "/api/orden":
+            pedidos.append(d["cuerpo"])
+            r = {"status": 200, "cuerpo": {"text": "Hecho en el PC."}}
+        else:
+            r = {"status": 200, "cuerpo": {"state": {}, "chat": [], "agenda": [], "version": "12.126", "approvals": []}}
+        iv = b"123456789012"
+        self._r({"iv": base64.b64encode(iv).decode(), "ct": base64.b64encode(CAJA.encrypt(iv, json.dumps(r).encode(), b"jarvis")).decode()})
 
     def log_message(self, *a):
         pass
@@ -138,6 +158,9 @@ async def main():
     captura("t2-pc")
     r = await p.pide("abre Word en el PC")
     bien("orden al PC", "Hecho en el PC" in r and pedidos == [{"texto": "abre Word"}], (r, pedidos))
+    await p.hasta("Jv._prueba.d().cursos['8B'] && Jv._prueba.d().cursos['8B'].notas.Taller['Mara Lía'] === 3.8")
+    bien("sincroniza con el PC", sync and sync[0]["equipo"].startswith("cel-"), len(sync))
+    bien("nada legible en la wifi", crudos and not any(x in c for c in crudos for x in (b"codigo123456", "Mara".encode(), b"Word", b"X-Jarvis")), len(crudos))
     # recordatorio con la app cerrada
     await p.js("Jv.nat('recordar', {id: 'x1', texto: 'Prueba de recordatorio', t: Date.now() + 12000})")
     r = await p.pide("recuérdame calificar 7A mañana a las 4")

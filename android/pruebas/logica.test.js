@@ -2,7 +2,7 @@
 "use strict";
 const test = require("node:test"), A = require("node:assert/strict"), path = require("node:path");
 const js = path.join(__dirname, "../app/src/main/assets/js/");
-["texto", "plan", "aula", "ia", "explica", "ordenes"].forEach((f) => require(js + f + ".js"));
+["texto", "plan", "aula", "ia", "explica", "ordenes", "sincro"].forEach((f) => require(js + f + ".js"));
 const Jv = globalThis.Jv;
 const L = new Date(2026, 10, 9, 8, 0);                  // lunes 9 de noviembre, 8 a. m.
 const datos = () => ({ ajustes: { ini: "07:00", fin: "18:00", ciudad: "" }, notas: [], apuntes: [], gastos: [], hist: [], cursos: { "7A": { est: ["Juan Pérez", "Ana Ruiz", "Ana Díaz"], asis: {}, notas: {} } }, cursoActivo: "7A", horario: [{ dia: 1, ini: "09:00", fin: "12:00", curso: "7A", materia: "Matemáticas" }] });
@@ -71,7 +71,7 @@ test("aula: asistencia y notas", async () => {
   A.match(await Jv.orden("faltó Ana", c), /varios: Ana Ruiz, Ana Díaz.*No anoté/);
   A.match(await Jv.orden("ponle 4,5 a Juan en el quiz de fracciones", c), /Juan Pérez, 4,5 en quiz de fracciones/);
   A.match(await Jv.orden("ponle 2 a Juan en el taller de 7A", c), /2,0 en taller/);
-  A.match(await Jv.orden("ponle 7 a Juan", c), /de 0 a 5/);
+  A.match(await Jv.orden("ponle 7 a Juan", c), /de 1 a 5/);
   A.match(await Jv.orden("¿cómo va Juan?", c), /promedio 3,3.*una falla/);
   A.match(await Jv.orden("¿cómo va 7A?", c), /Nadie va perdiendo/);
   A.match(Jv.aula.csv(c.d, "7A"), /Juan Pérez;4,5;2,0;3,3;1/);
@@ -109,4 +109,16 @@ test("explicación con imágenes", () => {
   const f = (t, l) => ({ title: "Archivo:" + t, imageinfo: [{ thumburl: "https://thumb.wikimedia.org/x.jpg", mime: "image/jpeg", width: 900, height: 600, extmetadata: { LicenseShortName: { value: l }, Artist: { value: "<a>Ana</a>" } } }] });
   const fs = Jv.explica.fotos({ query: { pages: [f("Cloroplastos.jpg", "CC BY 3.0"), f("Fotosintesis.jpg", "Uso legítimo"), f("Wikidata-logo.svg", "CC0")] } }, g);
   A.equal(fs.length, 1); A.equal(fs[0].parte, 1); A.equal(fs[0].autor, "Ana");
+});
+test("sincronizar: guarda lo del PC sin perder lo propio y ajusta los recordatorios", () => {
+  const d = Object.assign(datos(), { sync: {} });
+  d.notas = [{ id: "a", texto: "Uno", fecha: "2026-12-30", hora: "10:00", hecho: false, min: 40 }, { id: "b", texto: "Dos", fecha: "", hora: "", hecho: false }, { id: "c", texto: "Tres", fecha: "2026-12-30", hora: "09:00", hecho: false }];
+  const antes = Jv.sincro.huella(d); d.notas[0].min = 50; A.equal(Jv.sincro.huella(d), antes);
+  const q = Jv.sincro.poner(d, { ver: "v1", ids: { b: "pc9" }, cuenta: {}, datos: { cursos: { "8B": { est: [], asis: {}, notas: {} } }, horario: [], notas: [{ id: "a", texto: "Uno", fecha: "2026-12-30", hora: "11:00", hecho: false }, { id: "pc9", texto: "Dos", fecha: "", hora: "", hecho: false }, { id: "n", texto: "Nuevo", fecha: "2026-12-31", hora: "08:00", hecho: false }] } });
+  A.deepEqual(q.poner.map((n) => n.id), ["a", "n"]); A.deepEqual(q.quitar.sort(), ["b", "c"]);
+  A.equal(d.notas[0].min, 50); A.equal(d.cursoActivo, ""); A.equal(d.sync.ver, "v1");
+});
+test("Helium piensa poco al conversar y más al revisar", () => {
+  const n = (p) => JSON.parse(Jv.ia.armar("gemini", "gemini-helium", "s", [{ rol: "user", texto: "x" }], 500, p).body).generationConfig.thinkingConfig.thinkingLevel;
+  A.equal(n(false), "minimal"); A.equal(n(true), "medium"); A.ok(!Jv.ia.armar("gemini", "gemini-3.5-flash-lite", "s", [{ rol: "user", texto: "x" }]).body.includes("thinking"));
 });

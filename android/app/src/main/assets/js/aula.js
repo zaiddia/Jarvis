@@ -28,7 +28,7 @@
   }
   function nota(d, c, dicho, valor, act) {
     const v = parseFloat(String(valor).replace(",", "."));
-    if (!(v >= 0 && v <= 5)) return "La nota debe ir de 0 a 5.";
+    if (!(v >= 1 && v <= 5)) return "La nota debe ir de 1 a 5.";
     const a = alumno(d, c, dicho);
     if (a.err) return a.err;
     act = act.trim() || "general";

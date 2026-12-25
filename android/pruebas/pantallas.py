@@ -16,6 +16,7 @@ window.Android = { pide(i, a, j) { const x = JSON.parse(j); window.hechos.push([
   else if (a === "guardar") { S.datos = x.json; pon(); }
   else if (a === "secreto") { if (x.valor) S.sec[x.nombre] = { v: x.valor, h: x.host }; else delete S.sec[x.nombre]; pon(); }
   else if (a === "http") { const r = await window.pyhttp(j, JSON.stringify(S.sec)); if (r.error) return Jv.vuelve(i, r); v = r; }
+  else if (a === "pc") { const r = await window.pypc(j, JSON.stringify(S.sec)); if (r.error) return Jv.vuelve(i, r); v = r; }
   else if (a === "contactos") v = [{ nombre: "Rosa Gil", numero: "3001234567" }]; else if (a === "apps") v = [{ nombre: "Calculadora", paquete: "c" }];
   else if (a === "eventos") v = []; else if (a === "foto") v = window.fotoFalsa; else if (a === "descargar") v = "Quedó en Descargas › Jarvis: " + x.nombre;
   else if (a === "hablar") setTimeout(() => Jv.evento("dicho", ""), 150);
@@ -48,7 +49,26 @@ def http(j, sec):
         return {"error": "No contesta en la wifi."}
 
 
-def correr(url_pc, token, carpeta, qr="", respuesta="144"):
+def sobre(j, sec):
+    """Lo que hace Red.java: el sobre cifrado, escrito aparte para comprobar que los dos lados se entienden."""
+    import base64
+    import hashlib
+    import time
+    import uuid
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    d, s = json.loads(j), json.loads(sec)["pc"]
+    k = AESGCM(hashlib.sha256(("jarvis-sobre-v1:" + s["v"]).encode()).digest())
+    iv = os.urandom(12)
+    carta = json.dumps({"ruta": d["ruta"], "cuerpo": d["cuerpo"], "id": str(uuid.uuid4()), "t": time.time()}).encode()
+    r = http(json.dumps({"url": d["base"] + "/api/sobre", "method": "POST", "headers": {"Content-Type": "application/json"},
+                         "body": json.dumps({"iv": base64.b64encode(iv).decode(), "ct": base64.b64encode(k.encrypt(iv, carta, b"jarvis")).decode()})}), "{}")
+    if r.get("status") == 200:
+        v = json.loads(r["text"])
+        r["text"] = k.decrypt(base64.b64decode(v["iv"]), base64.b64decode(v["ct"]), b"jarvis").decode()
+    return r
+
+
+def correr(url_pc, token, carpeta, qr="", respuesta="144", al_sincronizar=None):
     from playwright.sync_api import sync_playwright
     os.makedirs(carpeta, exist_ok=True)
     with sync_playwright() as p:
@@ -58,6 +78,7 @@ def correr(url_pc, token, carpeta, qr="", respuesta="144"):
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
         pg.expose_function("pyhttp", http)
+        pg.expose_function("pypc", sobre)
         pg.add_init_script(FALSO)
 
         def sirve(r):
@@ -108,7 +129,11 @@ def correr(url_pc, token, carpeta, qr="", respuesta="144"):
             pg.fill("#pc-url", f"{url_pc}/?k={token}")
             pg.click("#v-pc >> text='Conectar'")
         pg.wait_for_selector("text=Conectado a tu PC", timeout=15000)
+        pg.wait_for_selector("text=Iguales desde las", timeout=15000)
+        pg.wait_for_timeout(300)
         foto("7-pc-conectado")
+        if al_sincronizar:
+            al_sincronizar(pg)
         ir("hablar")
         pg.wait_for_timeout(1100)
         di("¿cuánto es 12 por 12 en el PC?", respuesta)
