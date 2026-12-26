@@ -11,7 +11,7 @@
   Jv.vuelve = (i, r) => { const e = espera[i]; delete espera[i]; if (e) { if (r.error) e[1](new Error(r.error)); else e[0](r.v); } };
 
   let d = null, v = "hablar", claves = {}, info = {}, cola = Promise.resolve();
-  const NUEVO = () => ({ ajustes: { ia: "gemini", modelo: {}, voz: true, seguido: false, ini: "07:00", fin: "18:00", ciudad: "", nombre: "", usarPc: true, avisoFoto: false }, notas: [], apuntes: [], gastos: [], hist: [], cursos: {}, cursoActivo: "", horario: [], chat: [], pc: { base: "", nombre: "" }, sync: { equipo: "", ver: "", t: 0, on: true, cuenta: null, choques: [] } });
+  const NUEVO = () => ({ ajustes: { ia: "gemini", modelo: {}, voz: true, seguido: false, ini: "07:00", fin: "18:00", ciudad: "", nombre: "", usarPc: true, avisoFoto: false }, notas: [], apuntes: [], gastos: [], hist: [], cursos: {}, cursoActivo: "", horario: [], chat: [], pc: { base: "", nombre: "" }, sync: { equipo: "", ver: "", t: 0, on: true, cuenta: null, choques: [] }, grab: [] });
   function guardar() { pideSync(); const json = JSON.stringify(d); cola = cola.catch(() => {}).then(() => Jv.nat("guardar", { json })); return cola; }
   const pc = { ok: false, visto: null, est: null, hasta: 0, t: 0 };
 
@@ -58,6 +58,7 @@
     if (r.ayuda) { responde("Puedo poner alarmas y recordatorios, planear tu día, dejar listas llamadas y mensajes, abrir aplicaciones, dar el clima, llevar asistencia y notas, leer o revisar una foto y explicar un tema con imágenes. Con el PC conectado, también hago lo que hace Jarvis allá. Lo demás se lo pregunto a la IA."); return; }
     if (r.explica) return explicar(r.explica);
     if (r.foto) return foto(r.foto);
+    if (r.graba) return r.graba === "ver" ? irA("hoy") : r.graba === "si" ? grabar() : finGrabar();
   }
   async function pedir(texto, conVoz) {
     texto = texto.trim(); if (!texto) return;
@@ -229,6 +230,58 @@
     const sc = x.scrollTop; x.replaceChildren(...y); x.scrollTop = sc;
   }
 
+  // ---------------------------------------------------------------- grabar una clase o una reunión
+  const gr = { on: "", desde: 0, subiendo: "" };
+  const durar = (s) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h} h ${m} min` : m ? `${m} min` : `${s} s`; };
+  const grab = (id) => d.grab.find((g) => g.id === id);
+  function pintaGrab() { const b = $("#rec"); b.hidden = !gr.on; if (gr.on) { const s = Math.max(0, Math.floor((Date.now() - gr.desde) / 1000)); b.textContent = `Grabando ${Jv.dos(Math.floor(s / 60))}:${Jv.dos(s % 60)}`; } }
+  async function verGrab(x) {                          // compara lo que dice el teléfono con lo guardado (pudo terminar desde el aviso, o apagarse)
+    x = x || await Jv.nat("grabaciones"); const antes = gr.on; gr.on = x.on || ""; gr.desde = x.desde || 0; pintaGrab();
+    Object.keys(x.archivos).forEach((id) => { if (!grab(id)) d.grab.unshift({ id, nombre: "Grabación recuperada", t: Date.now(), seg: 0, modo: "acta", estado: "celular", texto: "" }); });
+    d.grab.forEach((g) => { if (g.estado === "grabando" && g.id !== gr.on) { g.estado = x.archivos[g.id] ? "celular" : "vacia"; g.seg = Math.round((x.archivos[g.id] || 0) / 4000); } });
+    d.grab = d.grab.filter((g) => g.estado !== "vacia"); if (antes !== gr.on) { guardar(); refresca(); }
+  }
+  function grabar() {
+    if (gr.on) return responde("Ya estoy grabando. Di «termina la grabación» cuando acabe.");
+    const h = new Date(), cl = Jv.aula.clases(d, h.getDay()).find((c) => { const a = Jv.dos(h.getHours()) + ":" + Jv.dos(h.getMinutes()); return c.ini <= a && a < c.fin; });
+    const [l, i] = campo("Nombre", "text", (cl ? "Clase " + cl.curso : "Reunión") + ` ${h.getDate()} de ${Jv.MESES[h.getMonth()]}`), er = el("p", "mal");
+    dialogo("Grabar", [el("p", "", "Avísales a los presentes antes de empezar. Con estudiantes menores de edad, pide primero la autorización del colegio y de las familias."),
+      el("p", "sua", "Sigue grabando con la pantalla apagada, hasta 3 horas. Después tu PC la pasa a texto y saca el acta."), l, er,
+      el("div", "bs", btn("Ya les avisé, grabar", async (ev) => { ev.target.disabled = true; const id = "g" + Jv.nuevoId() + Jv.nuevoId(); if (oye) { finOir(); await Jv.nat("dejaDeEscuchar"); } if (habl) callar();
+        try { await Jv.nat("grabar", { id }); d.grab.unshift({ id, nombre: i.value.trim() || "Grabación", t: Date.now(), seg: 0, modo: "acta", estado: "grabando", texto: "" }); d.grab = d.grab.slice(0, 40); gr.on = id; gr.desde = Date.now(); await guardar(); pintaGrab(); cierra(); irA("hoy"); }
+        catch (e) { er.textContent = e.message; ev.target.disabled = false; } }, "p"))]);
+  }
+  async function finGrabar() {
+    if (!gr.on) return responde("No estoy grabando.");
+    const g = grab(gr.on), s = Math.round((Date.now() - gr.desde) / 1000);
+    await verGrab(await Jv.nat("dejaDeGrabar")); if (g) g.seg = s; await guardar();
+    if (!g || !grab(g.id)) return responde("La grabación quedó vacía.", { mal: 1 });
+    irA("hoy");
+    dialogo("Grabación lista", [el("p", "", `«${g.nombre}», de ${durar(s)}.`), d.pc.base ? null : el("p", "sua", "Conecta tu PC en la pestaña PC para pasarla a texto."),
+      el("div", "bs", btn("Sacar el acta", () => { cierra(); mandar(g, "acta"); }, "p"), btn("Solo el texto", () => { cierra(); mandar(g, "texto"); }))]);
+  }
+  async function mandar(g, modo) { g.modo = modo || g.modo; g.estado = "espera"; g.err = ""; await guardar(); refresca(); if (await verPc()) enviarGrab(); }
+  async function enviarGrab() {                        // lo que espera al PC, y el resultado de lo que ya está allá
+    if (gr.subiendo || !pc.ok) return;
+    for (const g of d.grab.filter((x) => x.estado === "espera" || x.estado === "pc")) {
+      gr.subiendo = g.id;
+      try {
+        if (g.estado === "espera") { g.err = ""; refresca(); await Jv.nat("subirGrabacion", { id: g.id, nombre: g.nombre, modo: g.modo, base: d.pc.base }); g.estado = "pc"; g.pct = 0; }
+        const r = await sobre("/api/grabacion", { id: g.id, accion: "estado" }, 15);
+        if (r.estado === "lista") { g.estado = "lista"; g.texto = r.texto; g.archivo = r.archivo; await Jv.nat("borrarGrabacion", { id: g.id }); decir(`Lista «${g.nombre}». Está en Hoy › Grabaciones y en tu PC: ${g.archivo}.`, { pc: 1 }); }
+        else if (r.estado === "falló") { g.estado = "celular"; g.err = r.texto; }
+        else if (r.estado === "nueva" || r.estado === "completa") g.estado = "espera";
+      } catch (e) { g.err = e.message; } finally { gr.subiendo = ""; await guardar(); refresca(); }
+    }
+  }
+  function tarjetaGrab(g) {
+    const e = { grabando: "Grabando…", celular: "En el celular", espera: gr.subiendo === g.id ? `Enviando al PC ${g.pct || 0} %` : "Se envía cuando el PC esté conectado", pc: "Tu PC la está pasando a texto", lista: g.modo === "acta" ? "Acta lista" : "Texto listo" }[g.estado];
+    const quita = btn("Borrar", () => pregunta(`¿Borrar «${g.nombre}» del celular?`, "Borrar", async () => { await Jv.nat("borrarGrabacion", { id: g.id }); d.grab = d.grab.filter((x) => x !== g); await guardar(); vistaHoy(); }));
+    return el("div", "c", el("strong", "", g.nombre), el("p", "sua", e + (g.seg ? " · " + durar(g.seg) : "")), g.err ? el("p", "mal", g.err) : null,
+      el("div", "bs", g.estado === "grabando" ? btn("Terminar", finGrabar, "p") : null, g.estado === "celular" ? btn("Sacar el acta", () => mandar(g, "acta"), "p") : null, g.estado === "celular" ? btn("Solo el texto", () => mandar(g, "texto")) : null,
+        g.estado === "lista" ? btn("Ver", () => { const t = el("div", "acta", g.texto); dialogo(g.nombre, [el("p", "sua", "Revísala: puede tener palabras mal oídas."), t]); }, "p") : null, g.estado === "grabando" || gr.subiendo === g.id ? null : quita));
+  }
+
   // ---------------------------------------------------------------- Hoy
   async function vistaHoy() {
     const x = $("#v-hoy"), c = ctx(), hoy = Jv.iso(c.ahora), y = [];
@@ -244,6 +297,7 @@
     const [l, i] = campo("Nuevo pendiente", "text", "", { placeholder: "Calificar 7A para el viernes" });
     y.push(el("h2", "", "Pendientes"), pe.length ? el("div", "c", ...pe.map((n) => el("div", "f", el("span", "", n.texto, n.fecha ? el("small", "", Jv.diaTxt(n.fecha, c.ahora) + (n.hora ? ", " + Jv.hora12(n.hora) : "")) : null), btn("Hecho", async () => { await Jv.hecho(c, n); vistaHoy(); })))) : el("p", "sua", "No tienes pendientes."),
       l, el("div", "bs", btn("Agregar", async () => { if (!i.value.trim()) return; const r = await Jv.orden("recuérdame " + i.value.trim(), ctx()); await vistaHoy(); $("#v-hoy").append(el("p", "sua", String(r))); }, "p")));
+    y.push(el("h2", "", "Grabaciones"), el("div", "bs", gr.on ? null : btn("Grabar clase o reunión", grabar)), ...d.grab.map(tarjetaGrab));
     if (d.apuntes.length) y.push(el("h2", "", "Notas"), el("div", "c", ...d.apuntes.slice(0, 30).map((n) => el("div", "f", el("span", "", n.texto), btn("Borrar", () => pregunta("¿Borrar esta nota?", "Borrar", async () => { d.apuntes = d.apuntes.filter((z) => z !== n); await guardar(); vistaHoy(); }))))));
     x.replaceChildren(...y);
   }
@@ -315,11 +369,11 @@
   function irA(q) { v = q; document.querySelectorAll(".vista").forEach((s) => { s.hidden = s.id !== "v-" + q; }); document.querySelectorAll("#nav button").forEach((b) => b.dataset.v === q ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
     $("#titulo").textContent = { hablar: "Jarvis", hoy: "Hoy", aula: "Aula", pc: "Computador", ajustes: "Ajustes" }[q]; refresca(); if (q === "hablar") $("#v-hablar").scrollTop = 1e9; if (q === "pc" && d.pc.base) verPc(); }
   document.querySelectorAll("#nav button").forEach((b) => b.addEventListener("click", () => irA(b.dataset.v)));
-  $("#chip").addEventListener("click", () => irA("pc"));
+  $("#chip").addEventListener("click", () => irA("pc")); $("#rec").addEventListener("click", () => irA("hoy"));
   $("#texto").addEventListener("input", (e) => { $("#enviar").hidden = !e.target.value; $("#mic").hidden = !!e.target.value; });
   $("#barra").addEventListener("submit", (e) => { e.preventDefault(); const i = $("#texto"), t = i.value; i.value = ""; $("#enviar").hidden = true; $("#mic").hidden = false; i.blur(); pedir(t); });
   $("#foto").addEventListener("click", () => foto());
-  async function escuchar() { if (oye) return; if (habl) callar(); try { oye = true; pinta(); $("#texto").placeholder = "Te escucho…"; await Jv.nat("escuchar"); } catch (e) { finOir(); decir(e.message, { mal: 1 }); } }
+  async function escuchar() { if (oye) return; if (gr.on) return decir("Estoy grabando, así que no puedo escucharte. Escríbeme o termina la grabación.", { mal: 1 }); if (habl) callar(); try { oye = true; pinta(); $("#texto").placeholder = "Te escucho…"; await Jv.nat("escuchar"); } catch (e) { finOir(); decir(e.message, { mal: 1 }); } }
   function finOir() { oye = false; pinta(); $("#texto").placeholder = "Pídeme algo"; }
   $("#mic").addEventListener("click", () => { if (oye) { finOir(); Jv.nat("dejaDeEscuchar"); } else if (habl) callar(); else escuchar(); });
   Jv.evento = (n, x) => {
@@ -328,6 +382,7 @@
     else if (n === "noOido") { finOir(); if (x) decir(x, { mal: 1 }); else $("#texto").placeholder = "No te oí. Toca y repite"; }
     else if (n === "dicho") { habl = false; pinta(); const f = alDecir; alDecir = null; if (f) f(); else if (d.ajustes.seguido && porVoz && !document.hidden) escuchar(); }
     else if (n === "lanzado") lanzado(x);
+    else if (n === "subida") { const [id, p] = x.split(" "), g = grab(id); if (g) { g.pct = +p; if (v === "hoy" && !$("#dlg").open) vistaHoy(); } }
     else if (n === "atras") { if ($("#dlg").open) cierra(); else if (v !== "hablar") irA("hablar"); else Jv.nat("salir"); }
   };
   function lanzado(x) {
@@ -336,7 +391,8 @@
     if (x.texto) { irA("hablar"); $("#texto").value = x.texto; $("#enviar").hidden = false; $("#mic").hidden = true; }   // compartido desde otra app: tú decides si lo envías
   }
   setInterval(() => { if (d && d.pc.base && !document.hidden && (v === "pc" || Date.now() < pc.hasta) && Date.now() - pc.t > 3500) { pc.t = Date.now(); verPc(); } }, 1000);
-  document.addEventListener("visibilitychange", () => { if (d && !document.hidden) { if (d.pc.base) verPc(); refresca(); } });
+  setInterval(() => { if (!d) return; if (gr.on) pintaGrab(); if (d.pc.base && !document.hidden && !gr.subiendo && d.grab.some((g) => g.estado === "espera" || g.estado === "pc") && Date.now() - (gr.t || 0) > 8000) { gr.t = Date.now(); (pc.ok ? Promise.resolve(true) : verPc()).then((ok) => { if (ok) enviarGrab(); }); } }, 1000);
+  document.addEventListener("visibilitychange", () => { if (d && !document.hidden) { verGrab(); if (d.pc.base) verPc(); refresca(); } });
 
   (async () => {
     info = await Jv.nat("info"); info.secretos.forEach((k) => { claves[k] = true; });
@@ -344,7 +400,7 @@
     d.chat.slice(-30).forEach((m) => $("#chat").append(burbuja(m)));
     if (!d.chat.length) { $("#chat").append(burbuja({ t: "Hola. Toca el micrófono y dime qué necesitas." })); sugerencias(); } else { $("#v-hablar").scrollTop = 1e9; }
     if (info.aviso) decir(info.aviso, { mal: 1 });
-    chip(); if (d.pc.base) verPc(); lanzado(info.lanzado); document.body.dataset.listo = "1";
+    chip(); await verGrab(); if (d.pc.base) verPc(); lanzado(info.lanzado); document.body.dataset.listo = "1";
   })();
-  Jv._prueba = { pedir, d: () => d, irA, sincroniza };
+  Jv._prueba = { gr, enviarGrab, pedir, d: () => d, irA, sincroniza };
 })();

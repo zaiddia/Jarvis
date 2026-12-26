@@ -35,9 +35,11 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -146,6 +148,17 @@ final class Puente {
                 boolean ex = Avisos.poner(a, d.getString("id"), d.getString("texto"), d.getLong("t"));
                 return new JSONObject().put("aviso", !av ? "Pero no sonará: Jarvis no tiene permiso de notificaciones." : ex ? "" : "Puede sonar unos minutos tarde.");
             }
+            case "grabar": {
+                exige(Manifest.permission.RECORD_AUDIO, "micrófono");
+                if (Build.VERSION.SDK_INT >= 33) permiso(Manifest.permission.POST_NOTIFICATIONS);
+                a.runOnUiThread(voz::dejarDeEscuchar);
+                Grabadora.empezar(a, d.getString("id"));
+                return true;
+            }
+            case "dejaDeGrabar": Grabadora.parar(a); return grabaciones();
+            case "grabaciones": return grabaciones();
+            case "subirGrabacion": return subir(d);
+            case "borrarGrabacion": { File f = Grabadora.archivo(a, d.getString("id")); return !f.exists() || f.delete(); }
             case "olvidar": Avisos.quitar(a, d.getString("id")); return true;
             case "eventos": return eventos(d);
             case "foto": return foto(d.optBoolean("camara"));
@@ -159,6 +172,50 @@ final class Puente {
             case "salir": a.runOnUiThread(() -> a.moveTaskToBack(true)); return true;
             default: throw new IOException("No sé hacer «" + accion + "».");
         }
+    }
+
+    /** Lo que hay grabado en el celular y, si está grabando, cuál y desde cuándo. */
+    private JSONObject grabaciones() throws Exception {
+        JSONObject r = new JSONObject(), fs = new JSONObject();
+        File[] l = Grabadora.carpeta(a).listFiles();
+        if (l != null) for (File f : l) if (f.getName().endsWith(".aac")) fs.put(f.getName().replace(".aac", ""), f.length());
+        r.put("archivos", fs).put("on", Grabadora.grabando() ? Grabadora.id : "").put("desde", Grabadora.desde);
+        return r;
+    }
+
+    /** Manda la grabación al PC por partes, dentro del sobre cifrado. Si se había cortado, sigue desde donde iba. */
+    private JSONObject subir(JSONObject d) throws Exception {
+        String id = d.getString("id");
+        File f = Grabadora.archivo(a, id);
+        long total = f.length();
+        if (total == 0) throw new IOException("Esa grabación quedó vacía.");
+        JSONObject r = parte(d, new JSONObject().put("id", id).put("accion", "estado"));
+        long va = r.optLong("bytes");
+        byte[] b = new byte[1_200_000];
+        try (RandomAccessFile in = new RandomAccessFile(f, "r")) {
+            for (int k = 0; k < 400; k++) {
+                String e = r.optString("estado");
+                if (e.equals("procesando") || e.equals("lista")) return r;
+                if (va > total) throw new IOException("El PC tiene otra grabación con ese nombre.");
+                in.seek(va);
+                int n = Math.max(0, in.read(b, 0, (int) Math.min(b.length, total - va)));
+                JSONObject c = new JSONObject().put("id", id).put("nombre", d.getString("nombre")).put("modo", d.optString("modo", "acta")).put("total", total).put("desde", va)
+                        .put("datos", Base64.encodeToString(b, 0, n, Base64.NO_WRAP));
+                r = parte(d, c);
+                va = r.optLong("bytes");
+                a.evento("subida", id + " " + va * 100 / total);
+            }
+        }
+        throw new IOException("No pude terminar de enviarla.");
+    }
+    private JSONObject parte(JSONObject d, JSONObject cuerpo) throws Exception {
+        JSONObject r = Red.sobre(new JSONObject().put("base", d.getString("base")).put("ruta", "/api/grabacion").put("cuerpo", cuerpo).put("espera", 60), caja.secretos());
+        int st = r.getInt("status");
+        if (st == 404) throw new IOException("Actualiza Jarvis en el PC a la 12.128 o más nueva.");
+        if (st != 200) throw new IOException(st == 403 ? "El PC no reconoce el código: vuelve a escanear el QR." : "El PC respondió " + st + ".");
+        JSONObject v = new JSONObject(r.getString("text"));
+        if (!v.optBoolean("ok")) throw new IOException(v.optString("motivo", "El PC no la recibió."));
+        return v;
     }
 
     private JSONObject info() throws Exception {

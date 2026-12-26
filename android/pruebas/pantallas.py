@@ -20,6 +20,10 @@ window.Android = { pide(i, a, j) { const x = JSON.parse(j); window.hechos.push([
   else if (a === "contactos") v = [{ nombre: "Rosa Gil", numero: "3001234567" }]; else if (a === "apps") v = [{ nombre: "Calculadora", paquete: "c" }];
   else if (a === "eventos") v = []; else if (a === "foto") v = window.fotoFalsa; else if (a === "descargar") v = "Quedó en Descargas › Jarvis: " + x.nombre;
   else if (a === "hablar") setTimeout(() => Jv.evento("dicho", ""), 150);
+  else if (a === "grabar") { S.on = x.id; S.desde = Date.now(); S.ar = S.ar || {}; pon(); }
+  else if (a === "grabaciones" || a === "dejaDeGrabar") { S.ar = S.ar || {}; if (a === "dejaDeGrabar" && S.on) { S.ar[S.on] = 5000; S.on = ""; pon(); } v = { archivos: S.ar, on: S.on || "", desde: S.desde || 0 }; }
+  else if (a === "borrarGrabacion") { delete S.ar[x.id]; pon(); }
+  else if (a === "subirGrabacion") { const r = await window.pypc(JSON.stringify({ base: x.base, ruta: "/api/grabacion", cuerpo: { id: x.id, nombre: x.nombre, modo: x.modo, total: 6, desde: 0, datos: btoa("sonido") } }), JSON.stringify(S.sec)); Jv.evento("subida", x.id + " 100"); v = JSON.parse(r.text); }
   else if (a === "recordar") v = { aviso: "" }; else if (a === "volumen") v = { a: 50 };
   Jv.vuelve(i, { v }); })(); } };
 """
@@ -144,6 +148,23 @@ def correr(url_pc, token, carpeta, qr="", respuesta="144", al_sincronizar=None):
         pg.wait_for_selector(".ex.on")
         foto("9-explica")
         pg.wait_for_selector("dialog >> text='Escuchar'")
+        pg.click("dialog >> text='Cerrar'")
+        di2 = lambda t: (pg.fill("#texto", t), pg.press("#texto", "Enter"))      # noqa: E731
+        di2("graba la clase")
+        pg.wait_for_selector("dialog >> text=Avísales a los presentes")
+        foto("10-grabar")
+        pg.click("dialog >> text='Ya les avisé, grabar'")
+        pg.wait_for_selector("#rec:visible")
+        pg.wait_for_timeout(1200)
+        foto("11-grabando")
+        pg.click("#v-hoy >> text='Terminar'")
+        pg.click("dialog >> text='Sacar el acta'")
+        pg.wait_for_selector("#v-hoy >> text=Acta lista", timeout=40000)
+        assert not pg.is_visible("#rec") and pg.evaluate("Object.keys(JSON.parse(sessionStorage.s).ar).length") == 0      # con el acta, el audio se borra
+        pg.click("#v-hoy >> text='Ver'")
+        pg.wait_for_selector("dialog >> text=Se acordó la salida")
+        foto("12-acta")
+        pg.click("dialog >> text='Cerrar'")
         pg.reload()                                       # lo guardado vuelve
         pg.wait_for_selector("body[data-listo]")
         assert pg.evaluate("Jv._prueba.d().cursos['7A'].notas.quiz['Juan Pérez']") == 4.5

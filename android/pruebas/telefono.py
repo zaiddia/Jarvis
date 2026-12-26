@@ -19,6 +19,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 SALE = sys.argv[1]
 PKG = "co.zaiddia.jarvis"
 pedidos, crudos, sync = [], [], []
+audio = {"b": b"", "estado": "nueva"}
 CAJA = AESGCM(hashlib.sha256(b"jarvis-sobre-v1:codigo123456").digest())
 
 
@@ -59,6 +60,15 @@ class Pc(http.server.BaseHTTPRequestHandler):
             x = d["cuerpo"]["datos"]
             x["cursos"]["8B"] = {"est": ["Mara Lía"], "asis": {}, "notas": {"Taller": {"Mara Lía": 3.8}}}
             r = {"ok": True, "ver": f"v{len(sync)}", "datos": x, "ids": {}, "choques": [], "cuenta": {"cursos": 1, "notas": 1, "pendientes": 0}}
+        elif d["ruta"] == "/api/grabacion":
+            c = d["cuerpo"]
+            if c.get("accion") == "estado":
+                r = {"ok": True, "estado": audio["estado"], "bytes": len(audio["b"]), "texto": "RESUMEN: todo bien", "archivo": "acta.docx"}
+            else:
+                assert c["desde"] == len(audio["b"])
+                audio["b"] += base64.b64decode(c["datos"])
+                audio["estado"] = "lista" if len(audio["b"]) == c["total"] else "llegando"
+                r = {"ok": True, "estado": audio["estado"], "bytes": len(audio["b"])}
         elif d["ruta"] == "/api/orden":
             pedidos.append(d["cuerpo"])
             r = {"status": 200, "cuerpo": {"text": "Hecho en el PC."}}
@@ -161,6 +171,27 @@ async def main():
     await p.hasta("Jv._prueba.d().cursos['8B'] && Jv._prueba.d().cursos['8B'].notas.Taller['Mara Lía'] === 3.8")
     bien("sincroniza con el PC", sync and sync[0]["equipo"].startswith("cel-"), len(sync))
     bien("nada legible en la wifi", crudos and not any(x in c for c in crudos for x in (b"codigo123456", "Mara".encode(), b"Word", b"X-Jarvis")), len(crudos))
+    # grabar con la pantalla apagada y mandarlo al PC
+    await p.js("Jv._prueba.pedir('graba la clase')")
+    await p.hasta("!!document.querySelector('dialog[open]')")
+    await p.js("[...document.querySelectorAll('dialog button')].find((b) => b.textContent.startsWith('Ya les')).click()")
+    await p.hasta("!!Jv._prueba.gr.on")
+    captura("t2b-grabando")
+    adb("shell", "input", "keyevent", "223")
+    time.sleep(6)
+    n = adb("shell", "dumpsys", "notification", "--noredact")
+    bien("avisa mientras graba", "Jarvis está grabando" in n or "grabando" in n)
+    adb("shell", "input", "keyevent", "224")
+    adb("shell", "input", "keyevent", "82")
+    volver()
+    r = await p.js("(async () => { const x = await Jv.nat('dejaDeGrabar'); return Object.values(x.archivos)[0] || 0; })()")
+    bien("grabó con la pantalla apagada", r > 12000, r)
+    await p.js("Jv.nat('grabaciones').then(() => { const g = Jv._prueba.d().grab[0]; g.estado = 'espera'; Jv._prueba.gr.on = ''; return Jv._prueba.enviarGrab(); })")
+    await p.hasta("Jv._prueba.d().grab[0].estado === 'lista'")
+    b = audio["b"]
+    bien("el PC recibe el audio completo", len(b) == r and b[0] == 0xFF and b[1] & 0xF0 == 0xF0, len(b))
+    q = await p.js("Jv.nat('grabaciones').then((x) => Object.keys(x.archivos).length)")
+    bien("borra el audio al tener el acta", q == 0, q)
     # recordatorio con la app cerrada
     await p.js("Jv.nat('recordar', {id: 'x1', texto: 'Prueba de recordatorio', t: Date.now() + 12000})")
     r = await p.pide("recuérdame calificar 7A mañana a las 4")

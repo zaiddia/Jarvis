@@ -18,6 +18,14 @@ def test_app_con_el_panel_de_verdad(jv, monkeypatch, tmp_path):
     import pantallas
     monkeypatch.setitem(jv.settings, "mobile_token", "0123456789abcdef01234567")
     monkeypatch.setattr(jv, "telegram_run", lambda t: "144" if t == "¿cuánto es 12 por 12" else f"mal: {t}")
+
+    def acta(it, with_minutes=True):
+        assert open(it["ruta"], "rb").read() == b"sonido" and with_minutes
+        jv.tr_last.update(notes="RESUMEN\nSe acordó la salida pedagógica.\nACUERDOS\n- Pedir los permisos", text="x")
+        return "acta.docx"
+    monkeypatch.setattr(jv, "media_run", acta)
+    monkeypatch.setitem(jv.gc128, "items", None)
+    monkeypatch.setattr(jv, "CONFIG_DIR", str(tmp_path))
     srv = make_server("127.0.0.1", 0, jv.mobile_app, threaded=True)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{srv.server_port}"

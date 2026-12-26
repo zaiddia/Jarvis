@@ -181,6 +181,9 @@
     const b = /^(.+?)\s+(?:en|del|de|desde)\s+(?:el\s+|mi\s+)?(?:pc|computador|computadora)\s*$/.exec(t);
     return b ? texto.slice(0, b[1].length).trim() : /\b(?:pc|computador|computadora)\b/.test(t) ? texto.trim() : "";
   }
+  di(R("(?:graba|empieza a grabar|comienza a grabar)(?: (?:la|esta|mi|una) (?:clase|reunion|charla|capacitacion|conferencia|nota de voz))?"), async () => ({ graba: "si" }));
+  di(R("(?:(?:termina|para|deten|finaliza) (?:de grabar|la grabacion)|deja de grabar)"), async () => ({ graba: "no" }));
+  di(R("(?:mis|que) grabaciones(?: (?:tengo|hay))?"), async () => ({ graba: "ver" }));
   Jv.orden = async function (texto, c) {
     texto = String(texto).trim();
     const t = Jv.plano(texto).replace(/\s+$/, "");
@@ -188,7 +191,7 @@
     return null;
   };
   /** Lo que la IA puede pedirle al celular (una sola línea «ORDEN: …»). */
-  const MENU = ["pon una alarma a las <hora>", "temporizador de <n> minutos", "recuérdame <qué> <fecha y hora>", "anota <texto>", "¿qué tengo hoy?", "mis pendientes", "planea mi día", "llama a <contacto>",
+  const MENU = ["graba la clase", "termina la grabación", "pon una alarma a las <hora>", "temporizador de <n> minutos", "recuérdame <qué> <fecha y hora>", "anota <texto>", "¿qué tengo hoy?", "mis pendientes", "planea mi día", "llama a <contacto>",
     "escríbele a <contacto> por whatsapp que <mensaje>", "abre <aplicación>", "busca <algo> en <youtube|google|spotify|maps>", "llévame a <lugar>", "clima en <ciudad>", "enciende la linterna", "apaga la linterna",
     "sube el volumen", "baja el volumen", "pausa la música", "siguiente canción", "gasté <monto> en <qué>", "explícame con imágenes <tema>"];
   Object.assign(Jv, { paraPc, recordar, hecho, pend, planDe: plan, eventos, MENU, nuevoId: id });

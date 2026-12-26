@@ -87,6 +87,11 @@ test("gastos, notas y lo que no es orden", async () => {
   A.deepEqual(await Jv.orden("explícame con imágenes qué es la fotosíntesis", c), { explica: "la fotosíntesis" });
   A.deepEqual(await Jv.orden("califica este taller", c), { foto: "calificar" });
 });
+test("grabar por voz", async () => {
+  const c = ctx();
+  A.deepEqual(await Jv.orden("Jarvis, graba la clase", c), { graba: "si" }); A.deepEqual(await Jv.orden("termina la grabación", c), { graba: "no" }); A.deepEqual(await Jv.orden("mis grabaciones", c), { graba: "ver" });
+  A.equal(await Jv.orden("graba en tu memoria que me gusta el café", c), null);
+});
 test("órdenes para el PC", () => {
   A.equal(Jv.paraPc("abre Word en el PC"), "abre Word"); A.equal(Jv.paraPc("en el computador, planea mi semana"), "planea mi semana"); A.equal(Jv.paraPc("sube el volumen del computador"), "sube el volumen"); A.equal(Jv.paraPc("abre Word"), "");
   A.equal(Jv.paraPc("¿cómo está el PC?"), "¿cómo está el PC?");
