@@ -101,7 +101,7 @@ def test_segunda_barrera_sola(c, tmp_path):
     fuera.write_text("x")
     raiz = os.path.dirname(os.path.abspath(PR.__file__))
     code = f"import sys; sys.path.insert(0, {raiz!r}); import programas as P\nP.cerrar({str(ds[0])!r}, {str(ds[1])!r}, {str(ds[2])!r}, {raiz!r})\n" + c.format(fuera=str(fuera), dir=str(tmp_path))
-    r = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, timeout=60)
+    r = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, encoding="utf-8", errors="replace", timeout=60)
     assert r.returncode and "PermissionError" in r.stderr and fuera.read_text() == "x"
 
 
