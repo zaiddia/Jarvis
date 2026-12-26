@@ -290,6 +290,8 @@ def _voice_worker():
 
 
 def handle_voice(text, raw=None, started=None):
+    if J.vz129_learning(raw):                          # 12.129: «aprende mi voz»: esta frase es una muestra
+        return
     J.socketio.emit("heard", {"text": text})
     # En dictado, todo lo que se oye se escribe sin necesidad de decir «Jarvis».
     if J.dictation_on.is_set():
@@ -328,6 +330,8 @@ def handle_voice(text, raw=None, started=None):
             J.log_terminal(f'"{text}"' + ("  (llegó después de que dejé de escucharte: di «Jarvis» y la orden "
                                         "seguidas, o sube «Tiempo de espera» en Ajustes › Micrófono)" if late else ""), "VOZ")
             return
+        if not interp and J.vz129_block(raw, text):    # 12.129: «solo hazme caso a mí»: es otra persona
+            return
         if wake_rest is not None and not asked and J.live_mode() == "vivo":
             J.log_terminal(f'"{text}"', "VOZ")
             # con orden incluida («Jarvis, abre Word»), Gemini oye esa misma grabación
@@ -339,6 +343,9 @@ def handle_voice(text, raw=None, started=None):
             J.log_terminal(f'"{text}"', "VOZ")
             J.activate_listening()
             return
+
+    if (J.settings["require_hotkey"] or not J.settings["wake_word_enabled"]) and not interp and J.vz129_block(raw, text):
+        return
 
     # La frase es para Jarvis: 2ª etapa con el reconocedor preciso.
     rapidez.begin("voz")
@@ -618,6 +625,10 @@ def audio_loop():
                     last_level = now
                 if J.v4_recording():                   # 12.122: grabando las frases para comparar las voces en vivo
                     J.v4_rec_feed(data, peak)
+                    was_speaking = True
+                    continue
+                if J.dk129["on"]:                      # 12.129: Ctrl+Alt+D: lo que dices se escribe donde está el cursor
+                    J.dk129_feed(engine, data, peak)
                     was_speaking = True
                     continue
                 if J.live["active"] or J.live["connecting"]:

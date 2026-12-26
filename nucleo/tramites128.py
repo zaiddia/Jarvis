@@ -250,9 +250,19 @@ def _fin128(msg):
     J.notify(msg, "TRÁMITE")
 
 
-def tw128_run(pedido, plan):
+def _receta129(pasos, pan):
+    """12.129: el próximo paso ya aprendido, con el botón de esta ventana. → acción o None si no cuadra."""
+    d = pasos[0]
+    if d["accion"] in ("pulsar", "escribir"):
+        c = [e for e in pan["elementos"] if e["nombre"] == d.get("_nombre") and e["tipo"] == d.get("_tipo")]
+        return dict(d, id=c[0]["id"]) if len(c) == 1 else None
+    return dict(d)
+
+
+def tw128_run(pedido, plan, receta=None):
     tw128.update(on=True, pedido=pedido, plan=plan, hist=[], stop=False, h=0, t=time.time(), copiado=False, respaldo=[], avisos=[], escribio=False)
-    malas = 0
+    malas, hechas, receta = 0, [], list(receta or [])
+    aprendido = bool(receta)
     try:
         for _ in range(TR.MAX_PASOS):
             if tw128["stop"] or J.alto124["on"]:
@@ -260,8 +270,16 @@ def tw128_run(pedido, plan):
             if time.time() - tw128["t"] > TR.MAX_SEG:
                 return _fin128("Paré el trámite porque ya llevaba diez minutos. Alcancé a: " + "; ".join(tw128["hist"][-4:]))
             pan = tw128_pantalla()
+            r129 = None
+            if receta:                                  # 12.129: un trámite aprendido: sin preguntarle a la IA
+                r129 = _receta129(receta, pan)
+                if r129 is None:
+                    J.log_terminal("La ventana cambió desde la última vez; sigo con la IA.", "TRÁMITE")
+                    receta, aprendido = [], False
+            elif aprendido:
+                return _fin128("Listo, repetí el trámite igual que la última vez.")
             try:
-                d = J._extract_json(J.ai_chat([{"role": "user", "content": TR.paso_prompt(pedido, plan, tw128["hist"], pan, confianza.wrap)}], json_mode=True, max_tokens=600))
+                d = r129 if r129 is not None else J._extract_json(J.ai_chat([{"role": "user", "content": TR.paso_prompt(pedido, plan, tw128["hist"], pan, confianza.wrap)}], json_mode=True, max_tokens=600))
             except J.AIError:
                 raise
             except Exception:                           # noqa: BLE001  (no era JSON)
@@ -270,6 +288,8 @@ def tw128_run(pedido, plan):
                 continue
             ver, e, why = TR.revisar(d if isinstance(d, dict) else {}, pan, pedido, plan)
             if ver == "fin":
+                if not malas:
+                    J.ap129_save(pedido, plan, hechas)
                 return _fin128(why or "Trámite terminado.")
             if ver == "preguntar":
                 return _fin128((why or "Me falta un dato.") + " Pídemelo otra vez con ese dato.")
@@ -287,6 +307,12 @@ def tw128_run(pedido, plan):
                     return _fin128(str(x)[:1].upper() + str(x)[1:])
                 except Exception as x:                  # noqa: BLE001
                     r, malas = f"falló: {str(x)[:160]}", malas + 1
+                else:
+                    hechas.append({**{k: d[k] for k in ("accion", "valor", "de", "a", "libro", "hoja", "celda", "por") if d.get(k)}, **({"_nombre": e["nombre"], "_tipo": e["tipo"]} if e else {})})
+            if r129 is not None:
+                receta.pop(0)
+                if ver == "no" or r.startswith("falló"):
+                    receta, aprendido = [], False       # algo cambió: de aquí en adelante, con la IA
             tw128["hist"].append(r[:900])
             J.log_terminal(r[:200], "TRÁMITE")
             if malas >= 4:

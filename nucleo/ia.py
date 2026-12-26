@@ -1306,6 +1306,12 @@ def clear_memory():
 
 # Resumen de todo lo que Jarvis sabe hacer (para mostrarlo en Ajustes › Acerca de).
 CAPABILITIES = [
+    ("Solo tu voz (12.129)", ["aprende mi voz", "solo hazme caso a mí", "hazle caso a todos", "borra mi voz"]),
+    ("¿Cómo le respondo? (12.129)", ["¿cómo le respondo?", "ayúdame a responder este mensaje: Profe, ¿por qué mi hijo perdió la materia?", "usa la 2", "hazlas más cortas"]),
+    ("Dictar en cualquier programa (12.129)", ["(mantén Ctrl+Alt+D, habla y suelta)", "cuando dicte zeti escribe Zeti", "mi diccionario", "pega el último dictado"]),
+    ("Comparar documentos (12.129)", ["compara estos dos documentos"]),
+    ("Trámites aprendidos (12.129)", ["mis trámites de Windows", "repite el último trámite"]),
+    ("Hábitos (12.129)", ["nuevo hábito: caminar 30 minutos de lunes a viernes", "ya caminé", "¿cómo van mis hábitos?"]),
     ("Varias tareas a la vez (12.128)", ["encárgate de preparar un quiz de fracciones para 8B, buscar un video de células y decirme el dólar", "¿cómo van las tareas?", "cambia la tarea 1: que sea para 9A", "cancela la tarea 2"]),
     ("Reuniones de Meet, Zoom o Teams (12.128)", ["graba la reunión", "graba la reunión solo en mi PC", "termina la grabación", "borra la grabación"]),
     ("Historietas para clase (12.128)", ["haz una historieta de 6 viñetas sobre fracciones para 7A", "haz una historieta sobre el ciclo del agua para que la dibujen los estudiantes",

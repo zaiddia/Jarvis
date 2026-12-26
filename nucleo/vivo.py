@@ -285,6 +285,8 @@ def live_feed(data, peak):
         return
     if J.live_echo_gate(peak):
         data = b"\x00" * len(data)                     # su propia voz por los parlantes: no se la manda
+    else:
+        J.vz129_feed(data)                             # 12.129: para saber quién pide las cosas
     s.send_audio(data)
 
 
@@ -514,7 +516,9 @@ def _live_tools(calls):
     for c in calls:
         name, args = c.get("name"), c.get("args") or {}
         J.live["last"] = time.time()
-        if name == "terminar_conversacion":
+        if name in ("ejecutar_orden", "encargar_tareas", "mirar") and J.vz129_live_block():      # 12.129
+            res = {"error": "Quien habló no es el dueño de Jarvis y él pidió que solo le hagas caso a su voz. No lo hagas; dilo en pocas palabras."}
+        elif name == "terminar_conversacion":
             J.live["ending"] = True
             res = {"result": "La conversación se cerrará al terminar de hablar."}
         elif name == "ejecutar_orden":

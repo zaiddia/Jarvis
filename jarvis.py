@@ -59,7 +59,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.128"
+VERSION = "12.129"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1005,6 +1005,7 @@ DEFAULT_SETTINGS = {
     "memory_last": "",
     "kokoro_voice": "dora",        # 12.1: voz de Kokoro (dora o alex)
     "agent_browser": "",           # 12.2: navegador del agente de plataformas ("" = Edge en Windows; o "chrome", o la ruta del .exe)
+    "voice_only": False,           # 12.129: solo hacerle caso a la voz que aprendió
     "meeting_keep_audio": False,   # 12.128: guardar el audio de las reuniones después de sacar el acta
     "fast_fixed": True,            # 12.127: las órdenes fijas («sube el volumen») no esperan la segunda transcripción
     "plan_start": "07:00",         # 12.124: el plan del día usa los ratos libres entre estas horas
@@ -1897,6 +1898,8 @@ def process_command(text):
         if vivo4_voice(text, t):                      # 12.122: «usa la voz en vivo nueva» / «vuelve a la voz en vivo estable»
             return
         if encargos128_voice(text, t):                # 12.128: «encárgate de A, B y C», «cancela la tarea 2»
+            return
+        if vozid129_voice(text, t) or dictado129_voice(text, t) or responder129_voice(text, t) or comparadoc129_voice(text, t) or aprendidos129_voice(text, t) or habitos129_voice(text, t):   # 12.129
             return
         if grabapc128_voice(text, t) or historieta128_voice(text, t) or tramites128_voice(text, t):   # 12.128: reuniones, historietas y trámites
             return
@@ -2979,6 +2982,12 @@ from nucleo.historieta128 import *  # noqa: F401,F403,E402
 from nucleo.grabapc128 import *  # noqa: F401,F403,E402
 from nucleo.grabacel128 import *  # noqa: F401,F403,E402
 from nucleo.tramites128 import *  # noqa: F401,F403,E402
+from nucleo.vozid129 import *  # noqa: F401,F403,E402
+from nucleo.dictado129 import *  # noqa: F401,F403,E402
+from nucleo.responder129 import *  # noqa: F401,F403,E402
+from nucleo.comparadoc129 import *  # noqa: F401,F403,E402
+from nucleo.aprendidos129 import *  # noqa: F401,F403,E402
+from nucleo.habitos129 import *  # noqa: F401,F403,E402
 from nucleo.orbe89 import *  # noqa: F401,F403,E402
 from nucleo.conexion93 import *  # noqa: F401,F403,E402
 from nucleo.maravillas94 import *  # noqa: F401,F403,E402
@@ -3241,6 +3250,7 @@ def main():
         avisos126_start()                 # 12.126: qué avisos te sirven
         sincel126_start()                 # 12.126: celular y PC iguales
         grabapc128_start()                # 12.128: grabaciones que quedaron sin acta
+        habitos129_start()                # 12.129: el recordatorio de las 7 de la noche
         plandia124_start()                # 12.124: lo que te toma cada cosa
         centro123_start()                 # 12.123: fichas, misiones, trámites y mejoras
         load_memory()

@@ -604,6 +604,8 @@ def hotkey_loop():
         J.log_terminal("Atajo ocupado por otro programa: Ctrl+Alt+P (puntero que mira). Puede decir «¿qué es esto?».", "AVISO")
     if not user32.RegisterHotKey(None, 4, mods, 0x23):              # 12.124: Ctrl+Alt+Fin, la parada de emergencia
         J.log_terminal("Atajo ocupado por otro programa: Ctrl+Alt+Fin (parada de emergencia). Puede decir «parada de emergencia».", "AVISO")
+    if not user32.RegisterHotKey(None, 5, mods, ord("D")):          # 12.129: dictar en cualquier programa
+        J.log_terminal("Atajo ocupado por otro programa: Ctrl+Alt+D (dictar). Puede decir «modo dictado».", "AVISO")
     if not (ok1 and ok2):
         ocupados = [n for n, ok in (("Ctrl+Alt+J (mostrar/ocultar)", ok1),
                                     ("Ctrl+Alt+Espacio (hablar)", ok2)) if not ok]
@@ -620,6 +622,8 @@ def hotkey_loop():
                     J.activate_listening()
                 elif msg.wParam == 3:
                     threading.Thread(target=J.pt_hotkey, daemon=True, name="puntero").start()
+                elif msg.wParam == 5:
+                    threading.Thread(target=J.dk129_key, daemon=True, name="dictar").start()
                 elif msg.wParam == 4:
                     threading.Thread(target=J.alto124_go, args=("Ctrl+Alt+Fin",), daemon=True, name="alto").start()
             except Exception as e:

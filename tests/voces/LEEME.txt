@@ -1,0 +1,2 @@
+Fragmentos de 3 personas del corpus LibriSpeech (openslr.org/12), de Vassil Panayotov, Guoguo Chen, Daniel Povey y Sanjeev Khudanpur,
+con licencia CC BY 4.0. Recortados y pasados a 8 bits. Solo se usan para probar que Jarvis distingue una voz de otra.

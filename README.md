@@ -157,6 +157,19 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Solo tu voz, respuestas listas, dictado con una tecla y más (v12.129)
+
+Ideas tomadas de otros asistentes abiertos (OpenUltron, jarvis-assistant, JARVIS de ankitjha67, Jev, isair/jarvis, Hermes Agent y MyAgents), escritas de nuevo para Jarvis.
+
+- **Solo tu voz.** «Aprende mi voz» (cinco frases) y desde ahí no obedece a otra persona: ni a un estudiante ni al televisor. Funciona sin internet y guarda números cifrados, no grabaciones. Cualquiera puede callarlo y escribir siempre funciona. «Hazle caso a todos» lo quita. No es una cerradura: una grabación de tu voz podría engañarlo.
+- **¿Cómo le respondo?** Selecciona o copia el mensaje y pregúntalo: dice qué quiere la persona, qué tan delicado es y propone tres respuestas. «Usa la 2» la deja escrita, sin enviarla. Si el mensaje tiene señales de peligro para alguien, lo dice de una vez, sin depender de la IA.
+- **Dictar en cualquier programa.** Mantén Ctrl+Alt+D, habla y suelta: queda escrito donde está el cursor. Con un toque corto sigue abierto hasta el siguiente. Con tu diccionario: «cuando dicte zeti escribe Zeti».
+- **Comparar dos documentos.** Súbelos y di «compara estos dos documentos»: un Word con lo quitado en rojo y lo nuevo en verde, y una ★ donde cambian números o fechas. También hojas de Excel. Sin IA.
+- **Trámites aprendidos.** Los trámites de Windows que salen bien se guardan: «repite el trámite de las notas» hace los mismos pasos sin gastar IA, con los mismos permisos.
+- **Hábitos.** «Nuevo hábito: caminar 30 minutos de lunes a viernes», «ya caminé», «¿cómo van mis hábitos?».
+
+La voz se reconoce con la red de [Resemblyzer](https://github.com/resemble-ai/Resemblyzer) (Apache 2.0); la licencia está en `recursos/vozid_LICENCIA.txt`.
+
 ## Reuniones con acta, trámites en Windows, historietas y varias tareas a la vez (v12.128)
 
 - **Varias tareas mientras conversas.** «Encárgate de preparar un quiz para 8B, buscar un video de células y decirme el dólar»: hace hasta tres a la vez (y dos más en espera) y avisa con cada una. En el HUD se ve cómo va cada tarea. «Cambia la tarea 1: que sea para 9A», «cancela la tarea 2», «¿cómo van las tareas?».
