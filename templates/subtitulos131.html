@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subtítulos de la clase</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; } html, body { height: 100%; margin: 0; }
+  body { background: #000; color: #fff; font-family: "Segoe UI", system-ui, Roboto, sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+  body.claro { background: #fff; color: #111; }
+  main { flex: 1; overflow-y: auto; padding: 24px 5vw 12px; scrollbar-width: thin; }
+  body.conqr main { padding-right: 240px; }
+  main p { margin: 0 0 .45em; font-size: var(--t); line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
+  main p.viejo { opacity: .62; } #parcial { color: #ffe27a; } body.claro #parcial { color: #8a5a00; }
+  footer { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-top: 1px solid #444; font-size: 15px; } footer span { flex: 1; color: #bbb; } body.claro footer span { color: #555; }
+  button { min-width: 48px; min-height: 44px; border: 1px solid #777; border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 17px; cursor: pointer; }
+  #qr { position: fixed; right: 18px; top: 18px; width: 190px; background: #fff; color: #111; border-radius: 12px; padding: 8px; text-align: center; font-size: 15px; } #qr img { width: 100%; display: block; } [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main id="m" aria-live="polite"><p id="parcial">Esperando a que empiece a hablar…</p></main>
+{% if not movil %}<div id="qr" hidden><img id="qri" alt="Código QR para ver los subtítulos en el celular">Léelos en tu celular</div>{% endif %}
+<footer><span id="est">Transcripción automática: puede tener errores.</span>{% if not movil %}<button type="button" id="bq" hidden>QR</button>{% endif %}
+  <button type="button" id="menos" aria-label="Letra más pequeña">A−</button><button type="button" id="mas" aria-label="Letra más grande">A+</button><button type="button" id="color" aria-label="Cambiar entre fondo negro y blanco">Fondo</button></footer>
+<script>
+  const $ = (s) => document.getElementById(s), m = $("m"), parc = $("parcial"), movil = {{ "true" if movil else "false" }};
+  let v = 0, clase = 0, tam = movil ? 24 : 54, claro = false, abajo = true, algo = false;
+  try { tam = +localStorage.getItem("sub-t") || tam; claro = localStorage.getItem("sub-c") === "1"; } catch (e) { /* sin almacenamiento */ }
+  function pinta() { document.documentElement.style.setProperty("--t", tam + "px"); document.body.classList.toggle("claro", claro); try { localStorage.setItem("sub-t", tam); localStorage.setItem("sub-c", claro ? "1" : "0"); } catch (e) { /* sin almacenamiento */ } if (abajo) m.scrollTop = 1e9; }
+  $("mas").onclick = () => { tam = Math.min(120, tam + 6); pinta(); }; $("menos").onclick = () => { tam = Math.max(16, tam - 6); pinta(); }; $("color").onclick = () => { claro = !claro; pinta(); };
+  const qr = (si) => { $("qr").hidden = !si; document.body.classList.toggle("conqr", si); if (abajo) m.scrollTop = 1e9; };
+  if (!movil) $("bq").onclick = () => qr($("qr").hidden);
+  m.addEventListener("scroll", () => { abajo = m.scrollHeight - m.scrollTop - m.clientHeight < 80; });      /* si subes a leer, no te lo mueve */
+  async function lee() {
+    try {
+      const d = await (await fetch({{ datos|tojson }} + "?v=" + v, { cache: "no-store" })).json();
+      if (!d.clase) { parc.textContent = "Los subtítulos terminaron."; return; }      /* el enlace ya no vale; lo leído se queda en la pantalla */
+      if (d.clase !== clase) { m.querySelectorAll("p[data-n]").forEach((p) => p.remove()); algo = false; const otra = clase; clase = d.clase; if (otra) { v = 0; if (!movil) $("qri").removeAttribute("src"); return; } }      /* empezó otra clase */
+      v = d.v;
+      d.lineas.forEach((x) => { let p = m.querySelector(`p[data-n="${x.n}"]`); if (!p) { p = document.createElement("p"); p.dataset.n = x.n; m.insertBefore(p, parc); } p.textContent = x.t; algo = true; });
+      const ps = m.querySelectorAll("p[data-n]"); ps.forEach((p, i) => p.classList.toggle("viejo", i < ps.length - 2));
+      parc.textContent = d.on ? d.parcial || (algo ? "" : "Esperando a que empiece a hablar…") : "Los subtítulos terminaron.";
+      $("est").textContent = "Transcripción automática: puede tener errores.";
+      if (!movil) { $("bq").hidden = !d.qr; if (d.qr && !$("qri").getAttribute("src")) { $("qri").src = "/subtitulos-qr.png?c=" + d.clase; qr(true); } }
+      if (abajo) m.scrollTop = 1e9;
+    } catch (e) { $("est").textContent = movil ? "Sin conexión con el computador del profesor. Reintentando…" : "Reintentando…"; }
+  }
+  pinta(); lee(); setInterval(lee, movil ? 1500 : 500);
+</script>
+</body>
+</html>

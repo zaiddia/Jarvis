@@ -59,7 +59,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.130"
+VERSION = "12.131"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1899,7 +1899,7 @@ def process_command(text):
             return
         if encargos128_voice(text, t):                # 12.128: «encárgate de A, B y C», «cancela la tarea 2»
             return
-        if oidos130_voice(text, t) or vozid129_voice(text, t) or dictado129_voice(text, t) or responder129_voice(text, t) or comparadoc129_voice(text, t) or aprendidos129_voice(text, t) or habitos129_voice(text, t):   # 12.129
+        if clasevoz131_voice(text, t) or ordenar131_voice(text, t) or oidos130_voice(text, t) or vozid129_voice(text, t) or dictado129_voice(text, t) or responder129_voice(text, t) or comparadoc129_voice(text, t) or aprendidos129_voice(text, t) or habitos129_voice(text, t):   # 12.129
             return
         if grabapc128_voice(text, t) or historieta128_voice(text, t) or tramites128_voice(text, t):   # 12.128: reuniones, historietas y trámites
             return
@@ -2989,6 +2989,8 @@ from nucleo.comparadoc129 import *  # noqa: F401,F403,E402
 from nucleo.aprendidos129 import *  # noqa: F401,F403,E402
 from nucleo.habitos129 import *  # noqa: F401,F403,E402
 from nucleo.oidos130 import *  # noqa: F401,F403,E402
+from nucleo.clasevoz131 import *  # noqa: F401,F403,E402
+from nucleo.ordenar131 import *  # noqa: F401,F403,E402
 from nucleo.orbe89 import *  # noqa: F401,F403,E402
 from nucleo.conexion93 import *  # noqa: F401,F403,E402
 from nucleo.maravillas94 import *  # noqa: F401,F403,E402

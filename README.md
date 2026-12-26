@@ -157,6 +157,12 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Subtítulos en vivo, quiz de tu clase y Descargas en orden (v12.131)
+
+- **Subtítulos en vivo.** «Pon subtítulos en vivo»: lo que dices sale en grande en el proyector y, con un QR, en el celular de cada estudiante (con el panel del celular encendido y la misma wifi). Letra grande o pequeña, fondo negro o blanco. Se transcribe en tu PC: la voz no sale a internet. Si tienes Parakeet, corrige cada frase unos segundos después.
+- **Quiz de lo que explicaste.** «Haz un quiz de esta clase» saca las preguntas de tu explicación; «resume la clase» sirve para quien faltó. También funcionan con una clase grabada desde el celular. El texto se borra dos horas después de terminar, a menos que digas «guarda el texto de la clase».
+- **Ordenar Descargas o el Escritorio.** «Ordena mis descargas» propone carpetas por curso, materia y tipo, muestra la lista y mueve solo con tu «sí». No borra nada: las copias exactas van a «Repetidos». «Devuelve los archivos» lo deja como estaba.
+
 ## Jarvis ya no se queda sordo en silencio (v12.130)
 
 - **«Solo tu voz» más tolerante.** Con otro micrófono, eco o la voz ronca podía no reconocer a su dueño y callarse sin explicar por qué. Ahora, al aprender tu voz, aprende también cómo suena con eco y con bulla; se va acostumbrando a tu voz de cada día, y si no te reconoce lo dice en el HUD con dos botones: «Era yo» y «Hacerle caso a todos».

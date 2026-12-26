@@ -406,7 +406,8 @@ class VoskEngine:
         if not os.path.isdir(model_path):
             raise RuntimeError(f"Modelo Vosk no encontrado en {model_path}. Ejecuta descargar_modelo.py.")
         J.SetLogLevel(-1)
-        self.rec = J.KaldiRecognizer(J.Model(model_path), 16000)
+        J.sv131["modelo"] = J.Model(model_path)       # 12.131: los subtítulos usan el mismo modelo ya cargado
+        self.rec = J.KaldiRecognizer(J.sv131["modelo"], 16000)
         self.utt_peak = 0.0
         self.audio = bytearray()          # audio de la frase en curso (para la 2ª etapa)
         self.last_audio = b""
@@ -608,6 +609,7 @@ def audio_loop():
         try:
             while not J.mic_restart.is_set():
                 data = stream.read(4000, exception_on_overflow=False)
+                J.sv131_feed(data)                     # 12.131: subtítulos en vivo de la clase
                 if J.video_mic_muted():                # 12.22: suena un video en el HUD: no se escucha (el video no da órdenes)
                     if not vid_muted:
                         vid_muted = True

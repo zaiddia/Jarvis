@@ -1312,7 +1312,7 @@
       if (j.s >= 0) { const s = mk("span", "js"); s.dataset.s = j.s; r.append(s); }
       if ((j.n || j.parar) && va) {
         const x = mk("button", "jx", j.parar || "✕"); x.type = "button"; x.title = j.parar || `Cancelar la tarea ${j.n}`; x.setAttribute("aria-label", x.title);
-        x.addEventListener("click", () => { x.disabled = true; if (j.parar) socket.emit("reunion_parar", {}); else socket.emit("encargo_cancelar", { n: j.n }); });
+        x.addEventListener("click", () => { x.disabled = true; if (j.parar) socket.emit(j.ev || "reunion_parar", {}); else socket.emit("encargo_cancelar", { n: j.n }); });
         r.append(x);
       }
       jobsBox.append(r);
@@ -1322,7 +1322,7 @@
   }
   const recBadge = mk("div", "rec-badge", "● Grabando"); recBadge.hidden = true; el.input.parentElement.style.position = "relative"; el.input.parentElement.append(recBadge);      /* 12.128: también en la vista reducida */
   function tickJobs() {
-    recBadge.hidden = !jobsData.some((j) => j.parar) || jobsBox.offsetParent !== null;
+    recBadge.hidden = !jobsData.some((j) => j.parar && !j.ev) || jobsBox.offsetParent !== null;
     $$(".js", jobsBox).forEach((s) => { const v = Number(s.dataset.s) + Math.round((Date.now() - jobsAt) / 1000); s.textContent = v >= 60 ? `${Math.floor(v / 60)} min ${v % 60} s` : `${v} s`; });
   }
   setInterval(tickJobs, 1000);

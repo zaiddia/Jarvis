@@ -1306,6 +1306,9 @@ def clear_memory():
 
 # Resumen de todo lo que Jarvis sabe hacer (para mostrarlo en Ajustes › Acerca de).
 CAPABILITIES = [
+    ("Subtítulos en vivo de tu clase (12.131)", ["pon subtítulos en vivo", "quita los subtítulos", "guarda el texto de la clase", "borra el texto de la clase"]),
+    ("Quiz de lo que explicaste (12.131)", ["haz un quiz de esta clase", "haz un quiz de 5 preguntas de lo que acabo de explicar", "resume la clase"]),
+    ("Ordenar Descargas (12.131)", ["ordena mis descargas", "ordena el escritorio", "devuelve los archivos"]),
     ("¿Por qué no me escuchas? (12.130)", ["¿por qué no me escuchas?", "¿me escuchas?"]),
     ("Solo tu voz (12.129)", ["aprende mi voz", "solo hazme caso a mí", "hazle caso a todos", "borra mi voz"]),
     ("¿Cómo le respondo? (12.129)", ["¿cómo le respondo?", "ayúdame a responder este mensaje: Profe, ¿por qué mi hijo perdió la materia?", "usa la 2", "hazlas más cortas"]),
