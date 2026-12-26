@@ -1911,6 +1911,13 @@
   });
   socket.on("state", (s) => { const was = st.mode; applyState(s); showTyping(st.mode === "thinking"); if (st.mode === "speaking" && was !== "speaking") startSubs(); else if (st.mode !== "speaking" && was === "speaking") stopSubs(); });
   socket.on("mic_level", ({ v }) => { if (st.mode !== "speaking") setLevel(v); });
+  let otraVozAt = 0;
+  socket.on("otra_voz", ({ text, corto }) => {                     /* 12.130: «solo tu voz» no reconoció a quien habló */
+    setPreview(corto ? "Muy corto para saber si eras tú" : "No reconocí tu voz", "dim");
+    if (corto || Date.now() - otraVozAt < 8000) return;
+    otraVozAt = Date.now();
+    toast(`No reconocí tu voz: «${text}»`, [["Era yo", () => socket.emit("era_yo", {}), true], ["Hacerle caso a todos", () => socket.emit("era_yo", { todos: true })]], 20000);
+  });
   socket.on("heard", ({ text }) => { if (st.mode === "idle" || st.mode === "awaiting") setPreview(`«${text}»`, "dim"); });
   socket.on("settings_updated", applySettings);
   socket.on("hud_size", ({ size }) => { body.dataset.size = size; updateSizeButton(); placeDash(); placePreview(); poke(); });

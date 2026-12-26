@@ -14,7 +14,7 @@ import datos
 import vozid as V
 from nucleo import J
 
-vz129 = {"path": None, "d": None, "aprende": None, "buf": bytearray(), "si": 0.0, "lock": threading.Lock()}
+vz129 = {"path": None, "d": None, "aprende": None, "buf": bytearray(), "si": 0.0, "lock": threading.Lock(), "rechazos": [], "ultimo": 0.0}
 FRASES129 = ("Buenos días a todos, hoy vamos a empezar la clase con un repaso de lo que vimos la semana pasada.",
              "Jarvis, abre la presentación, sube un poco el volumen y dime qué tengo pendiente para mañana.",
              "Por favor saquen el cuaderno, escriban la fecha y copien el ejercicio que está en el tablero.",
@@ -44,7 +44,18 @@ def _vz_red129():
 
 def _vz_perfiles129():
     d = vz129_load()
-    return [V.perfil(np.array(d[k], np.float32)) for k in ("limpia", "bulla") if d.get(k)]
+    return {k: V.perfil(np.array(d[k], np.float32)) for k in ("limpia", "bulla", "eco", "reciente") if d.get(k)}
+
+
+def vz129_sumar(pcm):
+    """12.130: una frase que sí era tuya: así se acostumbra a tu micrófono, a tu salón y a tu voz de hoy."""
+    e, seg = V.huella((pcm or b"")[-V.SR * 2 * 6:])
+    if e is None or seg < 1.0:
+        return False
+    d = vz129_load()
+    d["reciente"] = (d.get("reciente") or [])[-11:] + [[round(float(x), 5) for x in e]]
+    datos.write_json(vz129["path"], d)
+    return True
 
 
 def vz129_check(pcm):
@@ -59,6 +70,9 @@ def vz129_check(pcm):
     vz129["ultimo"] = round(s, 3)
     if s >= V.UMBRAL:
         vz129["si"] = time.time()
+        if s >= V.UMBRAL + 0.06 and seg >= 2 and time.time() - vz129.get("sumada", 0) > 600:
+            vz129["sumada"] = time.time()
+            vz129_sumar(pcm)
         return True
     return False
 
@@ -82,8 +96,31 @@ def vz129_block(raw, text):
     if r or (r is None and (J._match_wake(text) == "" or time.time() - vz129["si"] < 20)):
         return False                                    # «Jarvis» a secas es muy corto para saber: se comprueba con la orden
     J.log_terminal(f"No le hice caso a «{text}»: " + ("no es tu voz." if r is False else "fue muy corto para saber si eras tú. Dilo un poco más largo."), "VOZ")
-    J.socketio.emit("heard", {"text": "(otra voz)" if r is False else "(muy corto)"})
+    if r is False:                                      # 12.130: nunca en silencio: se ve en el HUD y se corrige con un clic
+        now = time.time()
+        vz129["rechazos"] = [x for x in vz129["rechazos"] if now - x[0] < 900][-4:] + [(now, text, bytes(raw or b"")[-V.SR * 2 * 6:])]
+    J.socketio.emit("otra_voz", {"text": text[:80], "corto": r is None})
     return True
+
+
+@J.socketio.on("era_yo")
+def handle_era_yo(data=None):
+    """El botón «Era yo» del aviso: aprende de esa frase y la atiende. {"todos": true}: le hace caso a cualquiera."""
+    if (data or {}).get("todos"):
+        J.apply_settings({"voice_only": False})
+        J.reply("Listo, le hago caso a cualquiera que me hable.", "VOZ")
+        return {"ok": True}
+    if not vz129["rechazos"]:
+        return {"ok": False}
+    _, text, raw = vz129["rechazos"].pop()
+    _vz_red129()
+    vz129_sumar(raw)
+    vz129["si"] = time.time()
+    orden = J._match_wake(text)
+    J.log_terminal("Eras tú: ya aprendí de esa frase.", "VOZ")
+    if orden or orden is None:
+        J.submit_command(orden or text, "voz")
+    return {"ok": True}
 
 
 def vz129_feed(data):
@@ -108,10 +145,22 @@ def vz129_live_block():
 
 
 # ============================================================================ APRENDERLA
-def vz129_learning(raw):
+def _vz_leyo129(text, frase):
+    """¿Lo que se oyó es la frase que había que leer?"""
+    q, f = set(J.normalize(text).split()), {w for w in J.normalize(frase).split() if len(w) > 3}
+    return len(q & f) >= 2
+
+
+def vz129_learning(raw, text=None):
     """Mientras aprende, cada frase que se oye es una muestra. → True si la usó."""
     a = vz129["aprende"]
     if not a:
+        return False
+    if text is not None and not _vz_leyo129(text, FRASES129[len(a["limpia"])]):      # 12.130: lo que no es la frase no se traga
+        if J._match_wake(text) is None and time.time() - a["t"] <= 90:
+            return False
+        vz129["aprende"] = None
+        J.log_terminal("Dejé de aprender tu voz: sigo escuchando órdenes. Di «aprende mi voz» para retomarlo.", "VOZ")
         return False
     if time.time() - a["t"] > 180:
         vz129["aprende"] = None
@@ -131,14 +180,13 @@ def vz129_learning(raw):
             return True
         J.reply("Esa sonó distinta; puede que se oyera a otra persona. Léela otra vez: " + FRASES129[len(a["limpia"])], "VOZ")
         return True
-    a["limpia"].append(e)
-    b, _ = V.huella(V.con_bulla(raw, 7, len(a["limpia"])))
-    if b is not None:
-        a["bulla"].append(b)
+    for k, h in V.variantes(raw, len(a["limpia"])).items():
+        if h is not None:
+            a.setdefault(k, []).append(h)
     if len(a["limpia"]) < len(FRASES129):
         J.reply("Bien. Ahora: " + FRASES129[len(a["limpia"])], "VOZ")
         return True
-    vz129["d"] = {"limpia": [[round(float(x), 5) for x in v] for v in a["limpia"]], "bulla": [[round(float(x), 5) for x in v] for v in a["bulla"]], "fecha": time.strftime("%Y-%m-%d")}
+    vz129["d"] = {**{k: [[round(float(x), 5) for x in v] for v in a[k]] for k in ("limpia", "bulla", "eco") if a.get(k)}, "fecha": time.strftime("%Y-%m-%d")}
     vz129.update(aprende=None, si=time.time())
     datos.write_json(vz129["path"], vz129["d"])
     J.apply_settings({"voice_only": True})
@@ -194,4 +242,4 @@ def vozid129_voice(text, t):
     return False
 
 
-__all__ = ["vz129", "vz129_load", "vz129_check", "vz129_on", "vz129_block", "vz129_feed", "vz129_live_block", "vz129_learning", "vozid129_voice"]
+__all__ = ["vz129", "vz129_load", "vz129_check", "vz129_on", "vz129_block", "vz129_feed", "vz129_live_block", "vz129_learning", "vz129_sumar", "handle_era_yo", "vozid129_voice"]

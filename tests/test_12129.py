@@ -40,6 +40,8 @@ def _limpio(jv, monkeypatch, tmp_path):
     for x, k in ((jv.vz129, "d"), (jv.vz129, "aprende"), (jv.hb129, "d"), (jv.ap129, "d"), (jv.dk129, "dic"), (jv.re129, "d")):
         monkeypatch.setitem(x, k, None)
     monkeypatch.setitem(jv.vz129, "si", 0.0)
+    monkeypatch.setitem(jv.vz129, "sumada", 0.0)
+    monkeypatch.setitem(jv.vz129, "rechazos", [])
     monkeypatch.setitem(jv.vz129, "buf", bytearray())
     yield
     aprobaciones.items[:], aprobaciones._dir = antes, d
@@ -55,7 +57,8 @@ def avisos(jv, monkeypatch):
 # ============================================================================ SOLO TU VOZ (con voces de verdad)
 def test_distingue_personas_de_verdad(voces):
     V.cargar(os.path.join(os.path.dirname(AQUI), "recursos", "vozid.npz"))
-    pf = {s: [V.perfil([V.huella(x)[0] for x in u[:2]]), V.perfil([V.huella(V.con_bulla(x))[0] for x in u[:2]])] for s, u in voces.items()}
+    vs = {s: [V.variantes(x) for x in u[:2]] for s, u in voces.items()}
+    pf = {s: {k: V.perfil([x[k] for x in v]) for k in v[0]} for s, v in vs.items()}
     for s, u in voces.items():
         for x in u[2:]:
             for quien, p in pf.items():
@@ -85,7 +88,7 @@ def mi_voz(jv, voces, monkeypatch):
 
 def test_aprende_y_guarda_solo_numeros(jv, mi_voz):
     crudo = open(jv.vz129["path"], "rb").read()
-    assert len(crudo) < 60000 and jv.vz129["aprende"] is None
+    assert len(crudo) < 120000 and jv.vz129["aprende"] is None
     jv.vz129["d"] = None
     assert jv.vz129_check(mi_voz["2609"][2]) is True and jv.vz129_check(mi_voz["3331"][2]) is False
 

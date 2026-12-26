@@ -1306,6 +1306,7 @@ def clear_memory():
 
 # Resumen de todo lo que Jarvis sabe hacer (para mostrarlo en Ajustes › Acerca de).
 CAPABILITIES = [
+    ("¿Por qué no me escuchas? (12.130)", ["¿por qué no me escuchas?", "¿me escuchas?"]),
     ("Solo tu voz (12.129)", ["aprende mi voz", "solo hazme caso a mí", "hazle caso a todos", "borra mi voz"]),
     ("¿Cómo le respondo? (12.129)", ["¿cómo le respondo?", "ayúdame a responder este mensaje: Profe, ¿por qué mi hijo perdió la materia?", "usa la 2", "hazlas más cortas"]),
     ("Dictar en cualquier programa (12.129)", ["(mantén Ctrl+Alt+D, habla y suelta)", "cuando dicte zeti escribe Zeti", "mi diccionario", "pega el último dictado"]),

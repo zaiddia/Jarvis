@@ -157,6 +157,13 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Jarvis ya no se queda sordo en silencio (v12.130)
+
+- **«Solo tu voz» más tolerante.** Con otro micrófono, eco o la voz ronca podía no reconocer a su dueño y callarse sin explicar por qué. Ahora, al aprender tu voz, aprende también cómo suena con eco y con bulla; se va acostumbrando a tu voz de cada día, y si no te reconoce lo dice en el HUD con dos botones: «Era yo» y «Hacerle caso a todos».
+- **«¿Por qué no me escuchas?»** (también escrito). Revisa el micrófono, el dictado, el filtro de voz y lo demás que puede dejarlo sordo, arregla lo que pueda y dice qué falta.
+- **«Aprende mi voz» a medias ya no se traga las órdenes,** y un toque sin querer en Ctrl+Alt+D se cierra solo a los 12 segundos de silencio.
+- Si el micrófono queda totalmente mudo un minuto, Jarvis lo vuelve a abrir.
+
 ## Solo tu voz, respuestas listas, dictado con una tecla y más (v12.129)
 
 Ideas tomadas de otros asistentes abiertos (OpenUltron, jarvis-assistant, JARVIS de ankitjha67, Jev, isair/jarvis, Hermes Agent y MyAgents), escritas de nuevo para Jarvis.

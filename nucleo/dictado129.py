@@ -13,7 +13,7 @@ import dictadolimpio as DL
 import skills
 from nucleo import J
 
-dk129 = {"on": False, "fin": False, "raw": bytearray(), "txt": [], "listo": threading.Event(), "dic": None, "ultimo": "", "libre": False, "t": 0.0}
+dk129 = {"on": False, "fin": False, "raw": bytearray(), "txt": [], "listo": threading.Event(), "dic": None, "ultimo": "", "libre": False, "t": 0.0, "voz": 0.0}
 MAX_DK129 = 16000 * 2 * 180
 
 
@@ -30,6 +30,11 @@ def dk129_dic():
 def dk129_feed(engine, data, peak):
     """Lo llama la escucha con cada trozo del micrófono mientras dictas."""
     dk129["raw"] += data
+    if peak > 0.02:
+        dk129["voz"] = time.time()
+    if dk129["libre"] and not dk129["fin"] and time.time() - max(dk129["voz"], dk129["t"]) > 12:
+        dk129["libre"], dk129["fin"] = False, True       # 12.130: un toque sin querer no deja a Jarvis sordo: tras 12 s callado se cierra
+        threading.Thread(target=dk129_stop, daemon=True, name="dictar-cierra").start()
     t = engine.feed(data, max(peak, 1.0))
     if t:
         dk129["txt"].append(t)
@@ -51,7 +56,7 @@ def dk129_start():
         J.reply("Para dictar enciende primero el micrófono.", "DICTADO")
         return False
     J.stop_speech(log=False)
-    dk129.update(fin=False, raw=bytearray(), txt=[], t=time.time())
+    dk129.update(fin=False, libre=False, voz=0.0, raw=bytearray(), txt=[], t=time.time())
     dk129["listo"].clear()
     dk129["on"] = True
     J.socketio.emit("dictation", {"on": True})

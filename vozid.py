@@ -7,7 +7,7 @@ import numpy as np
 SR, CUADROS = 16000, 160
 _red = {}
 _PUERTAS = np.r_[0:512, 768:1024]
-UMBRAL, MIN_SEG = 0.70, 0.8          # medidos con 10 personas, con y sin bulla de fondo (ver tests/test_12129.py)
+UMBRAL, LIMPIA, MIN_SEG = 0.70, 0.60, 0.8          # medidos con 10 personas, con y sin bulla de fondo (ver tests/test_12129.py)
 
 
 def cargar(path):
@@ -103,12 +103,30 @@ def con_bulla(pcm, db=7.0, semilla=0):
     return np.clip(a + r, -32768, 32767).astype("<i2").tobytes()
 
 
+def con_eco(pcm, seg=0.5, semilla=0):
+    """12.130: la misma frase dicha lejos del micrófono, en un salón con eco."""
+    a = np.frombuffer(pcm, dtype="<i2").astype(np.float32)
+    n = int(seg * SR)
+    h = np.random.default_rng(semilla).standard_normal(n) * np.exp(-6 * np.arange(n) / n) * 0.12
+    h[0] = 1
+    m = len(a) + n
+    r = np.fft.irfft(np.fft.rfft(a, m) * np.fft.rfft(h, m), m)[:len(a)]
+    return (r * 0.5).clip(-32768, 32767).astype("<i2").tobytes()
+
+
+def variantes(pcm, semilla=0):
+    """→ {"limpia", "bulla", "eco"}: tu frase como suena en cada situación (None donde no alcanzó)."""
+    return {"limpia": huella(pcm)[0], "bulla": huella(con_bulla(pcm, 7, semilla))[0], "eco": huella(con_eco(pcm, 0.5, semilla + 7))[0]}
+
+
 def quien(pcm, perfiles):
-    """→ (parecido con la mejor de tus huellas, segundos de voz). Mira también cada trozo: antes de ti pudo hablar otro."""
+    """perfiles: {situación: huella}. → (puntaje: eres tú si llega a UMBRAL, segundos de voz).
+    Con la huella limpia basta un parecido de LIMPIA. Mira también cada trozo: antes de ti pudo hablar otro."""
     e, seg = huellas(pcm)
     if e is None:
         return 0.0, seg
-    return max(max(parecido(perfil(e), p) for p in perfiles), max(float((e @ p).max()) for p in perfiles) - 0.04), seg
+    m = perfil(e)
+    return max(max(parecido(m, p), float((e @ p).max()) - 0.04) + (UMBRAL - LIMPIA if k == "limpia" else 0) for k, p in perfiles.items()), seg
 
 
 def parecido(a, b):

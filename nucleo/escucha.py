@@ -290,7 +290,8 @@ def _voice_worker():
 
 
 def handle_voice(text, raw=None, started=None):
-    if J.vz129_learning(raw):                          # 12.129: «aprende mi voz»: esta frase es una muestra
+    J.oi130["oido"], J.oi130["oido_t"] = text, time.time()
+    if J.vz129_learning(raw, text):                          # 12.129: «aprende mi voz»: esta frase es una muestra
         return
     J.socketio.emit("heard", {"text": text})
     # En dictado, todo lo que se oye se escribe sin necesidad de decir «Jarvis».
@@ -618,6 +619,7 @@ def audio_loop():
                     engine.reset()
                 samples = array.array("h", data)
                 peak = max(max(samples), -min(samples)) / 32768 if samples else 0
+                J.oi130_nivel(peak)                    # 12.130: para saber si el micrófono está vivo
                 now = time.time()
                 if now - last_level > 0.12:
                     J.socketio.emit("mic_level", {"v": round(min(1.0, peak * 1.6), 3)})
