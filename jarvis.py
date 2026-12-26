@@ -29,6 +29,9 @@ if len(sys.argv) > 2 and sys.argv[1] == "--calc104":   # 12.104: el proceso apar
 if len(sys.argv) > 3 and sys.argv[1] == "--calc104serve":   # 12.107: el mismo, pero se queda abierto y ya cargado
     import calcexacto
     sys.exit(calcexacto.serve(sys.argv[2], sys.argv[3]))
+if len(sys.argv) > 2 and sys.argv[1] == "--prog132":    # 12.132: el proceso aparte de los programas con tus archivos
+    import programas
+    sys.exit(programas.main(sys.argv[2]))
 import ast
 import json
 import time
@@ -59,7 +62,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.131"
+VERSION = "12.132"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1899,6 +1902,8 @@ def process_command(text):
             return
         if encargos128_voice(text, t):                # 12.128: «encárgate de A, B y C», «cancela la tarea 2»
             return
+        if indice132_voice(text, t) or formas132_voice(text, t) or superagente132_voice(text, t) or programas132_voice(text, t):   # 12.132
+            return
         if clasevoz131_voice(text, t) or ordenar131_voice(text, t) or oidos130_voice(text, t) or vozid129_voice(text, t) or dictado129_voice(text, t) or responder129_voice(text, t) or comparadoc129_voice(text, t) or aprendidos129_voice(text, t) or habitos129_voice(text, t):   # 12.129
             return
         if grabapc128_voice(text, t) or historieta128_voice(text, t) or tramites128_voice(text, t):   # 12.128: reuniones, historietas y trámites
@@ -2991,6 +2996,10 @@ from nucleo.habitos129 import *  # noqa: F401,F403,E402
 from nucleo.oidos130 import *  # noqa: F401,F403,E402
 from nucleo.clasevoz131 import *  # noqa: F401,F403,E402
 from nucleo.ordenar131 import *  # noqa: F401,F403,E402
+from nucleo.programas132 import *  # noqa: F401,F403,E402
+from nucleo.formas132 import *  # noqa: F401,F403,E402
+from nucleo.indice132 import *  # noqa: F401,F403,E402
+from nucleo.superagente132 import *  # noqa: F401,F403,E402
 from nucleo.orbe89 import *  # noqa: F401,F403,E402
 from nucleo.conexion93 import *  # noqa: F401,F403,E402
 from nucleo.maravillas94 import *  # noqa: F401,F403,E402
@@ -3283,6 +3292,7 @@ def main():
         threading.Timer(6.0, of_boot).start()                # 12.89: el orbe flotante, si está encendido
         threading.Timer(40.0, pu96_start).start()            # 12.96: vigilante de internet, del wifi y fondo del día
         threading.Timer(45.0, vl101_start).start()           # 12.101: recordatorio de los oficios de la casa
+        threading.Timer(240.0, ix132_refresh).start()        # 12.132: el índice de tus archivos, al día
         threading.Timer(75.0, cxw_warm).start()              # 12.107: la calculadora exacta, abierta y cargada
         threading.Timer(25.0, perezoso.resolve_all).start()   # 12.93: lo pesado, ya con Jarvis abierto y en segundo plano
         if not start_hidden:

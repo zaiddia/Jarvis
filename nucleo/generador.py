@@ -83,7 +83,7 @@ def make_draft(opts):
         fuente = _source_text(opts.get("archivo"))
         prompt = documentos.build_prompt(fmt, tpl, pedido or "Un documento a partir del material adjunto", _grade_txt(curso, opts.get("grado")),
                                          str(opts.get("asignatura") or "")[:60], opts.get("largo", "medio"), fuente)
-        m = _ask_ai(prompt + J.lessons_ctx(), fmt, pedido)
+        m = _ask_ai(prompt + J.lessons_ctx() + J.fm132_ctx(pedido, tpl if tpl not in ("libre", "creativo") else {"powerpoint": "presentacion", "excel": "tabla"}.get(fmt, "")), fmt, pedido)
         kind = documentos.kind_of(fmt)
     did = uuid.uuid4().hex[:8]
     d = {"id": did, "formato": fmt, "plantilla": tpl, "kind": kind, "model": m, "curso": curso, "pedido": pedido,

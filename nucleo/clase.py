@@ -161,7 +161,7 @@ def generate_material(request, kind=None, count=None, grade="", topic=""):
     def work():
         try:
             prompt = aula.build_prompt(kind, request, count or aula.detect_count(request), grade, topic, general=general) + (
-                "" if general else J.lessons_ctx() + J.book_ctx(topic or request, aula.data.get("activo") or ""))  # 11.5: el libro guía
+                "" if general else J.lessons_ctx() + J.book_ctx(topic or request, aula.data.get("activo") or "")) + J.fm132_ctx(request, kind)  # 11.5: el libro guía · 12.132: tu forma de hacerlos
             if kind == "plan":                                 # 9.6: lo que ya funcionó en este tema
                 prompt += J.clasevivo.worked_ctx(topic or request)
             m, last_err, qn = None, None, None

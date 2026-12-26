@@ -144,7 +144,7 @@ def tw128_pantalla():
         for i, e in enumerate(els):
             e["id"] = f"e{i + 1}"
         return {"h": h, "titulo": title if ok else ("(otra ventana, que no está en el plan)" if h else ""), "permitida": ok, "elementos": els, "otras": [w[:80] for w in otras if not J.SENSITIVE_TITLES.search(w)][:12],
-                "copiado": tw128["copiado"]}
+                "copiado": tw128["copiado"], "ver": tw128.get("ver", "")}
     return MA._run124(go)
 
 
@@ -261,7 +261,8 @@ def _receta129(pasos, pan):
 
 def tw128_run(pedido, plan, receta=None):
     tw128.update(on=True, pedido=pedido, plan=plan, hist=[], stop=False, h=0, t=time.time(), copiado=False, respaldo=[], avisos=[], escribio=False)
-    malas, hechas, receta = 0, [], list(receta or [])
+    malas, hechas, receta, cola = 0, [], list(receta or []), []
+    tw128["ver"] = ""
     aprendido = bool(receta)
     try:
         for _ in range(TR.MAX_PASOS):
@@ -278,12 +279,21 @@ def tw128_run(pedido, plan, receta=None):
                     receta, aprendido = [], False
             elif aprendido:
                 return _fin128("Listo, repetí el trámite igual que la última vez.")
+            seguida = False
+            if r129 is None and cola:                   # 12.132: la siguiente de las que la IA pidió juntas, si la ventana sigue siendo la misma
+                x = cola.pop(0)
+                if x["_titulo"].strip("* ") == pan["titulo"].strip("* ") or str(x.get("accion", "")).startswith("excel") or x.get("accion") in ("final", "preguntar"):
+                    r129 = _receta129([x], pan) if x.get("accion") else None
+                seguida = r129 is not None
+                cola = cola if seguida else []
             try:
-                d = r129 if r129 is not None else J._extract_json(J.ai_chat([{"role": "user", "content": TR.paso_prompt(pedido, plan, tw128["hist"], pan, confianza.wrap)}], json_mode=True, max_tokens=600))
+                d = r129 if r129 is not None else J._extract_json(J.ai_chat([{"role": "user", "content": TR.paso_prompt(pedido, plan, tw128["hist"], pan, confianza.wrap)}], json_mode=True, max_tokens=900))
             except J.AIError:
                 raise
             except Exception:                           # noqa: BLE001  (no era JSON)
                 d = {}
+            if r129 is None:
+                d, *cola = TR.varias(d, pan)
             if tw128["stop"]:
                 continue
             ver, e, why = TR.revisar(d if isinstance(d, dict) else {}, pan, pedido, plan)
@@ -298,7 +308,9 @@ def tw128_run(pedido, plan, receta=None):
             if ver == "aprobar" and not _ask128(why):
                 return _fin128(f"No tuve tu permiso para {why}, así que paré ahí")
             if ver == "no":
-                r, malas = f"no se pudo: {why}", malas + 1
+                r, malas, cola = f"no se pudo: {why}", malas + 1, []
+            elif d["accion"] == "ver":
+                tw128["ver"], r = str(d["valor"])[:60], f"busqué «{str(d['valor'])[:60]}» entre los botones: míralo en ELEMENTOS"
             else:
                 _paso128(str(d.get("por") or d["accion"]))
                 try:
@@ -306,10 +318,10 @@ def tw128_run(pedido, plan, receta=None):
                 except PermissionError as x:
                     return _fin128(str(x)[:1].upper() + str(x)[1:])
                 except Exception as x:                  # noqa: BLE001
-                    r, malas = f"falló: {str(x)[:160]}", malas + 1
+                    r, malas, cola = f"falló: {str(x)[:160]}", malas + 1, []
                 else:
                     hechas.append({**{k: d[k] for k in ("accion", "valor", "de", "a", "libro", "hoja", "celda", "por") if d.get(k)}, **({"_nombre": e["nombre"], "_tipo": e["tipo"]} if e else {})})
-            if r129 is not None:
+            if r129 is not None and not seguida:
                 receta.pop(0)
                 if ver == "no" or r.startswith("falló"):
                     receta, aprendido = [], False       # algo cambió: de aquí en adelante, con la IA

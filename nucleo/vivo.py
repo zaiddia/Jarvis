@@ -697,7 +697,7 @@ def office_voice(text, t):
     def work():
         try:
             if kind == "pptx":
-                m = J._office_ai_json(oficina.pptx_prompt(d["request"], d["count"], "" if general else d["grade"], general=general),
+                m = J._office_ai_json(oficina.pptx_prompt(d["request"], d["count"], "" if general else d["grade"], general=general) + J.fm132_ctx("", "presentacion"),
                                     oficina.pptx_validate, d["request"])
                 path = oficina.build_pptx(m, J.settings["output_dir"], "" if general else J.settings["aula_docente"],
                                           "" if general else J.settings["aula_institucion"], "" if general else d["grade"])
@@ -705,7 +705,7 @@ def office_voice(text, t):
                 msg = (f"Lista la presentación «{m['titulo']}»: {n} diapositivas, con notas para ti debajo de cada una. "
                        + ("La guardé en tus documentos de Jarvis" if general else "La guardé en la carpeta Material de clase"))
             else:
-                m = J._office_ai_json(oficina.table_prompt(d["request"]), oficina.table_validate, d["request"])
+                m = J._office_ai_json(oficina.table_prompt(d["request"]) + J.fm132_ctx("", "tabla"), oficina.table_validate, d["request"])
                 path = oficina.build_table_xlsx(m, J.settings["output_dir"])
                 msg = f"Lista la tabla «{m['titulo']}» con {len(m['filas'])} filas. La guardé en Documentos, Jarvis, Planillas"
             opened = J._open_doc(path)

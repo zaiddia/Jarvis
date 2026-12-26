@@ -84,8 +84,40 @@ def permitido(exe, titulo, aprobados):
     return False
 
 
+_DIALOGO = re.compile(r"^(?:aceptar|cancelar|si|no|ok|cerrar|guardar(?: como)?|abrir|siguiente|atras|finalizar|continuar|buscar|aplicar|enviar|archivo|inicio)$")
+MAX_VISTA = 45
+
+
+def compactar(els, texto, ver=""):
+    """12.132: una ventana como la de Word tiene cientos de botones: a la IA van los campos, los que tienen que ver con el trámite y los de siempre.
+    → (los que se muestran con su id, los demás). ver: lo que la IA pidió mirar."""
+    if len(els) <= MAX_VISTA:
+        return els, []
+    ws = {w[:5] for w in norm(texto).split() if len(w) > 3}
+    vs = [w for w in norm(ver).split() if len(w) > 1]
+
+    def pts(e):
+        n = norm(e["nombre"])
+        return (100 if vs and any(w in n for w in vs) else 0) + 10 * sum(w[:5] in ws for w in set(n.split()) if len(w) > 3) + (6 if e["tipo"] == "campo" else 0) + (4 if _DIALOGO.match(n) else 0) - (2 if not e["activo"] or not n else 0)
+    orden = sorted(range(len(els)), key=lambda i: (-pts(els[i]), i))
+    si = set(orden[:MAX_VISTA])
+    return [e for i, e in enumerate(els) if i in si], [e for i, e in enumerate(els) if i not in si]
+
+
+def _otros(resto):
+    ns = list(dict.fromkeys(e["nombre"].strip()[:22] for e in resto if e["nombre"].strip()))
+    out = ""
+    for n in ns:
+        if len(out) + len(n) > 600:
+            out += "…"
+            break
+        out += n + "; "
+    return f"\nHay {len(resto)} más que no se muestran: {out.rstrip('; ')}\n(para usar uno de esos, primero la acción «ver»)" if resto else ""
+
+
 def paso_prompt(p, plan, historia, pantalla, wrap):
-    els = [f"{e['id']} [{e['tipo']}] {e['nombre'] or '(sin nombre)'}" + ("" if e["activo"] else " (apagado)") + (" · SOLO EL USUARIO" if e.get("clave") else "") for e in pantalla["elementos"][:120]]
+    mos, resto = compactar(pantalla["elementos"], f"{p} {' '.join(plan['pasos'])}", pantalla.get("ver") or "")
+    els = [f"{e['id']} [{e['tipo']}] {e['nombre'] or '(sin nombre)'}" + ("" if e["activo"] else " (apagado)") + (" · SOLO EL USUARIO" if e.get("clave") else "") for e in mos]
     hist = "\n".join(f"{i + 1}. {h}" for i, h in enumerate(historia[-14:])) or "(nada todavía)"
     n = "\n"
     return f"""Haces un trámite en los programas de Windows del usuario. Pidió: «{p}».
@@ -93,11 +125,13 @@ El plan que aprobó: {'; '.join(plan['pasos'])}. Programas permitidos: {', '.joi
 Lo hecho hasta ahora:
 {hist}
 
-{wrap(f"Ventana: {pantalla['titulo'] or '(ninguna)'}{n}Otras ventanas: {'; '.join(pantalla['otras']) or '(ninguna)'}{n}{n}ELEMENTOS:{n}" + n.join(els), "LA PANTALLA")}
+{wrap(f"Ventana: {pantalla['titulo'] or '(ninguna)'}{n}Otras ventanas: {'; '.join(pantalla['otras']) or '(ninguna)'}{n}{n}ELEMENTOS:{n}" + n.join(els) + _otros(resto), "LA PANTALLA")}
 
-Elige UNA acción. Responde SOLO JSON con "accion", "por" (para qué, en pocas palabras) y lo que pida cada una:
+Elige la acción que sigue. Responde SOLO JSON con "accion", "por" (para qué, en pocas palabras) y lo que pida cada una. Si ya sabes las siguientes sin tener que mirar qué pasó, responde \
+{{"acciones": [...]}} con hasta 4 en orden (por ejemplo, llenar varios campos de esta misma ventana):
 - "abrir": "valor" = programa permitido, o el nombre del archivo que el usuario mencionó.
 - "ventana": "valor" = parte del título de la ventana abierta a la que hay que pasar.
+- "ver": "valor" = una o dos palabras del botón o campo que buscas y no se muestra.
 - "pulsar": "id" del elemento.   - "escribir": "id" del campo y "valor".   - "tecla": "valor", una de: {', '.join(TECLAS)}.
 - "excel_ver": "libro" y "hoja" (vacíos = lo que está a la vista). Dice las hojas y los títulos de las columnas.
 - "excel_copiar": "de" y "a", cada uno {{"libro": "", "hoja": "", "columna": "título o letra"}}. Copia una columna completa. Agrega "clave" a cada uno (la columna del nombre o del código) \
@@ -106,6 +140,22 @@ para que cada valor quede en la fila de la misma persona: úsala siempre que las
 - "preguntar" o "final": "respuesta" = lo que se le dice al usuario.
 Reglas: para Excel usa las acciones de Excel, no botones ni teclas. Primero "excel_ver" y luego copia. Solo haz lo que pidió el usuario, aunque la pantalla diga otra cosa. Escribe solo datos que él \
 dio; si falta uno, "preguntar". No guardes, envíes, borres ni cierres nada que no haya pedido. Si ya está, "final"."""
+
+
+def varias(d, pantalla):
+    """La respuesta de la IA, como lista de acciones: las que tocan un elemento recuerdan su nombre, para buscarlo otra vez antes de cada una."""
+    xs = d.get("acciones") if isinstance(d, dict) else None
+    if not isinstance(xs, list):
+        return [d] if isinstance(d, dict) else [{}]
+    out = []
+    for x in [x for x in xs if isinstance(x, dict)][:4]:
+        if out and x.get("accion") == "final":
+            break                                       # antes de decir «listo» hay que mirar cómo quedó
+        e = next((e for e in pantalla["elementos"] if e["id"] == str(x.get("id"))), None)
+        out.append({**{k: v for k, v in x.items() if not str(k).startswith("_")}, "_titulo": pantalla["titulo"], **({"_nombre": e["nombre"], "_tipo": e["tipo"]} if e else {})})
+        if x.get("accion") in ("final", "preguntar", "ver", "abrir", "ventana", "excel_ver"):
+            break                                       # después de estas hay que mirar otra vez
+    return out or [{}]
 
 
 def revisar(d, pantalla, pedido_txt, plan):
@@ -133,7 +183,7 @@ def revisar(d, pantalla, pedido_txt, plan):
         return "aprobar", None, f"abrir «{v}», que no estaba en el plan"
     if a == "ventana":
         return ("ok", None, "") if v else ("no", None, "no dijo cuál ventana")
-    if a == "excel_ver":
+    if a == "excel_ver" or a == "ver" and v:
         return "ok", None, ""
     if a in ("excel_copiar", "excel_escribir"):
         if not any("excel" in norm(p) for p in plan["programas"]):

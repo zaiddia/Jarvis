@@ -22,8 +22,8 @@ AREAS = [
      r"calendario_cali|classroom|gintegra|plataformas|llenador|omr|practica|ensayo.*|escritura.*|juegos|aventura.*|pizarra|pizarron|tablero|"
      r"salon.*|diarioclase|portafolio|asignaturas|catalogo_docente|entregas|formularios|drivedocente|acumulado|ano70|anual|informes|enclase|"
      r"particular|cursopersonal|vocacional|pasoapaso|procedimiento|solucion|kit|comision|ascenso|areas|clausura|cierre54|banco|semana|"
-     r"semanal|exposicion|proyectos|clasevoz|clasevoz131|ticket|tareas|accesible|consolidar|maravillas\d*|estelar\d*|explica)$"),
-    ("crear", "Crear (documentos, imágenes, video)", r"^(documentos|adjuntos|adjuntar|estudio.*|imagen.*|imagenes|qwenimg\d*|recorte\d*|agentico|calcexacto|planes\d*|unallamada|estilo\d*|graficadora|graficas|"
+     r"semanal|exposicion|proyectos|clasevoz|clasevoz131|ticket|tareas|accesible|consolidar|formas|formas132|maravillas\d*|estelar\d*|explica)$"),
+    ("crear", "Crear (documentos, imágenes, video)", r"^(documentos|adjuntos|adjuntar|estudio.*|imagen.*|imagenes|qwenimg\d*|recorte\d*|agentico|superagente|superagente132|programas|programas132|calcexacto|planes\d*|unallamada|estilo\d*|graficadora|graficas|"
      r"diagrama.*|infografia|generador|videos|videomate|videoia63|estudiocine|cine|escena.*|solidos3d|phet|libro|exportar|conversiones|"
      r"mathtext|mates|pictos|misherramientas|modocodigo|codigo|humanizar|pulido|estilo.*|oficina|paginas|mezclas|guiaviva|animar|"
      r"crear_accesos|silencios|medios124|historieta|historieta128|comparadoc|comparadoc129|dictado|dictado129)$"),
@@ -35,7 +35,7 @@ AREAS = [
      r"compromisos|gservicios|alcance|copianube|sincel|sincel126|reunionpc|grabapc128|grabacel128|responder|responder129)$"),
     ("pc", "Computador y seguridad", r"^(equipo.*|pcsalud|medicopc|windows_shell|ventanaactiva|misapps|aplicaciones|atajos|actualizar|respaldo|"
      r"copia|sincronizar|diagnostico|proteccion|candado|datos|empaquetar_version|descargar_modelo|consumo|servicios|integracion|autonomia|"
-     r"skills|rapidez|selector|versiones|dominio|equipopc|perezoso|archivosid|ordenar|ordenar131)$"),
+     r"skills|rapidez|selector|versiones|dominio|equipopc|perezoso|archivosid|ordenar|ordenar131|indice|indice132)$"),
     ("hud", "Pantalla (HUD y páginas)", r"^(web|hudplus|hudpro|panel|paneles|pildora|orbe\d*|orbeflot|orbenativo\d*|rostro|animado|pantalla|guiavisual|guia76|ventanas.*|guia|"
      r"ayudante|catalogo|salonplus)$"),
 ]

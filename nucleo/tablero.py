@@ -106,7 +106,7 @@ _job_lock = threading.Lock()
 def jobs_list():
     """Lo que Jarvis está haciendo ahora mismo (para la franja «Trabajando…» del HUD)."""
     now = time.time()
-    out = J.gr128_jobs() + J.sv131_jobs() + J.tw128_jobs() + J.en128_jobs() + [{"t": j["t"], "s": int(now - j["start"])} for j in list(jobs.values())]
+    out = J.gr128_jobs() + J.sa132_jobs() + J.sv131_jobs() + J.tw128_jobs() + J.en128_jobs() + [{"t": j["t"], "s": int(now - j["start"])} for j in list(jobs.values())]
     if J.project_run["busy"] and J.project_run.get("st"):
         pr = J._orb_project()
         out.append({"t": f"Proyecto «{pr['project_name']}» · {pr['project_done']}/{pr['project_total']} pasos", "s": -1})

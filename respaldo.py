@@ -44,6 +44,7 @@ FILES = {
     "guias_vivas.json": ("guiasvivas", "Guías vivas y podcasts"),
     "compromisos.json": ("compromisos", "Compromisos y correos por responder"),
     "lecciones.json": ("lecciones", "Lecciones que le enseñaste a Jarvis"),
+    "formas.json": ("formas", "Tus formas de trabajo"),
     "paginas_vigiladas.json": ("paginas", "Páginas web vigiladas"),
     "estilo.json": ("estilo", "Tu estilo al escribir"),
     "clases.json": ("clases", "Planes de clase y actividades que funcionaron"),

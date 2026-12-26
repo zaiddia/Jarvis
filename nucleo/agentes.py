@@ -198,7 +198,7 @@ def run_step(st, step):
             raise RuntimeError(out.get("msg") or "no encontré fuentes")
         return {"archivo": out["path"], "resumen": out.get("resumen", "")}
     if tipo in aula.KINDS:
-        prompt = aula.build_prompt(tipo, pedido, aula.detect_count(step["pedido"]), "", "") + J.lessons_ctx()
+        prompt = aula.build_prompt(tipo, pedido, aula.detect_count(step["pedido"]), "", "") + J.lessons_ctx() + J.fm132_ctx(step["pedido"], tipo)
         last = None
         for _ in range(2):
             try:
@@ -220,7 +220,7 @@ def run_step(st, step):
         return {"archivo": path, "resumen": f"Imagen: {step['pedido']}"}
     if tipo == "presentacion":
         grade = oficina.detect_grade(J.normalize(step["pedido"]))
-        prompt = oficina.pptx_prompt(pedido, 8, grade)
+        prompt = oficina.pptx_prompt(pedido, 8, grade) + J.fm132_ctx("", "presentacion")
         m = oficina.pptx_validate(J._extract_json(J.ai_chat([{"role": "user", "content": prompt}], json_mode=True,
                                                             max_tokens=6000)), step["pedido"])
         path = oficina.build_pptx(m, folder, J.settings["aula_docente"], J.settings["aula_institucion"], grade)

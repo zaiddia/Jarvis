@@ -157,6 +157,14 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Superagente, programas para tus archivos y formas de trabajo (v12.132)
+
+- **Superagente.** «Busca tres talleres de fracciones, arma uno con lo mejor y guárdalo en Word»: un solo encargo de principio a fin. Hace el plan, busca y lee, crea los documentos, abre lo que quedó para revisarlo y arregla lo que falte antes de decir que terminó. Se ve en el HUD y se para con «para el superagente». Lo que envía, borra o no pediste con esas palabras espera tu «sí». Hasta 25 pasos o 15 minutos. Usa más consultas que una orden normal, y con una IA pequeña en tu PC los encargos largos salen peor.
+- **Programas para tus archivos.** «Une todos los Excel de la carpeta Notas», «saca las páginas 3 a 8 de cada PDF»: la IA escribe un programa corto y Jarvis lo corre sobre copias, sin internet ni acceso a otras carpetas. Para escribirlo, la IA ve los nombres de los archivos y los títulos de las columnas, no los datos. Tus originales no cambian. En un encargo del superagente, lo que el programa responde y los archivos que lea sí llegan a la IA.
+- **Buscar dentro de tus archivos.** «¿En qué documento hablé de la salida al museo?» busca en el texto completo de las carpetas que autorices. El índice queda en tu PC, sin cifrar (es el mismo texto de tus documentos), y no usa la IA. «Borra el índice» lo olvida todo.
+- **Tus formas de trabajo.** «Así no, mis talleres llevan primero el objetivo»: además de las lecciones generales, Jarvis guarda una receta por clase de trabajo y la usa siempre que hace uno. Te muestra qué cambia antes de guardarlo; «vuelve a la forma anterior de los talleres» lo deshace.
+- **Trámites de Windows más livianos.** De una ventana con muchos botones, a la IA van solo los que importan (los demás los pide si los necesita), y puede ordenar hasta cuatro acciones por consulta. Cada una pasa por las mismas reglas y permisos.
+
 ## Subtítulos en vivo, quiz de tu clase y Descargas en orden (v12.131)
 
 - **Subtítulos en vivo.** «Pon subtítulos en vivo»: lo que dices sale en grande en el proyector y, con un QR, en el celular de cada estudiante (con el panel del celular encendido y la misma wifi). Letra grande o pequeña, fondo negro o blanco. Se transcribe en tu PC: la voz no sale a internet. Si tienes Parakeet, corrige cada frase unos segundos después.

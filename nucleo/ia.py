@@ -1306,6 +1306,10 @@ def clear_memory():
 
 # Resumen de todo lo que Jarvis sabe hacer (para mostrarlo en Ajustes › Acerca de).
 CAPABILITIES = [
+    ("Superagente (12.132)", ["busca tres talleres de fracciones, arma uno con lo mejor y guárdalo en Word", "superagente: compara estos dos documentos y haz un informe en PDF", "¿cómo va el superagente?", "para el superagente"]),
+    ("Programas para tus archivos (12.132)", ["une todos los Excel de la carpeta Notas en uno", "cambia el nombre a las fotos de Descargas por la fecha", "muéstrame el programa que hiciste"]),
+    ("Buscar dentro de tus archivos (12.132)", ["¿en qué documento hablé de la salida al museo?", "autoriza la carpeta Colegio para buscar", "¿en qué carpetas buscas?", "borra el índice"]),
+    ("Tus formas de trabajo (12.132)", ["mis talleres llevan primero el objetivo", "aprende cómo hago los quices: cinco preguntas y una de reto", "mis formas de trabajo", "vuelve a la forma anterior de los talleres"]),
     ("Subtítulos en vivo de tu clase (12.131)", ["pon subtítulos en vivo", "quita los subtítulos", "guarda el texto de la clase", "borra el texto de la clase"]),
     ("Quiz de lo que explicaste (12.131)", ["haz un quiz de esta clase", "haz un quiz de 5 preguntas de lo que acabo de explicar", "resume la clase"]),
     ("Ordenar Descargas (12.131)", ["ordena mis descargas", "ordena el escritorio", "devuelve los archivos"]),
@@ -1462,7 +1466,7 @@ def ask_ai(prompt, route=False):
     """Devuelve ('chat', respuesta) o ('skill', nombre, args)."""
     local = J._is_local_ai()
     lite = local and J.lite_on()                       # 12.75: modelo pequeño en tu PC: instrucciones cortas
-    dynamic = J._notes_ctx() + J._user_ctx(prompt) + J.lessons_ctx() + J.tutor_ctx() + J.study_ctx() + J.persona_ctx() + J.human_ctx(prompt)   # 9.4 y 12.56 (cómo suenas)
+    dynamic = J._notes_ctx() + J._user_ctx(prompt) + J.lessons_ctx() + J.fm132_ctx(prompt) + J.tutor_ctx() + J.study_ctx() + J.persona_ctx() + J.human_ctx(prompt)   # 9.4 y 12.56 (cómo suenas)
     if local:                                          # 12.7: en el equipo, menos texto que leer = respuesta más rápida
         dynamic = J.motorlocal.trim_context(dynamic, J.ligero.LITE_DYNAMIC if lite else 1500)
     system = (J.lite_static() if lite else J.system_static()) + dynamic + J.c71_facts(prompt) + J.bib_ctx(prompt)   # 12.71 · 12.76
@@ -1633,7 +1637,7 @@ def answer_question_streaming(prompt, dual=None):
         J.reply(J.ask_ai(prompt, route=False)[1])
         return True
     local = J._is_local_ai(cfg)
-    dynamic = J.facts_ctx(prompt) + J._notes_ctx() + J._user_ctx(prompt) + J.lessons_ctx() + J.tutor_ctx() + J.study_ctx() + J.persona_ctx() + J.human_ctx(prompt)   # 9.4 y 12.56 (cómo suenas)
+    dynamic = J.facts_ctx(prompt) + J._notes_ctx() + J._user_ctx(prompt) + J.lessons_ctx() + J.fm132_ctx(prompt) + J.tutor_ctx() + J.study_ctx() + J.persona_ctx() + J.human_ctx(prompt)   # 9.4 y 12.56 (cómo suenas)
     bib = J.bib_ctx(prompt)                            # 12.76: lo que dicen los documentos de tu biblioteca
     if bib:
         J.rc_skip()

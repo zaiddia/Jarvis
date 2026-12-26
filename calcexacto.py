@@ -113,6 +113,9 @@ def check(code):
             raise ValueError(f"nombre no permitido: {node.id}")
         if isinstance(node, ast.Attribute) and (node.attr.startswith("_") or node.attr in _BAD_ATTRS):
             raise ValueError(f"atributo no permitido: {node.attr}")
+        if isinstance(node, ast.Attribute) and (node.attr == "format_map" or node.attr == "format" and not (      # 12.132: «{0.algo}».format(x) mira por dentro
+                isinstance(node.value, ast.Constant) and isinstance(node.value.value, str) and not re.search(r"\{[^{}:!]*[.\[]|\{[^{}]*\{", node.value.value.replace("{{", "")))):
+            raise ValueError("usa f-strings en vez de .format()")
         if isinstance(node, ast.Attribute) and not isinstance(node.ctx, ast.Load):
             raise ValueError(f"no se puede cambiar {node.attr} (solo leer)")
         if isinstance(node, (ast.FunctionDef, ast.arg)) and getattr(node, "name", getattr(node, "arg", "")).startswith("_"):

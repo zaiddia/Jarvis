@@ -82,7 +82,7 @@ def class_topic(curso, materia):
 
 def _quiet_material(kind, pedido, grade, topic, folder, curso=""):
     """Como generate_material, pero sin hablar ni abrir nada: deja el Word en la carpeta. → (ruta, material)."""
-    prompt = aula.build_prompt(kind, pedido, 5 if kind == "quiz" else None, grade, topic) + J.lessons_ctx() + J.book_ctx(topic, curso)
+    prompt = aula.build_prompt(kind, pedido, 5 if kind == "quiz" else None, grade, topic) + J.lessons_ctx() + J.fm132_ctx(pedido, kind) + J.book_ctx(topic, curso)
     if kind == "plan":
         prompt += J.clasevivo.worked_ctx(topic)
     last = None
@@ -125,7 +125,7 @@ def prepare_class(curso, materia, folder):
                 pass
         if J.settings.get("night_slides", True):
             gr = oficina.detect_grade(J.normalize(curso)) or (str(g) if g else "")
-            mm = oficina.pptx_validate(J._extract_json(J.ai_chat([{"role": "user", "content": oficina.pptx_prompt(f"{tema}{asig}", 7, gr)}],
+            mm = oficina.pptx_validate(J._extract_json(J.ai_chat([{"role": "user", "content": oficina.pptx_prompt(f"{tema}{asig}", 7, gr) + J.fm132_ctx("", "presentacion")}],
                                                                  json_mode=True, max_tokens=6000)), tema)
             out["archivos"].append(oficina.build_pptx(mm, sub, J.settings["aula_docente"], J.settings["aula_institucion"], gr))
         out["ok"] = True

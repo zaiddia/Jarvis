@@ -6,6 +6,7 @@ import re
 import threading
 import time
 
+import formas
 import investigar
 import lecciones
 import paginas
@@ -59,8 +60,13 @@ def lessons_voice(text, t):
 
 def _propose_lesson(user, jarvis, correction):
     try:
-        raw = J.ai_chat([{"role": "user", "content": lecciones.propose_prompt(user, jarvis, correction)}], json_mode=True, max_tokens=200)
-        text = str(J._extract_json(raw).get("leccion", "")).strip()
+        tipo = formas.tipo_de(user) or formas.tipo_de(correction)                      # 12.132: ¿corrige cómo hace los talleres, los quices…?
+        raw = J.ai_chat([{"role": "user", "content": formas.prompt_corregir(tipo, user, jarvis, correction) if tipo else lecciones.propose_prompt(user, jarvis, correction)}],
+                        json_mode=True, max_tokens=700 if tipo else 200)
+        d = J._extract_json(raw)
+        if tipo and J.fm132_corregir(user, jarvis, correction, d):
+            return
+        text = str(d.get("leccion", "")).strip()
     except Exception:
         return
     if len(text.split()) < 3:
@@ -78,11 +84,14 @@ def lessons_ctx():
 @J.socketio.on("lessons")
 def handle_lessons(data=None):
     d = data or {}
-    if d.get("delete"):
+    if str(d.get("delete") or "").startswith("forma:"):
+        formas.olvidar(str(d["delete"])[6:])
+    elif d.get("delete"):
         lecciones.delete(str(d["delete"]))
     if d.get("add"):
         lecciones.add(str(d["add"]), "tú")
-    return {"items": lecciones.items[::-1]}
+    return {"items": lecciones.items[::-1] + [{"id": f"forma:{k}", "texto": f"Cómo haces {formas.TIPOS[k][0]}: {'; '.join(v['reglas'])}", "origen": "forma de trabajo", "fecha": v["fecha"]}
+                                              for k, v in formas.data.items()]}
 
 
 # ============================================================================ VIGILANTE DE PÁGINAS WEB
@@ -223,6 +232,7 @@ def handle_tutor_state(data=None):
 
 def teacher_plus_start():
     lecciones.configure(J.CONFIG_DIR)
+    formas.configure(J.CONFIG_DIR)
     paginas.configure(J.CONFIG_DIR)
     threading.Thread(target=J._page_watch_worker, daemon=True, name="vigilante-web").start()
 
