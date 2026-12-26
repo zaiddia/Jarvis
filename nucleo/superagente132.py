@@ -63,6 +63,7 @@ def sa132_stop():
         return False
     sa132["stop"] = True
     J.pr132_stop()
+    J.gy133_stop()
     e = sa132["espera"]
     if e:
         e[1].set()
@@ -242,7 +243,23 @@ def _sa_calcular132(c, p):
     return J.cx104_compute(p["entrada"][:1500])[0]
 
 
-_SA_TOOLS132 = {"buscar": _sa_buscar132, "pagina": _sa_pagina132, "archivos": _sa_archivos132, "leer": _sa_leer132, "programa": _sa_programa132, "calcular": _sa_calcular132,
+def _sa_antigravity132(c, p):
+    if "gravity" not in SA.norm(c.meta):
+        return "el usuario no pidió usar Antigravity; hazlo con las otras herramientas"
+    r = J.gy133_riesgos(p["entrada"], [])
+    if r and not _sa_ask132(f"El superagente enviaría a Google (Antigravity) {r}", p["entrada"][:600]):
+        return "el usuario no dejó enviar eso; quita los nombres de personas"
+    x = J.gy133_run(p["entrada"], paso=lambda s: _sa_paso132(f"Antigravity: {s}"))
+    nuevos = []
+    for f in x["archivos"][:40]:
+        k = c.registrar(f)
+        c.permitidos.add(k)
+        c.creados.append(k)
+        nuevos.append(f"{k} «{os.path.basename(f)}»")
+    return confianza.wrap(x["dicho"][:2000], "ANTIGRAVITY") + (f"\nArchivos nuevos: {'; '.join(nuevos)}" if nuevos else "\nNo dejó archivos.")
+
+
+_SA_TOOLS132 = {"antigravity": _sa_antigravity132, "buscar": _sa_buscar132, "pagina": _sa_pagina132, "archivos": _sa_archivos132, "leer": _sa_leer132, "programa": _sa_programa132, "calcular": _sa_calcular132,
                 "documento": _sa_documento132, "corregir": _sa_corregir132, "orden": _sa_orden132}
 
 
@@ -313,7 +330,7 @@ def sa132_run(meta, t):
             return "Paré porque ya llevaba quince minutos." + hecho()
         _sa_paso132("Pensando el siguiente paso")
         try:
-            p = SA.leer_paso(J._extract_json(J.ai_chat(SA.mensajes(meta, plan, c.hist, c.lista()), json_mode=True, max_tokens=1200)))
+            p = SA.leer_paso(J._extract_json(J.ai_chat(SA.mensajes(meta, plan, c.hist, c.lista(), SA.ANTIGRAVITY if "gravity" in SA.norm(meta) and J.gy133_exe() else ""), json_mode=True, max_tokens=1200)))
         except J.AIError:
             raise
         except Exception:                               # noqa: BLE001

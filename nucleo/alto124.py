@@ -30,7 +30,7 @@ def alto124_go(por="voz"):
         J.socketio.emit("approvals", {"pending": aprobaciones.pending()})
     for fn in (lambda: J.stop_speech(log=False), J.web123_stop, lambda: J.rec123.update(on=False, pasos=[]), lambda: J.live_stop("parada de emergencia"),
                proyectos, permisos, lambda: J.v4_cancel("Parada de emergencia.") if J.cmp4["on"] else None, lambda: J.ex124_stop(), lambda: J.en128_stop(),
-               lambda: J.gr128_stop(acta=False), lambda: J.tw128_stop(), lambda: J.sv131_stop(), lambda: J.sa132_stop(), lambda: J.pr132_stop()):
+               lambda: J.gr128_stop(acta=False), lambda: J.tw128_stop(), lambda: J.sv131_stop(), lambda: J.sa132_stop(), lambda: J.pr132_stop(), lambda: J.gy133_stop()):
         try:
             fn()
         except Exception as e:                          # noqa: BLE001

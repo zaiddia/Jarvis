@@ -157,6 +157,15 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Encargarle trabajos a Google Antigravity (v12.133)
+
+«Crea un juego de fracciones con Antigravity»: Jarvis le pasa el trabajo al Antigravity de Google que tengas instalado y te avisa al terminar. Sirve para páginas, juegos y programas de varios archivos. «Antigravity, ponle más colores» sigue el último trabajo; «superagente: … con Antigravity» lo combina con lo demás.
+
+- **Para activarlo (una vez).** En PowerShell: `winget install Google.AntigravityCLI`. En una ventana nueva escribe `agy` y entra con tu cuenta de Google. Jarvis no ve tu clave ni toca tu sesión. «¿Está listo Antigravity?» lo comprueba.
+- **Qué puede tocar.** Cada trabajo va en una carpeta nueva (Documentos › Jarvis › Antigravity) y en el modo que solo aprueba editar archivos. Ejecutar comandos o leer otras carpetas queda negado, salvo que tú lo hayas permitido en los ajustes de Antigravity. Si está configurado para hacer todo sin preguntar, Jarvis no lo usa.
+- **Qué va a Google.** Lo que le pides. Si lleva archivos o nombres de tus estudiantes, Jarvis te pregunta antes.
+- **Cupo.** Gasta el de tu cuenta («¿cuánto me queda de Antigravity?»). No reemplaza a la IA de Jarvis: los términos de Google permiten encargarle trabajos, pero no usarlo como motor de otro asistente. Para eso está la clave de Gemini.
+
 ## Superagente, programas para tus archivos y formas de trabajo (v12.132)
 
 - **Superagente.** «Busca tres talleres de fracciones, arma uno con lo mejor y guárdalo en Word»: un solo encargo de principio a fin. Hace el plan, busca y lee, crea los documentos, abre lo que quedó para revisarlo y arregla lo que falte antes de decir que terminó. Se ve en el HUD y se para con «para el superagente». Lo que envía, borra o no pediste con esas palabras espera tu «sí». Hasta 25 pasos o 15 minutos. Usa más consultas que una orden normal, y con una IA pequeña en tu PC los encargos largos salen peor.

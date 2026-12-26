@@ -11,7 +11,7 @@ import agentico as AG
 
 norm = AG.norm
 MAX_PASOS, MAX_SEG, MAX_REVISIONES = 25, 900, 2
-TOOLS = ("buscar", "pagina", "archivos", "leer", "programa", "calcular", "documento", "corregir", "orden", "final")
+TOOLS = ("buscar", "pagina", "archivos", "leer", "programa", "calcular", "documento", "corregir", "orden", "antigravity", "final")
 A_LA_VEZ = ("buscar", "pagina")
 
 # ============================================================================ ¿ES PARA ÉL?
@@ -76,9 +76,13 @@ def plan_limpio(d):
     return {"pasos": pasos, "listo": f("listo_cuando", 5), "falta": str(d.get("falta") or "").strip()[:240]} if pasos else None
 
 
-def mensajes(meta, plan, hist, archivos):
+ANTIGRAVITY = """
+- antigravity: le pasa a Google Antigravity la creación de una página, juego o programa de varios archivos (tarda minutos y gasta el cupo del usuario: una sola vez y con todo el detalle en "entrada")."""
+
+
+def mensajes(meta, plan, hist, archivos, extra=""):
     """hist: [(paso, resultado)]. Los tres últimos resultados van largos; de los viejos, el comienzo: así cada consulta no crece sin parar."""
-    m = [{"role": "system", "content": SYSTEM},
+    m = [{"role": "system", "content": SYSTEM + extra},
          {"role": "user", "content": f"Objetivo: {meta}\nPlan: {'; '.join(plan['pasos'])}\nEstá listo cuando: {'; '.join(plan['listo']) or 'se cumple el objetivo'}" + (f"\nArchivos: {archivos}" if archivos else "")}]
     for i, (p, r) in enumerate(hist):
         m.append({"role": "assistant", "content": json.dumps(p, ensure_ascii=False)})

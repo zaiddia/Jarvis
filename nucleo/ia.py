@@ -1306,6 +1306,7 @@ def clear_memory():
 
 # Resumen de todo lo que Jarvis sabe hacer (para mostrarlo en Ajustes › Acerca de).
 CAPABILITIES = [
+    ("Antigravity de Google (12.133)", ["crea un juego de fracciones con Antigravity", "Antigravity, ponle más colores", "¿está listo Antigravity?", "¿cuánto me queda de Antigravity?", "para Antigravity"]),
     ("Superagente (12.132)", ["busca tres talleres de fracciones, arma uno con lo mejor y guárdalo en Word", "superagente: compara estos dos documentos y haz un informe en PDF", "¿cómo va el superagente?", "para el superagente"]),
     ("Programas para tus archivos (12.132)", ["une todos los Excel de la carpeta Notas en uno", "cambia el nombre a las fotos de Descargas por la fecha", "muéstrame el programa que hiciste"]),
     ("Buscar dentro de tus archivos (12.132)", ["¿en qué documento hablé de la salida al museo?", "autoriza la carpeta Colegio para buscar", "¿en qué carpetas buscas?", "borra el índice"]),
