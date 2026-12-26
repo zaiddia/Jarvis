@@ -19,9 +19,24 @@ a = sys.argv[1:]
 if a[0] == "--version": print("agy version 1.5.20"); sys.exit()
 if a[0] == "login": sys.exit(0)
 if a[0] == "usage": print(json.dumps({"groups": [{"display_name": "Gemini", "buckets": [{"window": "weekly", "remaining_fraction": 0.42}]}]})); sys.exit()
+if "--input-format" in a:
+    modo, n = os.environ.get("MODO", ""), 0
+    def di(ev, **k): print(json.dumps({"event": ev, "conversation_id": "conv-123456", ev: k}), flush=True)
+    di("init", cwd=os.getcwd(), permission_mode="always-proceed" if modo == "abierto" else "request-review")
+    for l in sys.stdin:
+        x = json.loads(l)["message"]["content"]; n += 1
+        open(os.environ["VISTO"], "a", encoding="utf-8").write(json.dumps({"args": a, "cwd": os.getcwd(), "pid": os.getpid(), "txt": x}) + "\n")
+        marca = os.environ["VISTO"] + ".cayo"
+        if modo == "nunca" or modo == "cae" and n == 2 and not os.path.exists(marca): open(marca, "w").close(); sys.exit(1)
+        if modo == "cupo": di("result", status="ERROR", error="Individual quota reached."); continue
+        if modo == "lento": time.sleep(30)
+        open("index.html", "a", encoding="utf-8").write("<p>más</p>")
+        di("result", status="SUCCESS", response=f"Listo {n} ñ.")
+    sys.exit()
 open(os.environ["VISTO"], "a", encoding="utf-8").write(json.dumps({"args": a, "cwd": os.getcwd(), "env": sorted(os.environ)}) + "\n")
 modo = os.environ.get("MODO", "")
 def di(ev, **k): print(json.dumps({"event": ev, "conversation_id": "conv-123456", ev: k}), flush=True)
+if modo == "nunca": modo = ""
 if modo == "auth": di("result", status="ERROR", conversation_id="", error="authentication failed or timed out"); sys.exit(1)
 if modo == "cupo": di("result", status="ERROR", error="Individual quota reached. Resets in 3h."); sys.exit(3)
 di("init", cwd=os.getcwd(), permission_mode="always-proceed" if modo == "abierto" else "request-review")

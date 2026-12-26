@@ -9,6 +9,7 @@ Este programa no hace nada por sí mismo: le pasa la orden al Jarvis que está a
 la dirección local y con un código secreto que solo tu usuario de Windows puede leer. Jarvis aplica las
 mismas reglas que con el celular: nada de apagar, cerrar programas, escribir en ventanas ni borrar datos.
 """
+import io
 import json
 import os
 import sys
@@ -19,7 +20,7 @@ VERSION = "1"
 
 
 def _config_dir():
-    here = os.path.dirname(os.path.abspath(__file__))
+    here = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
     if os.path.exists(os.path.join(here, "portable")):
         return os.path.join(here, "datos")
     base = os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), ".config")
@@ -68,6 +69,25 @@ TOOLS = [
 ]
 
 
+def _flujos():
+    """12.134: la entrada y la salida, siempre en UTF-8. El .exe de Jarvis es una app sin consola y Windows no le abre estos canales:
+    se toman directamente los que le dejó la otra IA."""
+    out = []
+    for std, nombre, modo in ((-10, "stdin", "rb"), (-11, "stdout", "wb")):
+        b = getattr(getattr(sys, nombre), "buffer", None)
+        if b is None and sys.platform == "win32":
+            import ctypes
+            import msvcrt
+            k = ctypes.WinDLL("kernel32")
+            k.GetStdHandle.restype = ctypes.c_void_p
+            k.GetStdHandle.argtypes = [ctypes.c_ulong]
+            b = os.fdopen(msvcrt.open_osfhandle(k.GetStdHandle(std & 0xFFFFFFFF), os.O_RDONLY if modo == "rb" else 0), modo)
+        if b is not None:
+            out.append(io.TextIOWrapper(b, encoding="utf-8", errors="replace", newline="\n"))
+    if len(out) == 2:
+        sys.stdin, sys.stdout = out
+
+
 def _reply(i, result=None, error=None):
     msg = {"jsonrpc": "2.0", "id": i}
     if error:
@@ -79,6 +99,7 @@ def _reply(i, result=None, error=None):
 
 
 def main():
+    _flujos()
     for line in sys.stdin:
         try:
             msg = json.loads(line)

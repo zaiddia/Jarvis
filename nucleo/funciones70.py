@@ -553,21 +553,20 @@ def api_mcp():
         J.log_terminal(f"Desde otra IA (MCP): {texto}", "MCP")
         J._tl.via = "mcp"                              # otra IA no puede aprobar lo que Jarvis pide
         try:
-            return {"text": J.telegram_run(texto)}
+            return {"text": J.mcp_sin_nombres134(J.telegram_run(texto))}
         finally:
             J._tl.via = None
     if tool == "jarvis_decir" and texto:
         J.reply(texto, "MCP")
         return {"text": "Dicho."}
     if tool == "jarvis_estado":
-        return {"text": J.jarvis_status_text()}
+        return {"text": J.mcp_sin_nombres134(J.jarvis_status_text())}
     return {"text": "Herramienta desconocida o sin texto.", "error": True}
 
 
 @J.socketio.on("mcp_info")
 def handle_mcp_info(data=None):
-    py = sys.executable.replace("pythonw.exe", "python.exe")
-    cfg = {"mcpServers": {"jarvis": {"command": py, "args": [os.path.join(J.APP_DIR, "jarvis_mcp.py")]}}}
+    cfg = {"mcpServers": {"jarvis": J.mcp_enlace134()}}
     return {"status": J.mcp_hub.status(), "claude_config": json.dumps(cfg, indent=2, ensure_ascii=False),
             "server": bool(J.settings["mcp_server_enabled"])}
 

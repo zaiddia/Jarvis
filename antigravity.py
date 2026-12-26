@@ -26,7 +26,7 @@ _PRE = re.compile(rf"^(?:jarvis[\s,]+)?(?:(?:usa|abre|pidele a|dile a|encargale 
 _POST = re.compile(rf"[\s,]*\b(?:con|usando|en|por medio de) {_N}\s*$")
 _VERBO = re.compile(r"^(?:haz\w*|hace\w*|crea\w*|arma\w*|programa\w*|construy\w*|diseña\w*|disena\w*|escrib\w*|desarroll\w*|prepara\w*|genera\w*|mejora\w*|corrig\w*|corrij\w*|arregl\w*|cambi\w*|agreg\w*|añad\w*|anad\w*|pon\w*|quit\w*|revis\w*|explic\w*|convi\w*|sig\w*|haga\w*|cree\w*)\b")
 _AJUSTE = re.compile(r"^(?:cambi\w*|corrig\w*|corrij\w*|arregl\w*|agreg\w*|añad\w*|anad\w*|pon(?:le|lo|la|les)?|quit\w*|mejora(?:lo|la|le)|sig(?:ue|a)|haz(?:lo|la|le)|que (?:sea|tenga|quede|funcione|se vea))\b")
-_ESTADO = re.compile(rf"^(?:jarvis )?(?:esta (?:listo|lista|instalado|conectado) {_N}|{_N} esta (?:listo|instalado|conectado)|tengo {_N}|como va {_N}|revisa {_N})$")
+_ESTADO = re.compile(rf"^(?:jarvis )?(?:esta (?:listo|lista|instalado|conectado) {_N}|{_N} esta (?:listo|instalado|conectado)|estas conectado (?:con|a) {_N}|tengo {_N}|como va {_N}|revisa {_N})$")
 _CUPO = re.compile(rf"^(?:jarvis )?(?:cuanto (?:me )?queda (?:de|en) {_N}|(?:que )?cupo (?:tengo |me queda )?(?:de|en) {_N}|cuanto (?:he usado|llevo usado) de {_N})$")
 _PARA = re.compile(rf"^(?:jarvis )?(?:para|deten|cancela|frena) (?:a )?{_N}$")
 _OTRO = re.compile(r"^(?:super ?agente|encargate|busca|investiga|averigua|que es|como (?:se|puedo|funciona|instalo)|para que|cuanto|instala|desinstala|actualiza|cierra)\b")
@@ -67,6 +67,68 @@ def con_archivos(pedido):
     """¿Habla de lo que subiste al chat?"""
     return bool(re.search(r"\b(?:est[aeo]s?|es[aeo]s?|mi|mis|el|la) (?:archivos?|codigo|programa|pagina|juego|proyecto|imagen(?:es)?|documentos?)\b.{0,30}(?:que (?:subi|te pase|adjunte))?|\badjunt", norm(pedido))
                 and re.search(r"\b(?:este|esta|esto|estos|estas|ese|esa|esos|esas|subi|pase|adjunt\w*)\b", norm(pedido)))
+
+
+# ============================================================================ 12.134: LA CONEXIÓN QUE SE QUEDA
+_CON = re.compile(rf"^(?:jarvis )?(?:(?:conectate|conecta|quedate conectado|mantente conectado|deja la conexion abierta|abre (?:una |la )?(?:sesion|conexion))(?: siempre| permanentemente| de forma permanente)? (?:con|a|de) {_N}|deja {_N} conectado)(?: siempre| permanentemente| de forma permanente)?$")
+_DES = re.compile(rf"^(?:jarvis )?(?:desconectate|desconecta|cierra (?:la )?(?:sesion|conexion))(?: de| con| a)? {_N}$")
+_DES_CORTO = re.compile(r"^(?:jarvis )?desconectate$")
+_PUENTE = re.compile(rf"^(?:jarvis )?(?:deja|permite)(?:le)? (?:que |a )?{_N}(?: que)? (?:use|usar|usarte|controle|le hable|hablar|te use|te hable|te de ordenes|darte ordenes)(?: a| con)?(?: jarvis)?$")
+_SIN_PUENTE = re.compile(rf"^(?:jarvis )?(?:no (?:dejes|permitas) que {_N} (?:use a jarvis|te use|te hable|te de ordenes)|quita a jarvis de {_N})$")
+_CLITICO = re.compile(r"^(?:ponle|agregale|anadele|quitale|cambiale|corrigele|arreglale|hazle|hazl[oa] mas|que (?:sea|tenga|quede|funcione|se vea))\b")
+_COSA = re.compile(r"\b(?:titulos?|color(?:es)?|fondo|boton(?:es)?|sonidos?|letras?|pagina|juego|preguntas?|nivel(?:es)?|textos?|imagen(?:es)?|dibujos?|menu|puntajes?|puntos|cronometro|animacion(?:es)?|tamano|respuestas?|instrucciones|index|programa|codigo)\b")
+_AJENO = re.compile(r"\b(?:volumen|brillo|musica|cancion|temporizador|alarma|recordatorio|notas?|agenda|lista|microfono|fondo de pantalla|quiz|taller|word|excel|presentacion|diapositivas?|correo|voz|tareas?|curso|estudiantes?)\b")
+
+
+def orden_sesion(texto, fija=False, cerca=False):
+    """→ "conecta" · "desconecta" · "puente" · "sin_puente" · ("ajusta", pedido) · None.
+    fija: hay conexión puesta. cerca: lo último de lo que hablaron fue un trabajo de Antigravity; solo así un cambio sin nombrarlo es para él."""
+    crudo = re.sub(r"\s+", " ", unicodedata.normalize("NFC", str(texto or ""))).strip()
+    t = re.sub(r"[¿?¡!.,]", "", norm(crudo)).strip()
+    for rx, k in ((_CON, "conecta"), (_DES, "desconecta"), (_PUENTE, "puente"), (_SIN_PUENTE, "sin_puente")):
+        if rx.match(t):
+            return k
+    if not fija:
+        return None
+    if _DES_CORTO.match(t):
+        return "desconecta"
+    if not cerca or "gravity" in t or len(t) > 600 or crudo.endswith("?"):
+        return None
+    n = re.sub(r"^(?:jarvis |y |ahora |tambien |y ahora |mejor )+", "", t)
+    if _CLITICO.match(n) or _AJUSTE.match(re.sub(r"^mejora\b", "cambia", n)) and _COSA.search(n) and not _AJENO.search(n):
+        p = re.sub(r"(?i)^(?:(?:jarvis|y|ahora|tambi[eé]n|mejor)[\s,]+)+", "", crudo).strip(" ,.")
+        return ("ajusta", p) if len(p) > 5 else None
+    return None
+
+
+def comando_sesion(exe, ver=(0, 0, 0), conversacion=""):
+    """El mismo modo y los mismos permisos que un trabajo suelto, pero atendiendo un pedido tras otro."""
+    c = comando(exe, "", ver, conversacion)
+    i = c.index("--print-timeout")
+    del c[i:i + 2]                                      # el tiempo de cada pedido lo cuida Jarvis
+    return [c[0], "--input-format", "stream-json", *c[3:]]
+
+
+def linea_pedido(txt):
+    return (json.dumps({"event": "user", "message": {"content": txt}}, ensure_ascii=False) + "\n").encode("utf-8")
+
+
+def definitiva(why):
+    """¿Esa falla no se arregla abriendo otra vez?"""
+    return any(x in why for x in ("cupo", "suspendido", "versión de Antigravity es vieja"))
+
+
+def config_mcp(texto, entrada):
+    """El archivo de conectores de Antigravity con Jarvis puesto (o quitado, si entrada es None) y lo demás igual. Lanza ValueError si no se entiende."""
+    d = json.loads(texto) if str(texto or "").strip() else {}
+    if not isinstance(d, dict) or not isinstance(d.get("mcpServers", {}), dict):
+        raise ValueError("no es una lista de conectores")
+    s = dict(d.get("mcpServers") or {})
+    if entrada is None:
+        s.pop("jarvis", None)
+    else:
+        s["jarvis"] = {**(s.get("jarvis") if isinstance(s.get("jarvis"), dict) else {}), **entrada}
+    return json.dumps({**d, "mcpServers": s}, ensure_ascii=False, indent=2) + "\n"
 
 
 # ============================================================================ CÓMO SE ABRE

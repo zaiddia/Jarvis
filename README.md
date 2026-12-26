@@ -157,6 +157,13 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Conexión permanente con Antigravity (v12.134)
+
+- **«Conéctate con Antigravity».** Los trabajos van por una sola sesión abierta: después de uno puedes decir «ahora ponle sonido» o «cambia el título» sin nombrarlo. Queda puesta aunque reinicies; «desconéctate de Antigravity» la quita. Tras 20 minutos sin uso se cierra y vuelve sola al siguiente pedido.
+- **Se reconecta sola.** Si la sesión se cae a mitad de un pedido, Jarvis la abre otra vez y sigue; si tampoco sirve, hace el trabajo como en la 12.133. Si Google pide entrar de nuevo, te avisa: ese paso solo lo haces tú.
+- **«Deja que Antigravity use a Jarvis».** Desde Antigravity: «pídele a Jarvis que me recuerde esto mañana». Jarvis se agrega a los conectores de Antigravity (`~/.gemini/config/mcp_config.json`, con copia de lo que había). Mismas reglas que el celular: no aprueba permisos ni borra. Lo que Jarvis conteste llega a Google; si trae nombres de tus estudiantes, no lo comparte. «No dejes que Antigravity te use» lo quita.
+- **Arreglado:** «Dejar que otras IA usen Jarvis» no servía con el ejecutable de Windows y mandaba mal las tildes. Si ya lo habías puesto en Claude Desktop, copia de nuevo la configuración desde Ajustes.
+
 ## Encargarle trabajos a Google Antigravity (v12.133)
 
 «Crea un juego de fracciones con Antigravity»: Jarvis le pasa el trabajo al Antigravity de Google que tengas instalado y te avisa al terminar. Sirve para páginas, juegos y programas de varios archivos. «Antigravity, ponle más colores» sigue el último trabajo; «superagente: … con Antigravity» lo combina con lo demás.

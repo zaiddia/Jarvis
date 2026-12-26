@@ -28,7 +28,7 @@ def gy133_exe():
     return gy133["exe"] or GR.buscar_exe(shutil.which)
 
 
-def _gy_corto133(args, seg=25):
+def gy133_corto(args, seg=25):
     """Una consulta rápida (versión, sesión, cupo). → (código, texto)"""
     try:
         r = subprocess.run(args, capture_output=True, timeout=seg, stdin=subprocess.DEVNULL, env=GR.entorno(os.environ), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -41,7 +41,7 @@ def gy133_jobs():
     return [{"t": f"Antigravity: {gy133['pedido'][:60]}", "s": int(time.time() - gy133["t"]), "parar": "Parar", "ev": "antigravity_parar", "paso": gy133["paso"]}] if gy133["on"] else []
 
 
-def _gy_mata133(p):
+def gy133_mata(p):
     try:
         import psutil
         hijos = psutil.Process(p.pid).children(recursive=True)
@@ -59,7 +59,7 @@ def gy133_stop():
         return False
     gy133["stop"] = True
     if gy133["proc"]:
-        _gy_mata133(gy133["proc"])
+        gy133_mata(gy133["proc"])
     return True
 
 
@@ -82,6 +82,42 @@ def gy133_ultimo():
         return None
 
 
+def gy133_ve(m, paso):
+    """Lo nuevo que dijo Antigravity, a la pantalla."""
+    gy133["paso"] = m.paso
+    paso(m.paso)
+    J._emit_jobs()
+
+
+def _gy_suelto133(exe, ver, carpeta, txt, conv, paso):
+    """Un trabajo en su propio proceso. → (lo que dijo, código, errores, permisos abiertos)"""
+    p = gy133["proc"] = subprocess.Popen(GR.comando(exe, txt, ver, conv), cwd=carpeta, env=GR.entorno(os.environ), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    m, err, abierto = GR.Marcha(), [], []
+
+    def lee():
+        for raw in p.stdout:
+            if m.linea(raw.decode("utf-8", "replace")) and not abierto:
+                if m.permiso in GR.ABIERTOS:            # algo en sus ajustes le quitó los permisos: así no trabaja con Jarvis
+                    abierto.append(1)
+                    gy133_mata(p)
+                gy133_ve(m, paso)
+
+    def lee_err():
+        for raw in p.stderr:
+            err.append(raw.decode("utf-8", "replace"))
+            del err[:-40]
+    hs = [threading.Thread(target=f, daemon=True) for f in (lee, lee_err)]
+    [h.start() for h in hs]
+    while p.poll() is None:
+        if gy133["stop"] or J.alto124["on"] or time.time() - gy133["t"] > GR.MAX_SEG + 60:
+            gy133_mata(p)
+            break
+        time.sleep(0.05)
+    [h.join(5) for h in hs]
+    return m, p.returncode, err, abierto
+
+
 def gy133_run(pedido, adj=(), sigue=None, paso=lambda s: None):
     """Hace el trabajo. → {"dicho", "archivos", "carpeta", "negado"}. Lanza ValueError con lo que pasó."""
     exe = gy133_exe()
@@ -92,7 +128,7 @@ def gy133_run(pedido, adj=(), sigue=None, paso=lambda s: None):
     gy133.update(on=True, stop=False, proc=None, pedido=pedido, paso="Abriendo Antigravity", t=time.time())
     J._emit_jobs()
     try:
-        ver = GR.version(_gy_corto133([exe, "--version"])[1])
+        ver = GR.version(gy133_corto([exe, "--version"])[1])
         if sigue:
             carpeta = sigue["carpeta"]
         else:
@@ -105,33 +141,8 @@ def gy133_run(pedido, adj=(), sigue=None, paso=lambda s: None):
         for it in adj:
             shutil.copyfile(it["ruta"], OR.libre(carpeta, adjuntos.safe_name(it["nombre"])))
         antes = {p: os.path.getmtime(p) for p in GR.archivos(carpeta)}
-        cmd = GR.comando(exe, GR.prompt(pedido, [x["nombre"] for x in adj], bool(sigue)), ver, (sigue or {}).get("conv", ""))
-        p = gy133["proc"] = subprocess.Popen(cmd, cwd=carpeta, env=GR.entorno(os.environ), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        m, err = GR.Marcha(), []
-        abierto = []
-
-        def lee():
-            for raw in p.stdout:
-                if m.linea(raw.decode("utf-8", "replace")) and not abierto:
-                    if m.permiso in GR.ABIERTOS:        # algo en sus ajustes le quitó los permisos: así no trabaja con Jarvis
-                        abierto.append(1)
-                        _gy_mata133(p)
-                    gy133["paso"] = m.paso
-                    paso(m.paso)
-                    J._emit_jobs()
-
-        def lee_err():
-            for raw in p.stderr:
-                err.append(raw.decode("utf-8", "replace"))
-                del err[:-40]
-        hs = [threading.Thread(target=f, daemon=True) for f in (lee, lee_err)]
-        [h.start() for h in hs]
-        while p.poll() is None:
-            if gy133["stop"] or J.alto124["on"] or time.time() - gy133["t"] > GR.MAX_SEG + 60:
-                _gy_mata133(p)
-                break
-            time.sleep(0.05)
-        [h.join(5) for h in hs]
+        txt = GR.prompt(pedido, [x["nombre"] for x in adj], bool(sigue))
+        m, code, err, abierto = J.gy134_turno(exe, ver, carpeta, txt, (sigue or {}).get("conv", ""), paso) or _gy_suelto133(exe, ver, carpeta, txt, (sigue or {}).get("conv", ""), paso)
         if abierto:
             raise ValueError("Tu Antigravity está configurado para hacer todo sin preguntar, y así no lo uso. Ábrelo, escribe /permissions y vuelve a los permisos normales")
         if gy133["stop"] or J.alto124["on"]:
@@ -142,7 +153,7 @@ def gy133_run(pedido, adj=(), sigue=None, paso=lambda s: None):
             os.makedirs(J.CONFIG_DIR, exist_ok=True)
             with open(_gy_cfg133(), "w", encoding="utf-8") as f:
                 json.dump({"carpeta": carpeta, "conv": m.conv, "pedido": pedido[:200]}, f, ensure_ascii=False)
-        why = GR.falla(m.res, p.returncode, " ".join(err))
+        why = GR.falla(m.res, code, " ".join(err))
         if why:
             if not fs:
                 try:
@@ -155,6 +166,7 @@ def gy133_run(pedido, adj=(), sigue=None, paso=lambda s: None):
             dicho = "Se acabó el tiempo y quedó a medias. " + dicho
         J.generated_files.update(nuevos)
         bitacora.add(f"Antigravity: {pedido[:80]} ({len(nuevos)} archivos)", "archivo")
+        J.gy134.update(cerca=2, t=time.time())          # lo que sigue puede ser «ahora ponle sonido»
         return {"dicho": dicho, "archivos": nuevos, "carpeta": carpeta, "negado": m.negado}
     finally:
         gy133.update(on=False, proc=None, paso="")
@@ -187,8 +199,8 @@ def gy133_riesgos(pedido, adj):
     return " y ".join(x)
 
 
-def antigravity133_voice(text, t):
-    o = GR.orden(text)
+def antigravity133_voice(text, t, o=None):
+    o = o or GR.orden(text)
     if not o or getattr(J._tl, "via", None) in ("enlace", "mcp", "tarea") or getattr(J._tl, "sa132", False):
         return False
     if o[0] == "para":
@@ -203,12 +215,12 @@ def antigravity133_voice(text, t):
         return True
     if o[0] in ("estado", "cupo"):
         def mira():
-            if _gy_corto133([exe, "login", "--status"])[0] != 0:
+            if gy133_corto([exe, "login", "--status"])[0] != 0:
                 J.notify("Antigravity está instalado, pero no has entrado con tu cuenta. En PowerShell escribe agy y entra con Google.", "ANTIGRAVITY")
                 return
-            q = GR.cupo(_gy_corto133([exe, "usage", "--json"])[1])
-            v = ".".join(map(str, GR.version(_gy_corto133([exe, "--version"])[1])))
-            J.notify((f"Te queda de Antigravity: {q}." if q else "No pude leer el cupo. Míralo en Antigravity con /usage.") if o[0] == "cupo" else f"Antigravity está listo (versión {v})." + (f" Te queda: {q}." if q else ""), "ANTIGRAVITY")
+            q = GR.cupo(gy133_corto([exe, "usage", "--json"])[1])
+            v = ".".join(map(str, GR.version(gy133_corto([exe, "--version"])[1])))
+            J.notify((f"Te queda de Antigravity: {q}." if q else "No pude leer el cupo. Míralo en Antigravity con /usage.") if o[0] == "cupo" else f"Antigravity está listo (versión {v}){', con la conexión puesta' if J.gy134['fija'] else ''}." + (f" Te queda: {q}." if q else ""), "ANTIGRAVITY")
         J.reply("Lo reviso.", "ANTIGRAVITY")
         J.start_job("Revisando Antigravity", mira, "antigravity")
         return True
@@ -248,4 +260,4 @@ def antigravity133_voice(text, t):
     return True
 
 
-__all__ = ["gy133", "gy133_exe", "gy133_jobs", "gy133_stop", "handle_antigravity_parar", "gy133_ultimo", "gy133_run", "gy133_cuenta", "gy133_riesgos", "antigravity133_voice"]
+__all__ = ["gy133", "gy133_exe", "gy133_corto", "gy133_mata", "gy133_ve", "gy133_jobs", "gy133_stop", "handle_antigravity_parar", "gy133_ultimo", "gy133_run", "gy133_cuenta", "gy133_riesgos", "antigravity133_voice"]

@@ -68,6 +68,13 @@ if errorlevel 1 (
   goto :fallo
 )
 rem El .env nunca se mete dentro del paquete: se copia al lado del ejecutable.
+if not exist "tests\comprobar_mcp_exe.py" goto :sin_mcp
+python tests\comprobar_mcp_exe.py dist\jarvis\jarvis.exe
+if errorlevel 1 (
+  echo ERROR: el ejecutable no contesta a otras IA.
+  goto :fallo
+)
+:sin_mcp
 if exist ".env" copy /y ".env" "dist\jarvis\" >nul
 rem El orbe de la barra de tareas (mod de Windhawk) va al lado, para copiarlo desde Ajustes.
 if exist "windhawk" xcopy /e /i /y /q "windhawk" "dist\jarvis\windhawk" >nul

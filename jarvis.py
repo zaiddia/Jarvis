@@ -29,6 +29,9 @@ if len(sys.argv) > 2 and sys.argv[1] == "--calc104":   # 12.104: el proceso apar
 if len(sys.argv) > 3 and sys.argv[1] == "--calc104serve":   # 12.107: el mismo, pero se queda abierto y ya cargado
     import calcexacto
     sys.exit(calcexacto.serve(sys.argv[2], sys.argv[3]))
+if sys.argv[1:2] == ["--mcp"]:                          # 12.134: otra IA (Antigravity, Claude Desktop) hablando con el Jarvis que ya está abierto
+    import jarvis_mcp
+    sys.exit(jarvis_mcp.main())
 if len(sys.argv) > 2 and sys.argv[1] == "--prog132":    # 12.132: el proceso aparte de los programas con tus archivos
     import programas
     sys.exit(programas.main(sys.argv[2]))
@@ -62,7 +65,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.133"
+VERSION = "12.134"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1902,7 +1905,7 @@ def process_command(text):
             return
         if encargos128_voice(text, t):                # 12.128: «encárgate de A, B y C», «cancela la tarea 2»
             return
-        if antigravity133_voice(text, t):             # 12.133: «crea un juego de fracciones con Antigravity»
+        if antisesion134_voice(text, t) or antigravity133_voice(text, t):             # 12.133: «crea un juego de fracciones con Antigravity»
             return
         if indice132_voice(text, t) or formas132_voice(text, t) or superagente132_voice(text, t) or programas132_voice(text, t):   # 12.132
             return
@@ -3003,6 +3006,7 @@ from nucleo.formas132 import *  # noqa: F401,F403,E402
 from nucleo.indice132 import *  # noqa: F401,F403,E402
 from nucleo.superagente132 import *  # noqa: F401,F403,E402
 from nucleo.antigravity133 import *  # noqa: F401,F403,E402
+from nucleo.antisesion134 import *  # noqa: F401,F403,E402
 from nucleo.orbe89 import *  # noqa: F401,F403,E402
 from nucleo.conexion93 import *  # noqa: F401,F403,E402
 from nucleo.maravillas94 import *  # noqa: F401,F403,E402
@@ -3295,6 +3299,7 @@ def main():
         threading.Timer(6.0, of_boot).start()                # 12.89: el orbe flotante, si está encendido
         threading.Timer(40.0, pu96_start).start()            # 12.96: vigilante de internet, del wifi y fondo del día
         threading.Timer(45.0, vl101_start).start()           # 12.101: recordatorio de los oficios de la casa
+        threading.Timer(60.0, gy134_inicio).start()          # 12.134: la conexión con Antigravity, si la dejaste puesta
         threading.Timer(240.0, ix132_refresh).start()        # 12.132: el índice de tus archivos, al día
         threading.Timer(75.0, cxw_warm).start()              # 12.107: la calculadora exacta, abierta y cargada
         threading.Timer(25.0, perezoso.resolve_all).start()   # 12.93: lo pesado, ya con Jarvis abierto y en segundo plano
