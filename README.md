@@ -157,6 +157,15 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Superagente de largo aliento y calificar con tu criterio (v12.136)
+
+- **El superagente guarda su avance.** Después de cada paso queda guardado en tu PC (cifrado si tus datos lo están). Si se apaga el equipo o lo paras, «sigue el superagente» retoma donde iba; «olvida ese encargo» lo borra. Un envío o una orden que se cortó a la mitad no se repite: te lo dice para que lo compruebes.
+- **Espera en vez de rendirse.** Si se cae el internet, el servicio de la IA o se acaba el cupo, espera hasta 6 horas y sigue solo (con el PC y Jarvis encendidos). Hasta 60 pasos o 2 horas de trabajo; la espera no cuenta. Más pasos son más consultas a tu IA.
+- **Cambios a mitad de camino.** «Superagente, mejor que sea para 9A» entra en el siguiente paso, y también corrige lo que ya había hecho.
+- **«Aprende a calificar como yo».** Le muestras de 3 a 5 trabajos y le dices tu nota y por qué. Jarvis no te adelanta la suya, así la coincidencia que te muestra es real. Después, cada vez que corriges una nota («yo le pondría 3,5 porque…») aprende. Es por asignatura y no guarda fotos ni el nombre del estudiante. «¿Qué tanto coincides conmigo?» lo mide.
+- **Notas con evidencia.** Cada nota cita lo que el estudiante escribió. Si la IA no está segura o la nota queda entre perder y pasar, revisa otra vez por su cuenta; si las dos no coinciden, decides tú y no se propone ninguna.
+- **«Califica los trabajos de la carpeta Fracciones de 7A».** Un trabajo por archivo (foto o PDF con el nombre del estudiante, hasta 45). Deja una tabla en Excel con las dudosas primero. Ninguna nota se anota sin tu «sí». Las fotos van a la IA de visión que tengas configurada, igual que al revisar un trabajo suelto.
+
 ## Correcciones de Antigravity y respuestas honestas (v12.135)
 
 - **Entiende más formas de pedir un cambio.** «Agrega dos restas al último trabajo de Antigravity», «incluye tres ejercicios más» o «en Antigravity cambia el título» van al mismo trabajo. Justo después de un trabajo no hace falta nombrarlo, aunque no hayas dicho «conéctate».

@@ -463,10 +463,23 @@ def review_work(path, estudiante="", que="", clave="", grado="", asignatura=""):
         raise ValueError(err)
     pages = path if isinstance(path, (list, tuple)) else [path]
     path = pages[0]
-    prompt = revision.build_prompt(que, clave, grado, estudiante) + J.area_hint(asignatura) + J.lessons_ctx()   # 10.4: según el área
+    prompt = revision.build_prompt(que, clave, grado, estudiante) + J.area_hint(asignatura) + J.lessons_ctx() + J.cr136_ctx(asignatura)   # 12.136: tu criterio · 10.4: según el área
     if len(pages) > 1:                                 # 12.3: un taller de varias páginas
         prompt += (f" El trabajo tiene {len(pages)} páginas: te llegan como {len(pages)} imágenes, en orden. Revísalas TODAS como un solo "
                    "trabajo y da una sola nota; en los aciertos y errores di la página («p. 2, punto 3»).")
+    res = _review_once136(cfg, prompt, pages)
+    if cfg["kind"] != "ollama":
+        res = J.cr136_segunda(res, lambda: _review_once136(cfg, prompt + " Esta es una segunda revisión, independiente: empieza por el final del trabajo y comprueba cada punto por tu cuenta.", pages))
+    doc = ""
+    if res["legible"] and J.Document is not None and not J.cr136["on"]:      # 12.136: en los ejemplos para aprender no se adelanta la nota
+        doc = revision.save_docx(res, path, J.settings["output_dir"], J.Document, estudiante,
+                                 aula.data.get("activo", ""), que, J.settings["aula_docente"])
+        J.generated_files.add(doc)
+    return res, doc
+
+
+def _review_once136(cfg, prompt, pages):
+    path = pages[0]
     msgs = [{"role": "user", "content": prompt}]
     J.thinking += 1
     J.refresh_mode()
@@ -484,13 +497,7 @@ def review_work(path, estudiante="", que="", clave="", grado="", asignatura=""):
     finally:
         J.thinking -= 1
         J.refresh_mode()
-    res = revision.validate(J._extract_json(raw))
-    doc = ""
-    if res["legible"] and J.Document is not None:
-        doc = revision.save_docx(res, path, J.settings["output_dir"], J.Document, estudiante,
-                                 aula.data.get("activo", ""), que, J.settings["aula_docente"])
-        J.generated_files.add(doc)
-    return res, doc
+    return revision.validate(J._extract_json(raw))
 
 
 def start_review(source="actual", estudiante="", que="", clave="", grado="", voice=False, asignatura="", curso=""):
@@ -527,15 +534,16 @@ def start_review(source="actual", estudiante="", que="", clave="", grado="", voi
                 except (ValueError, KeyError, TypeError):
                     pass
             res, doc = J.review_work(pages if len(pages) > 1 else path, who, que, clave, grade, subj)
+            res, dice = J.cr136_vista(res, who, course, subj, que)      # 12.136: la última revisión, por si le pones otra nota
             J.aula_emit({"type": "review", "status": "done", "result": res, "doc": doc,
                        "docname": os.path.basename(doc) if doc else "", "estudiante": who})
             J.socketio.emit("review_result", {"status": "done", "result": res, "estudiante": who, "curso": course, "paginas": len(pages),
                                               "doc": os.path.basename(doc) if doc else ""})
-            J.reply(revision.spoken_summary(res, who), "REVISION")
+            J.reply(dice or revision.spoken_summary(res, who), "REVISION")
             if res["legible"] and res["retroalimentacion"]:
                 J.push_chat("jarvis", "📝 " + res["retroalimentacion"], "REVISION")
-            if res["legible"] and res.get("nota") is not None and who and course:     # 10.4: anotarla en su asignatura
-                J.propose_review_grade(course, who, que or res.get("que_es", ""), res["nota"], subj)
+            if res["legible"] and res.get("nota") is not None and who and course and not res.get("duda"):     # 10.4: anotarla en su asignatura
+                J.cr136["aprob"] = J.propose_review_grade(course, who, que or res.get("que_es", ""), res["nota"], subj)
         except J.AIError as e:
             J.aula_emit({"type": "review", "status": "error", "error": e.why})
             J.socketio.emit("review_result", {"status": "error", "error": e.why})

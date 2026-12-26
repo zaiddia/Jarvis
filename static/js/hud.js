@@ -1567,10 +1567,12 @@
     const r = d.result || {};
     rc.res.className = "rv-res ok";
     if (!r.legible) { rc.res.textContent = "No se lee bien: toma la foto más de cerca, derecha y con buena luz."; return; }
-    if (r.nota != null) rc.res.append(mk("b", "rv-nota", `Nota sugerida: ${String(r.nota).replace(".", ",")}`));
+    if (r.duda) rc.res.append(mk("b", "rv-nota", `Decide tú: ${(r.notas || []).map((n) => String(n).replace(".", ",")).join(" o ")}`));
+    else if (r.nota != null) rc.res.append(mk("b", "rv-nota", `Nota sugerida: ${String(r.nota).replace(".", ",")}`));
     rc.res.append(mk("span", "", ` · ${(r.aciertos || []).length} aciertos · ${(r.errores || []).length} errores${d.estudiante ? " · " + d.estudiante : ""}`));
     (r.errores || []).slice(0, 4).forEach((e) => rc.res.append(mk("div", "rv-err", "✗ " + (typeof e === "string" ? e : [e.donde ? e.donde + ":" : "", e.que_esta_mal, e.correccion ? "→ " + e.correccion : ""].filter(Boolean).join(" ")))));
-    if (d.estudiante && d.curso && r.nota != null) rc.res.append(mk("div", "dmeta", "La nota quedó en la bandeja para que la apruebes."));
+    (r.evidencias || []).forEach((e) => rc.res.append(mk("div", "dmeta", `${e.cuenta === "resta" ? "−" : "+"} «${e.dice}» ${e.por_que || ""}`)));
+    if (d.estudiante && d.curso && r.nota != null && !r.duda) rc.res.append(mk("div", "dmeta", "La nota quedó en la bandeja para que la apruebes."));
     reviewCard = null;
   });
 

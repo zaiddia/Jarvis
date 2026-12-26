@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 import adjuntos
 import archivosid as AR
 import confianza
+import datos
 import documentos
 import humano
 import indice as IX
@@ -22,7 +23,7 @@ import investigar
 import superagente as SA
 from nucleo import J
 
-sa132 = {"on": False, "stop": False, "meta": "", "paso": "", "n": 0, "t": 0.0, "espera": None}
+sa132 = {"on": False, "stop": False, "meta": "", "paso": "", "n": 0, "t": 0.0, "espera": None, "cambios": [], "quieto": 0.0}
 _sa_lock132 = threading.Lock()
 
 
@@ -32,6 +33,7 @@ class _Corre132:
         self.meta, self.t = meta, t
         self.hist, self.arch, self.modelos, self.creados, self.urls = [], {}, {}, [], set(SA.enlaces(meta))
         self.permitidos = set()
+        self.plan, self.n, self.seg, self.revs, self.malas, self.en_curso, self.guarda = None, 0, 0.0, 0, 0, None, True
         for x in adjuntos.recent(1800, 12):
             self.permitidos.add(self.registrar(x["ruta"], x["nombre"]))
 
@@ -43,8 +45,92 @@ class _Corre132:
         self.arch[k] = {"path": path, "nombre": nombre or os.path.basename(path)}
         return k
 
+    def guardar(self):
+        """12.136: el avance, después de cada paso (cifrado, si tus datos lo están): si se apaga el PC, se retoma."""
+        if not self.guarda:
+            return
+        d = {k: getattr(self, k) for k in ("meta", "t", "plan", "n", "seg", "revs", "en_curso", "arch", "creados", "modelos")}
+        d.update(hist=[[p, str(r)[:14000]] for p, r in self.hist], urls=sorted(self.urls)[:400], permitidos=sorted(self.permitidos), escudo=bool(getattr(J._tl, "esc_seen", False)), guardado=time.time())
+        try:
+            datos.write_json(_sa_path136(), d)
+        except Exception as e:                          # noqa: BLE001  (sin disco o sin clave: se sigue, pero sin retomar)
+            J.log_terminal(f"Superagente: no pude guardar el avance ({str(e)[:80]})", "AVISO")
+            self.guarda = False
+
+    @classmethod
+    def retomar(cls, d):
+        c = cls(d["meta"], d["t"])
+        for k in ("plan", "n", "seg", "revs", "arch", "creados"):
+            setattr(c, k, d[k])
+        c.hist, c.urls, c.permitidos = [(p, r) for p, r in d["hist"]], set(d["urls"]), set(d["permitidos"])
+        c.modelos = {k: tuple(v) for k, v in d["modelos"].items()}
+        if d.get("escudo"):
+            J._tl.esc_seen = True
+        p = d.get("en_curso")
+        if p:                                           # se cortó en medio de un paso
+            delicado = p.get("herramienta") in ("orden", "antigravity")
+            c.hist.append((p, "se cortó justo en este paso (se apagó Jarvis) y " + ("puede que sí se haya hecho: NO lo repitas; sigue sin eso y dile al usuario que lo compruebe" if delicado else "no quedó hecho: repítelo si hace falta")))
+        return c
+
     def lista(self):
         return "; ".join(f"{k} «{v['nombre']}»" for k, v in self.arch.items() if k in self.permitidos)
+
+
+def _sa_path136():
+    return os.path.join(J.CONFIG_DIR, "superagente.json")
+
+
+def sa136_guardado():
+    """El encargo que quedó a medias, si hay uno de hace menos de una semana."""
+    try:
+        d = datos.read_json(_sa_path136())
+        return d if d and d["plan"] and time.time() - d["guardado"] < SA.MAX_GUARDADO else None
+    except Exception:                                   # noqa: BLE001  (dañado o con otra clave)
+        return None
+
+
+def sa136_olvida():
+    try:
+        os.remove(_sa_path136())
+        return True
+    except OSError:
+        return False
+
+
+def _sa_quieto136(seg, aviso):
+    """Espera sin gastar el tiempo del encargo, atento a «para». → False si hay que parar."""
+    t0, antes = time.time(), sa132["paso"]
+    _sa_paso132(aviso)
+    while time.time() - t0 < seg and not _sa_para132():
+        time.sleep(min(0.5, seg))
+    sa132["quieto"] += time.time() - t0
+    _sa_paso132(antes)
+    return not _sa_para132()
+
+
+def _sa_paciencia136(fn):
+    """Corre fn; si se cayó el internet, el servicio o se acabó el cupo, espera y lo intenta otra vez (hasta 6 horas)."""
+    t0, vez, dicho = time.time(), 0, False
+    while True:
+        try:
+            return fn()
+        except J.AIError as e:
+            kind = getattr(e, "kind", "")
+            s = SA.espera_de(kind, f"{getattr(e, 'why', '')} {getattr(e, 'raw', '')}", vez)
+            if not s or time.time() - t0 + s > SA.MAX_ESPERA or getattr(J._tl, "encargo", None) is not None:
+                raise
+            que = {"net": "a que vuelva el internet", "quota": "a que se renueve el cupo de la IA"}.get(kind, "a que la IA vuelva a responder")
+            if not dicho and (s > 45 or vez > 2):
+                dicho = True
+                J.notify(f"El superagente está esperando {que}. Guardé el avance y sigo solo cuando se pueda.", "SUPERAGENTE")
+            J.log_terminal(f"Superagente: espero {round(s)} s {que}", "SUPERAGENTE")
+            if not _sa_quieto136(s, f"Espera {que}"):
+                raise
+            vez += 1
+
+
+def _sa_ia136(msgs, n):
+    return _sa_paciencia136(lambda: J.ai_chat(msgs, json_mode=True, max_tokens=n))
 
 
 def _sa_paso132(txt):
@@ -93,10 +179,12 @@ def _sa_ask132(titulo, detalle=""):
     _sa_paso132("Espera tu permiso")
     cap, J._tl.capture = getattr(J._tl, "capture", None), None
     try:
-        J.request_approval("superagente", titulo[:200], detalle[:800], on_ok=lambda: di(True), on_no=lambda: di(False), ttl=300)
+        J.request_approval("superagente", titulo[:200], detalle[:800], on_ok=lambda: di(True), on_no=lambda: di(False), ttl=1800)
     finally:
         J._tl.capture = cap
-    r[1].wait(300)
+    t0 = time.time()
+    r[1].wait(1800)
+    sa132["quieto"] += time.time() - t0                 # esperarte no gasta el tiempo del encargo
     sa132["espera"] = None
     _sa_paso132(antes)
     return r[0] and not _sa_para132()
@@ -266,7 +354,7 @@ _SA_TOOLS132 = {"antigravity": _sa_antigravity132, "buscar": _sa_buscar132, "pag
 def _sa_hacer132(c, p):
     """→ (resultado, salió bien)"""
     try:
-        return str(_SA_TOOLS132[p["herramienta"]](c, p)), True
+        return str(_sa_paciencia136(lambda: _SA_TOOLS132[p["herramienta"]](c, p))), True
     except J.EncargoCancelado:
         raise
     except J.AIError as e:
@@ -304,65 +392,103 @@ def _sa_revisar132(c, plan, dicho):
         else:
             ent.append((a["nombre"], "(el archivo no existe)"))
     try:
-        return SA.falta(J._extract_json(J.ai_chat([{"role": "user", "content": SA.revisar_prompt(c.meta, plan, dicho, ent)}], json_mode=True, max_tokens=700)))
+        return SA.falta(J._extract_json(_sa_ia136([{"role": "user", "content": SA.revisar_prompt(c.meta, plan, dicho, ent)}], 700)))
     except J.AIError:
         raise
     except Exception:                                   # noqa: BLE001  (no era JSON: no se bloquea la entrega)
         return []
 
 
-def sa132_run(meta, t):
-    """→ lo que se le dice al usuario al terminar."""
-    c = _Corre132(meta, t)
-    _sa_paso132("Haciendo el plan")
-    plan = SA.plan_limpio(J._extract_json(J.ai_chat([{"role": "user", "content": SA.plan_prompt(meta, c.lista())}], json_mode=True, max_tokens=700)))
-    if not plan:
-        return "No supe cómo dividir ese encargo. ¿Me lo dices con más detalle?"
-    if plan["falta"]:
-        return f"Para empezar me falta un dato: {plan['falta']} Pídemelo otra vez con eso."
-    J.show("Plan:\n" + "\n".join(f"{i}. {x}" for i, x in enumerate(plan["pasos"], 1)) + ("\n\nLo doy por listo cuando: " + "; ".join(plan["listo"]) + "." if plan["listo"] else ""), "SUPERAGENTE")
-    malas, revs, pendientes, tope = 0, 0, [], 12 if J._is_local_ai() else SA.MAX_PASOS
+def _sa_cambios136(c):
+    """Lo que pediste cambiar mientras trabajaba entra antes del siguiente paso."""
+    while sa132["cambios"]:
+        x = sa132["cambios"].pop(0)
+        c.meta += f" (Cambio que pidió después: {x})"
+        c.hist.append(({"paso": "Cambio del usuario", "herramienta": "usuario", "entrada": x}, f"EL USUARIO CAMBIÓ EL PEDIDO: «{x}». Vale más que lo anterior: ajusta lo que falte y corrige lo ya hecho."))
+        c.revs = 0
+
+
+def sa132_run(meta, t, guardado=None):
+    """→ lo que se le dice al usuario al terminar. guardado (12.136): el avance de un encargo que quedó a medias."""
+    c = _Corre132.retomar(guardado) if guardado else _Corre132(meta, t)
+    c.guarda = getattr(J._tl, "encargo", None) is None
+    sa132["quieto"] = 0.0
+    if not guardado:
+        _sa_paso132("Haciendo el plan")
+        c.plan = SA.plan_limpio(J._extract_json(_sa_ia136([{"role": "user", "content": SA.plan_prompt(meta, c.lista())}], 700)))
+        if not c.plan:
+            return "No supe cómo dividir ese encargo. ¿Me lo dices con más detalle?"
+        if c.plan["falta"]:
+            return f"Para empezar me falta un dato: {c.plan['falta']} Pídemelo otra vez con eso."
+        J.show("Plan:\n" + "\n".join(f"{i}. {x}" for i, x in enumerate(c.plan["pasos"], 1)) + ("\n\nLo doy por listo cuando: " + "; ".join(c.plan["listo"]) + "." if c.plan["listo"] else ""), "SUPERAGENTE")
+    r, acabo = _sa_pasos136(c)
+    if acabo:
+        if c.guarda:
+            sa136_olvida()
+        return r
+    c.guardar()
+    return r + (" Guardé el avance: di «sigue el superagente» para retomarlo." if c.guarda and c.hist else "")
+
+
+def _sa_pasos136(c):
+    """→ (lo que se dice, si terminó de verdad)"""
+    plan, pendientes, tope = c.plan, [], 25 if J._is_local_ai() else SA.MAX_PASOS
     hecho = lambda: (" Alcancé a crear: " + ", ".join(f"«{c.arch[k]['nombre']}»" for k in dict.fromkeys(c.creados)) + ".") if c.creados else ""      # noqa: E731
-    for i in range(tope):
+    base, seg0, desde = time.time() - sa132["quieto"], c.seg, c.n
+    while c.n - desde < tope:
+        c.seg = seg0 + time.time() - sa132["quieto"] - base
+        c.en_curso = None
+        _sa_cambios136(c)
+        c.guardar()
         if _sa_para132():
-            return "Paré el superagente." + hecho()
-        if time.time() - sa132["t"] > SA.MAX_SEG:
-            return "Paré porque ya llevaba quince minutos." + hecho()
+            return "Paré el superagente." + hecho(), False
+        if time.time() - sa132["quieto"] - base > SA.MAX_SEG:
+            return f"Paré porque ya llevaba {SA.MAX_SEG // 3600} horas de trabajo." + hecho(), False
         _sa_paso132("Pensando el siguiente paso")
         try:
-            p = SA.leer_paso(J._extract_json(J.ai_chat(SA.mensajes(meta, plan, c.hist, c.lista(), SA.ANTIGRAVITY if "gravity" in SA.norm(meta) and J.gy133_exe() else ""), json_mode=True, max_tokens=1200)))
+            p = SA.leer_paso(J._extract_json(_sa_ia136(SA.mensajes(c.meta, plan, c.hist, c.lista(), SA.ANTIGRAVITY if "gravity" in SA.norm(c.meta) and J.gy133_exe() else ""), 1200)))
         except J.AIError:
+            if _sa_para132():
+                continue
             raise
         except Exception:                               # noqa: BLE001
             p = None
-        sa132["n"] = i + 1
+        if sa132["cambios"]:
+            continue                                    # cambiaste el pedido mientras pensaba: que piense otra vez, ya con eso
+        c.n += 1
+        sa132["n"] = c.n
         if not p:
-            malas += 1
+            c.malas += 1
             c.hist.append(({"paso": "", "herramienta": "?"}, "eso no era un JSON con una herramienta válida; responde con el formato pedido"))
         elif p.get("herramienta") == "final":
-            if (c.creados or len(c.hist) > 2) and revs < SA.MAX_REVISIONES:
+            pendientes = []
+            if (c.creados or len(c.hist) > 2) and c.revs < SA.MAX_REVISIONES:
                 _sa_paso132("Revisando cómo quedó")
                 pendientes = _sa_revisar132(c, plan, p["entrada"])
-                revs += 1
-                if pendientes and i + 1 < tope:
+                c.revs += 1
+                if sa132["cambios"]:
+                    continue
+                if pendientes and c.n - desde < tope:
                     J.log_terminal("Superagente, revisión: " + "; ".join(pendientes)[:200], "SUPERAGENTE")
                     c.hist.append((p, "todavía no se entrega. Una revisión encontró: " + "; ".join(pendientes) + ". Arréglalo (o, si no se puede, dilo en «final»)."))
                     continue
-            else:
-                pendientes = []
-            return p["entrada"][:1800] + (" Ojo, me quedó pendiente: " + "; ".join(pendientes) + "." if pendientes else "") + _sa_donde132(c, p["entrada"])
+            return p["entrada"][:1800] + (" Ojo, me quedó pendiente: " + "; ".join(pendientes) + "." if pendientes else "") + _sa_donde132(c, p["entrada"]), True
         elif SA.repetido(c.hist, p):
-            malas += 1
+            c.malas += 1
             c.hist.append((p, "eso ya lo hiciste y daría lo mismo: usa ese resultado o prueba otra cosa"))
         else:
             _sa_paso132(p["paso"] or p.get("herramienta") or "Buscando")
-            J.log_terminal(f"Paso {i + 1}: {p['paso'] or p.get('herramienta')}", "SUPERAGENTE")
+            J.log_terminal(f"Paso {c.n}: {p['paso'] or p.get('herramienta')}", "SUPERAGENTE")
+            c.en_curso = p
+            c.guardar()
             r, ok = _sa_juntas132(c, p["juntas"]) if "juntas" in p else _sa_hacer132(c, p)
             c.hist.append((p, r))
-            malas = 0 if ok else malas + 1
-        if malas >= 5:
-            return "No pude terminar: varios intentos seguidos fallaron." + hecho()
-    return f"Paré en {tope} pasos sin terminar del todo." + hecho()
+            c.malas = 0 if ok else c.malas + 1
+        if c.malas >= 5:
+            c.en_curso = None
+            return "No pude terminar: varios intentos seguidos fallaron." + hecho(), False
+    c.en_curso = None
+    return f"Paré en {tope} pasos sin terminar del todo." + hecho(), False
 
 
 def _sa_donde132(c, dicho):
@@ -375,49 +501,86 @@ def _sa_donde132(c, dicho):
     return f" Guardé {', '.join('«' + f['nombre'] + '»' for f in faltan[:3])}{' y otros' if len(faltan) > 3 else ''}." if faltan else ""
 
 
+def sa136_inicio():
+    """Al arrancar: si algo quedó a medias, lo dice una vez."""
+    d = sa136_guardado()
+    if d and not sa132["on"]:
+        J.notify(f"El superagente quedó a medias con «{d['meta'][:90]}» (iba en el paso {d['n']}). Di «sigue el superagente» o «olvida ese encargo».", "SUPERAGENTE")
+
+
+def _sa_lanza136(meta, t, guardado=None, dicho=""):
+    if not _sa_lock132.acquire(blocking=False):
+        J.reply("El superagente ya está con otro encargo. Di «para el superagente» si prefieres este, o «superagente, mejor…» para cambiar el que está haciendo.", "SUPERAGENTE")
+        return
+    sa132.update(on=True, stop=False, meta=meta, paso="Empezando", n=(guardado or {}).get("n", 0), t=time.time(), espera=None, cambios=sa132["cambios"] if guardado else [])
+
+    def work():
+        J._tl.sa132 = J._tl.ag104 = True
+        sigue = " Guardé el avance: di «sigue el superagente» para retomarlo."
+        try:
+            r = sa132_run(meta, t, guardado)
+        except J.EncargoCancelado:
+            raise
+        except J.AIError as e:
+            r = ("Paré el superagente." if sa132["stop"] else J.ai_error_reply(e)) + (sigue if sa136_guardado() else "")
+        except Exception as e:                          # noqa: BLE001
+            J.note_error("SUPERAGENTE", e)
+            r = f"El superagente se detuvo: {str(e)[:160]}." + (sigue if sa136_guardado() else "")
+        finally:
+            J._tl.sa132 = J._tl.ag104 = False
+            sa132.update(on=False, paso="", espera=None, cambios=[])
+            _sa_lock132.release()
+            J._emit_jobs()
+        J.notify(r, "SUPERAGENTE")
+    J.reply(dicho + (" Con una IA pequeña en tu PC los encargos largos salen peor que con una de internet." if J._is_local_ai() else ""), "SUPERAGENTE")
+    if getattr(J._tl, "encargo", None) is not None:
+        work()                                          # es una tarea encargada: corre en su hilo
+    else:
+        threading.Thread(target=lambda: (setattr(J._tl, "in_job", True), work()), daemon=True, name="superagente").start()
+        J._emit_jobs()
+
+
 def superagente132_voice(text, t):
     if SA.PARA.match(t) and sa132["on"]:
         sa132_stop()
         J.reply("Paro el superagente.", "SUPERAGENTE")
         return True
     if SA.ESTADO.match(t):
-        J.reply(f"Va en el paso {sa132['n']}: {sa132['paso']}." if sa132["on"] else "El superagente no está trabajando.", "SUPERAGENTE")
+        d = None if sa132["on"] else sa136_guardado()
+        J.reply(f"Va en el paso {sa132['n']}: {sa132['paso']}." if sa132["on"] else "El superagente no está trabajando." +
+                (f" Quedó a medias «{d['meta'][:80]}», en el paso {d['n']}: di «sigue el superagente»." if d else ""), "SUPERAGENTE")
         return True
     if getattr(J._tl, "sa132", False) or getattr(J._tl, "ag104", False) or getattr(J._tl, "via", None) in ("enlace", "mcp", "tarea") or not J.settings.get("agent_enabled", True):
         return False
+    if sa132["on"]:
+        x = SA.cambio(text)
+        if x:
+            sa132["cambios"].append(x[:600])
+            J.reply("Anotado: lo tengo en cuenta desde el siguiente paso.", "SUPERAGENTE")
+            return True
+    elif SA.OLVIDA.match(t) and sa136_guardado():
+        sa136_olvida()
+        J.reply("Listo, olvidé ese encargo. Los archivos que alcanzó a crear siguen ahí.", "SUPERAGENTE")
+        return True
+    m = SA.SIGUE.match(t)
+    if m:
+        d = sa136_guardado()
+        if sa132["on"]:
+            J.reply(f"Ya está trabajando: va en el paso {sa132['n']}.", "SUPERAGENTE")
+        elif not d:
+            J.reply("No tengo un encargo a medias.", "SUPERAGENTE")
+        elif J.state.get("ai") != "ok":
+            J.reply("Para seguir necesito la IA conectada. El avance está guardado.", "SUPERAGENTE")
+        else:
+            sa132["cambios"] = [m.group(1)] if m.group(1) else []
+            _sa_lanza136(d["meta"], d["t"], d, f"Sigo donde iba, en el paso {d['n']}: «{d['meta'][:80]}».")
+        return True
     meta = SA.pide(text)
     if not meta or J.state.get("ai") != "ok":
         return False
-    if not _sa_lock132.acquire(blocking=False):
-        J.reply("El superagente ya está con otro encargo. Di «para el superagente» si prefieres este.", "SUPERAGENTE")
-        return True
-    sa132.update(on=True, stop=False, meta=meta, paso="Empezando", n=0, t=time.time(), espera=None)
-
-    def work():
-        J._tl.sa132 = J._tl.ag104 = True
-        try:
-            r = sa132_run(meta, t)
-        except J.EncargoCancelado:
-            raise
-        except J.AIError as e:
-            r = J.ai_error_reply(e)
-        except Exception as e:                          # noqa: BLE001
-            J.note_error("SUPERAGENTE", e)
-            r = f"El superagente se detuvo: {str(e)[:160]}"
-        finally:
-            J._tl.sa132 = J._tl.ag104 = False
-            sa132.update(on=False, paso="", espera=None)
-            _sa_lock132.release()
-            J._emit_jobs()
-        J.notify(r, "SUPERAGENTE")
-    J.reply("Me encargo de principio a fin. Te muestro el plan y te aviso al terminar; puedes seguir hablándome." +
-            (" Con una IA pequeña en tu PC los encargos largos salen peor que con una de internet." if J._is_local_ai() else ""), "SUPERAGENTE")
-    if getattr(J._tl, "encargo", None) is not None:
-        work()                                          # es una tarea encargada: corre en su hilo
-    else:
-        threading.Thread(target=lambda: (setattr(J._tl, "in_job", True), work()), daemon=True, name="superagente").start()
-        J._emit_jobs()
+    d = sa136_guardado() if not sa132["on"] else None
+    _sa_lanza136(meta, t, None, (f"Dejo de lado lo que quedó a medias («{d['meta'][:60]}»). " if d else "") + "Me encargo de principio a fin. Te muestro el plan y te aviso al terminar; puedes seguir hablándome.")
     return True
 
 
-__all__ = ["sa132", "sa132_jobs", "sa132_stop", "handle_superagente_parar", "sa132_run", "superagente132_voice"]
+__all__ = ["sa132", "sa132_jobs", "sa132_stop", "handle_superagente_parar", "sa132_run", "sa136_guardado", "sa136_olvida", "sa136_inicio", "superagente132_voice"]

@@ -34,7 +34,10 @@ def build_prompt(que="", clave="", grado="", estudiante=""):
           "Responde SOLO con un objeto JSON con esta forma: "
           '{"legible": bool, "estudiante_en_hoja": str, "que_es": str, "resumen": str, '
           '"aciertos": [str], "errores": [{"donde": str, "que_esta_mal": str, "correccion": str}], '
-          '"nota": number|null, "justificacion_nota": str, "retroalimentacion": str}')
+          '"nota": number|null, "justificacion_nota": str, "retroalimentacion": str, '
+          '"evidencias": [{"dice": str, "cuenta": "suma"|"resta", "por_que": str}], "seguridad": "alta"|"media"|"baja"}. '
+          "En «evidencias» pon de 2 a 4 cosas del trabajo que explican la nota: en «dice», lo que el estudiante escribió, copiado tal cual y corto (nunca lo "
+          "inventes: si no lo lees, no lo pongas). «seguridad» es baja si la letra no se entiende bien, falta parte del trabajo o la nota podría cambiar más de medio punto.")
     return p
 
 
@@ -64,7 +67,10 @@ def validate(d):
             "aciertos": [_txt(a, 400) for a in (d.get("aciertos") or []) if _txt(a)][:20],
             "errores": errores[:20], "nota": nota,
             "justificacion_nota": _txt(d.get("justificacion_nota"), 600),
-            "retroalimentacion": _txt(d.get("retroalimentacion"), 900)}
+            "retroalimentacion": _txt(d.get("retroalimentacion"), 900),
+            "evidencias": [{"dice": _txt(e.get("dice"), 160), "cuenta": "resta" if str(e.get("cuenta")).lower().startswith("rest") else "suma", "por_que": _txt(e.get("por_que"), 200)}
+                           for e in (d.get("evidencias") or []) if isinstance(e, dict) and _txt(e.get("dice"))][:4],      # 12.136
+            "seguridad": str(d.get("seguridad") or "").lower() if str(d.get("seguridad")).lower() in ("alta", "media", "baja") else ""}
 
 
 def spoken_summary(r, estudiante=""):
@@ -76,7 +82,10 @@ def spoken_summary(r, estudiante=""):
     n_ok, n_err = len(r["aciertos"]), len(r["errores"])
     partes = [f"Revisé el trabajo{quien}: {n_ok} acierto{'s' if n_ok != 1 else ''} y "
               f"{n_err} error{'es' if n_err != 1 else ''}."]
-    if r["nota"] is not None:
+    if r.get("duda"):                                   # 12.136: dos revisiones que no coinciden
+        import criterio
+        partes.append(criterio.frase_duda(r))
+    elif r["nota"] is not None:
         partes.append(f"Nota sugerida: {str(r['nota']).replace('.', ',')}.")
     if r["errores"]:
         e = r["errores"][0]
@@ -122,11 +131,14 @@ def save_docx(r, image_path, out_dir, Document, estudiante="", curso="", que="",
     if r["nota"] is not None:
         p = doc.add_paragraph()
         p.paragraph_format.space_before = Pt(10)
-        run = p.add_run(f"Nota sugerida: {str(r['nota']).replace('.', ',')} / 5,0")
+        run = p.add_run(f"Nota sugerida: {str(r['nota']).replace('.', ',')} / 5,0" if not r.get("duda") else
+                        f"Nota por decidir: {' o '.join(str(n).replace('.', ',') for n in sorted(r['notas']))} / 5,0 (las dos revisiones no coincidieron)")
         run.bold = True
         run.font.size = Pt(14)
         if r["justificacion_nota"]:
             doc.add_paragraph(r["justificacion_nota"])
+        for e in r.get("evidencias") or []:             # 12.136: en qué parte del trabajo se basa
+            doc.add_paragraph(f"«{e['dice']}» ({e['cuenta']}): {e['por_que']}", style="List Bullet")
     if r["resumen"]:
         heading("Resumen")
         doc.add_paragraph(r["resumen"])

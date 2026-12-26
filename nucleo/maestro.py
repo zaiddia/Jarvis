@@ -233,6 +233,7 @@ def handle_tutor_state(data=None):
 def teacher_plus_start():
     lecciones.configure(J.CONFIG_DIR)
     formas.configure(J.CONFIG_DIR)
+    J.criterio136_start()
     paginas.configure(J.CONFIG_DIR)
     threading.Thread(target=J._page_watch_worker, daemon=True, name="vigilante-web").start()
 
