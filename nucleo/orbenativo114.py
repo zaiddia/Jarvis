@@ -143,6 +143,7 @@ class NativeOrb:
         u.ShowWindow.argtypes = [W.HWND, ctypes.c_int]
         u.SetCapture.argtypes = [W.HWND]
         u.DestroyWindow.argtypes = [W.HWND]
+        u.UnregisterClassW.argtypes = [W.LPCWSTR, W.HINSTANCE]      # 12.138: en 64 bits la instancia no cabe en un entero corriente
         u.GetCursorPos.argtypes = [ctypes.POINTER(W.POINT)]
         g.CreateCompatibleDC.argtypes = [W.HDC]
         g.CreateCompatibleDC.restype = W.HDC

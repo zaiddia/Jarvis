@@ -117,10 +117,12 @@ def nuevas(tema, items, ahora=None):
 
 
 def toca(tema, ahora):
+    if not tema["t"]:                                      # recién agregado: aprende ya lo que está publicado, sea la hora que sea
+        return True
     if not 7 <= ahora.hour < 20:
         return False
     try:
-        return not tema["t"] or ahora - datetime.datetime.fromisoformat(tema["t"]) >= datetime.timedelta(hours=CADA_HORAS)
+        return ahora - datetime.datetime.fromisoformat(tema["t"]) >= datetime.timedelta(hours=CADA_HORAS)
     except ValueError:
         return True
 

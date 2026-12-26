@@ -285,6 +285,11 @@ def test_seguir_un_tema(jv, ask, monkeypatch):
     assert "Concurso Docente" in ask("¿qué temas sigues?")[1] and "dejo de seguir" in ask("deja de seguir el concurso")[1] and not TM.data["temas"]
 
 
+def test_un_tema_agregado_de_noche_se_aprende_ya():
+    noche = dt.datetime(2026, 12, 26, 23, 50)
+    assert TM.toca({"t": ""}, noche) and not TM.toca({"t": "2026-12-20T10:00"}, noche)
+
+
 def test_vuelos(jv, ask, monkeypatch):
     abiertas = []
     monkeypatch.setattr(jv.webbrowser, "open", lambda u: abiertas.append(u))
