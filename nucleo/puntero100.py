@@ -136,7 +136,8 @@ def pt_answer(cap, intent, arg=None):
         J.thinking += 1
         J.refresh_mode()
         try:
-            full = J._pt_ask(cfg, PT.pt_prompt(intent, arg), cap["ruta"], spoken)
+            pr = PT.pt_prompt(intent, arg)
+            full = J._pt_ask(cfg, PT.encerrado(pr) if cap.get("encerrado") else pr, cap["ruta"], spoken)
         finally:
             J.thinking -= 1
             J.refresh_mode()
@@ -196,8 +197,12 @@ def pt_hotkey():
     if pt100["busy"]:
         return
     cap = J._pt_capture_or_say()
-    if not cap:
-        return
+    if cap:
+        J._pt_wait(cap)
+
+
+def _pt_wait(cap):
+    """Ya miró: escucha la pregunta y, si no llega ninguna, explica qué es."""
     old = pt100["pending"]
     if old:
         try:
@@ -262,4 +267,4 @@ def pt100_chart_page(cid):
 
 
 __all__ = ["pt100", "pt_capture", "pt_answer", "pt_hotkey", "puntero100_voice", "pt100_chart_page", "_pt_cursor", "_pt_virtual",
-           "_pt_title_at", "_pt_hide_overlays", "_pt_ask", "_pt_money", "_pt_start", "_pt_capture_or_say"]
+           "_pt_title_at", "_pt_hide_overlays", "_pt_ask", "_pt_money", "_pt_start", "_pt_capture_or_say", "_pt_wait"]

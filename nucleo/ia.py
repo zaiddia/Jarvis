@@ -1307,6 +1307,14 @@ def clear_memory():
 
 # Resumen de todo lo que Jarvis sabe hacer (para mostrarlo en Ajustes › Acerca de).
 CAPABILITIES = [
+    ("Guía sobre tu pantalla (12.137)", ["guíame para insertar una tabla en Word", "(durante la guía) no lo veo", "para la guía"]),
+    ("Encerrar y preguntar (12.137)", ["déjame encerrar algo", "(o Ctrl+Alt+A, encierra con el ratón y pregunta)"]),
+    ("Mapas para la clase (12.137)", ["muéstrame en el mapa Perú, Chile y Bolivia", "mapa mudo de Colombia", "mapa de Colombia con Nariño y Cauca"]),
+    ("Moléculas en 3D (12.137)", ["muéstrame la molécula del agua", "muéstrame la molécula de la cafeína"]),
+    ("Recortar video y audio (12.137)", ["recorta el video del 1:20 al 3:05", "sácale el audio al video", "comprime el video", "saca una foto del video en el minuto 2"]),
+    ("Posponer un aviso (12.137)", ["posponlo 10 minutos", "recuérdamelo mañana"]),
+    ("Seguir un tema (12.137)", ["avísame cuando haya novedades sobre el concurso docente", "¿qué temas sigues?", "deja de seguir el concurso docente"]),
+    ("Vuelos (12.137)", ["busca vuelos de Cali a Cartagena el 15 de enero"]),
     ("Calificar con tu criterio (12.136)", ["aprende a calificar como yo", "(después de una revisión) le pongo 3,5 porque no mostró el procedimiento", "¿por qué esa nota?", "¿qué tanto coincides conmigo?", "califica los trabajos de la carpeta Fracciones"]),
     ("Conexión con Antigravity (12.134)", ["conéctate con Antigravity", "ahora ponle sonido (después de un trabajo)", "deja que Antigravity use a Jarvis", "desconéctate de Antigravity"]),
     ("Antigravity de Google (12.133)", ["crea un juego de fracciones con Antigravity", "Antigravity, ponle más colores", "¿está listo Antigravity?", "agrega dos restas al último trabajo de Antigravity", "abre el último trabajo de Antigravity", "¿cuánto me queda de Antigravity?", "para Antigravity"]),

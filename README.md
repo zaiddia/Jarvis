@@ -157,6 +157,20 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Guía sobre tu pantalla, encerrar y preguntar, mapas, moléculas y más (v12.137)
+
+Ideas tomadas de [Roamies](https://github.com/KenKaiii/Roamies) (AGPL-3.0) y [ULTRON](https://github.com/ProjectJarvisTech/ULTRON-main) (CC BY-NC 4.0). Aquí no hay código de ninguno: está escrito de nuevo para Jarvis.
+
+- **«Guíame para insertar una tabla en Word».** Jarvis marca en tu pantalla el siguiente botón con un recuadro rojo, espera tu clic y sigue con el otro. Los clics y lo que se escribe son tuyos. Di «no lo veo», «siguiente», «repite» o «para la guía». A tu IA le llegan los nombres de los botones de esa ventana; si el programa no los describe, una captura. No funciona en ventanas de contraseñas, bancos o pagos.
+- **«Déjame encerrar algo» o Ctrl+Alt+A.** Encierra o subraya con el ratón cualquier parte de la pantalla, suelta y pregunta. Si no preguntas, te dice qué es.
+- **Concentración que sí cuida.** Si en «modo concentración 25 minutos» te quedas en algo de tu lista de distracciones, te da un toque (máximo uno cada tres minutos) y al final te dice cuántas veces pasó. «Permite YouTube por ahora» lo deja pasar. Solo mira el título de la ventana y no lo guarda.
+- **«Posponlo 10 minutos», «recuérdamelo mañana».** Vale para el último aviso que sonó en la última media hora.
+- **«Avísame cuando haya novedades sobre el concurso docente».** Mira las noticias una vez al día, con el computador encendido, y solo avisa si salió algo nuevo. Hasta 8 temas.
+- **Mapas para la clase, sin internet.** «Muéstrame en el mapa Perú, Chile y Bolivia», «mapa de Colombia con Nariño y Cauca», «mapa mudo de Suramérica». El botón «Practicar» pregunta dónde queda cada lugar y deja repetir solo las que fallaste. Contornos de Natural Earth (dominio público), simplificados.
+- **Moléculas en 3D con su forma real.** «Muéstrame la molécula de la cafeína». Las diez más comunes vienen con Jarvis; las demás se piden a PubChem con internet.
+- **Video y audio.** Sube el archivo con el clip y di «recorta el video del 1:20 al 3:05», «sácale el audio al video», «comprime el video» o «saca una foto del video en el minuto 2». Sale un archivo nuevo en Medios y el original no se toca.
+- **«Busca vuelos de Cali a Cartagena el 15 de enero».** Abre Google Vuelos con la búsqueda hecha. Jarvis no compra.
+
 ## Superagente de largo aliento y calificar con tu criterio (v12.136)
 
 - **El superagente guarda su avance.** Después de cada paso queda guardado en tu PC (cifrado si tus datos lo están). Si se apaga el equipo o lo paras, «sigue el superagente» retoma donde iba; «olvida ese encargo» lo borra. Un envío o una orden que se cortó a la mitad no se repite: te lo dice para que lo compruebes.

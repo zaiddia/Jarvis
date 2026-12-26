@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ m.titulo }} · Mapa · Jarvis</title>
+<style>{% include "_aurora.css" %}</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, html[data-look] body { background: #f4f1ea !important; color: #20303a; height: 100%; }
+  body { font: 16px/1.4 "Segoe UI", system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+  header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 18px 8px; }
+  h1 { font-size: clamp(20px, 2.4vw, 32px); font-weight: 700; margin-right: auto; }
+  header button { font: 600 15px "Segoe UI", system-ui; padding: 8px 14px; border-radius: 8px; border: 1px solid #b9b19f; background: #fffdf8; color: #20303a; cursor: pointer; }
+  header button:hover { background: #ece6d8; } header button:focus-visible { outline: 3px solid #1f6f8b; outline-offset: 2px; }
+  header button[aria-pressed="true"] { background: #1f6f8b; border-color: #1f6f8b; color: #fff; }
+  #lienzo { flex: 1; min-height: 0; margin: 0 14px; border-radius: 10px; overflow: hidden; background: #cfe3ea; position: relative; }
+  svg { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  path { fill: #efe7d3; stroke: #8b8471; stroke-width: .8; vector-effect: non-scaling-stroke; }
+  path.fuera { fill: #e4dfd2; stroke: #b7b09f; }
+  path.r { fill: #e8894a; stroke: #7a3d14; } path.r.c1 { fill: #4d9f8c; stroke: #1d5a4c; } path.r.c2 { fill: #d9b23a; stroke: #7a5f0c; } path.r.c3 { fill: #8a7cc2; stroke: #463a80; } path.r.c4 { fill: #d0647a; stroke: #762b3c; }
+  path.bien { fill: #4d9f5a !important; } path.mal { fill: #cf4b45 !important; } path.ver { fill: #f2c14e !important; }
+  svg.prac path.r:not(.bien):not(.mal):not(.ver) { fill: #efe7d3; stroke: #8b8471; }      /* al practicar, el color no da la respuesta */
+  path.toca { cursor: pointer; } path.toca:hover { filter: brightness(.93); }
+  text { font: 600 13px "Segoe UI", system-ui, sans-serif; fill: #1b262d; text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: #fffdf8; stroke-width: 3px; stroke-linejoin: round; }
+  footer { padding: 8px 18px 12px; min-height: 52px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  #msg { font-size: clamp(16px, 1.7vw, 22px); font-weight: 600; } #fuente { margin-left: auto; font-size: 12.5px; color: #5f6a6f; }
+  @media print { header button, #msg { display: none; } body { background: #fff !important; } #lienzo { background: #fff; } }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="ttl"></h1>
+  <button id="b-nom" aria-pressed="true">Nombres</button>
+  <button id="b-prac" aria-pressed="false">Practicar</button>
+  <button id="b-mas" aria-label="Acercar">＋</button><button id="b-menos" aria-label="Alejar">－</button><button id="b-todo">Centrar</button>
+  <button onclick="print()">Imprimir</button>
+</header>
+<div id="lienzo"><svg id="s" role="img"><g id="g"></g><g id="t"></g></svg></div>
+<footer><span id="msg" aria-live="polite"></span><span id="fuente">Contornos de Natural Earth, simplificados. Los límites en disputa son aproximados.</span></footer>
+<script>
+const M = {{ m|tojson }}, NS = "http://www.w3.org/2000/svg", $ = (i) => document.getElementById(i);
+$("ttl").textContent = M.titulo;
+let L = [], nombres = !M.mudo, vb = null, base = null, P = null;
+const abiertos = new Set();
+const col = M.base === "departamentos";
+fetch("/static/geo/mapas.json").then((r) => r.json()).then((d) => armar(d[M.base]));
+function armar(todos) {
+  const zona = new Set(M.zona), res = M.resaltar, mundo = !col && !zona.size && !res.length;
+  const foco = todos.filter((x) => res.length ? res.includes(x.id) : zona.size ? zona.has(x.id) : true);
+  // el encuadre: el polígono principal de cada lugar (así Francia no arrastra la Guayana)
+  let a = 180, b = 90, c = -180, e = -90;
+  (res.length && col ? todos.filter((x) => x.id !== "CO-SAP") : col ? todos.filter((x) => x.id !== "CO-SAP") : foco.filter((x) => mundo ? x.id !== "AQ" : true)).forEach((x) => {
+    if (zona.has("RU") && x.id === "RU" && zona.size > 1) return;
+    x.p[0][0].forEach(([lo, la]) => { a = Math.min(a, lo); c = Math.max(c, lo); b = Math.min(b, la); e = Math.max(e, la); }); });
+  if (mundo) { a = -170; c = 180; b = -57; e = 80; }
+  const k = mundo ? 1 : Math.max(.35, Math.cos((b + e) / 2 * Math.PI / 180)), X = (lo) => lo * k * 10, Y = (la) => -la * 10;
+  const mg = Math.max(X(c) - X(a), Y(b) - Y(e)) * (res.length === 1 && !col ? .9 : .1) + 4;
+  base = [X(a) - mg, Y(e) - mg, X(c) - X(a) + 2 * mg, Y(b) - Y(e) + 2 * mg]; vb = base.slice();
+  todos.forEach((x) => {
+    const p = document.createElementNS(NS, "path"), i = res.indexOf(x.id), dentro = foco.includes(x) || (col && !res.length);
+    p.setAttribute("d", x.p.map((po) => po.map((r) => "M" + r.map(([lo, la]) => X(lo).toFixed(1) + " " + Y(la).toFixed(1)).join("L") + "Z").join("")).join(""));
+    p.setAttribute("fill-rule", "evenodd");
+    p.className.baseVal = i >= 0 ? "r c" + i % 5 : dentro ? "" : "fuera";
+    const t = document.createElementNS(NS, "text"); t.textContent = x.n; t.setAttribute("x", X(x.c[0])); t.setAttribute("y", Y(x.c[1]));
+    $("g").append(p); $("t").append(t);
+    const w = x.p[0][0].reduce((s, q) => [Math.min(s[0], X(q[0])), Math.max(s[1], X(q[0]))], [1e9, -1e9]);
+    const o = { x, p, t, dentro, res: i >= 0, w: w[1] - w[0] };
+    if (dentro) { p.classList.add("toca"); p.setAttribute("tabindex", "-1"); p.addEventListener("click", () => { if (!movio) tocar(o); }); }
+    L.push(o); });
+  pinta();
+  if (M.mudo) $("msg").textContent = "Toca un lugar para ver su nombre.";
+}
+function pinta() {
+  if (!vb) return;
+  const s = $("s"); s.setAttribute("viewBox", vb.join(" "));
+  const esc = Math.min(s.clientWidth / vb[2], s.clientHeight / vb[3]) || 1, cajas = [];
+  L.slice().sort((a, b) => (b.res - a.res) || (b.w - a.w)).forEach((o) => {
+    const vis = o.dentro && !P && (nombres || abiertos.has(o.x.id)), an = o.x.n.length * 7.2, x = +o.t.getAttribute("x") * esc, y = +o.t.getAttribute("y") * esc;
+    const cj = [x - an / 2, y - 9, x + an / 2, y + 9], choca = cajas.some((c) => cj[0] < c[2] && cj[2] > c[0] && cj[1] < c[3] && cj[3] > c[1]);
+    const cabe = o.res || abiertos.has(o.x.id) || (!choca && o.w * esc > an * .55);
+    o.t.style.display = vis && cabe ? "" : "none"; if (vis && cabe) cajas.push(cj);
+    o.t.style.fontSize = 13 / esc + "px"; o.t.style.strokeWidth = 3 / esc + "px"; o.t.setAttribute("dy", 4 / esc); });
+  $("b-nom").setAttribute("aria-pressed", nombres);
+}
+function tocar(o) {
+  if (P) return responder(o);
+  abiertos.has(o.x.id) ? abiertos.delete(o.x.id) : abiertos.add(o.x.id);
+  $("msg").textContent = o.x.n; pinta();
+}
+// ---------- practicar: pregunta dónde queda cada lugar y repite solo los que fallaste
+const revuelve = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function practicar(lista) {
+  const todos = L.filter((o) => o.res), q = lista || revuelve((todos.length > 2 ? todos : L.filter((o) => o.dentro && o.w > (base[2] / 60))).slice()).slice(0, 15);
+  P = { q, i: 0, bien: 0, mal: [], espera: false }; L.forEach((o) => o.p.classList.remove("bien", "mal", "ver"));
+  $("s").classList.add("prac"); $("b-prac").setAttribute("aria-pressed", "true"); $("b-prac").textContent = "Terminar"; pinta(); pregunta();
+}
+function pregunta() {
+  if (P.i >= P.q.length) return fin();
+  $("msg").textContent = `${P.i + 1} de ${P.q.length}: ¿dónde queda ${P.q[P.i].x.n}?`;
+}
+function responder(o) {
+  if (P.espera) return;
+  const ok = P.q[P.i], bien = o === ok; P.espera = true;
+  o.p.classList.add(bien ? "bien" : "mal"); if (!bien) { ok.p.classList.add("ver"); P.mal.push(ok); } else P.bien++;
+  $("msg").textContent = bien ? `Sí, ${o.x.n}.` : `Ese es ${o.x.n}. ${ok.x.n} es el amarillo.`;
+  setTimeout(() => { if (!P) return; [o, ok].forEach((x) => x.p.classList.remove("bien", "mal", "ver")); P.espera = false; P.i++; pregunta(); }, bien ? 900 : 2200);
+}
+function fin() {
+  const r = P; salir(); $("msg").textContent = `${r.bien} de ${r.q.length} correctas.` + (r.mal.length ? " " : " ¡Todas!");
+  if (r.mal.length) { const b = document.createElement("button"); b.textContent = `Repetir ${r.mal.length === 1 ? "la que fallé" : "las " + r.mal.length + " que fallé"}`;
+    b.style.cssText = "font:600 15px 'Segoe UI',system-ui;padding:7px 12px;border-radius:8px;border:1px solid #1f6f8b;background:#1f6f8b;color:#fff;cursor:pointer"; b.onclick = () => practicar(revuelve(r.mal.slice())); $("msg").append(b); }
+}
+function salir() { P = null; $("s").classList.remove("prac"); $("b-prac").setAttribute("aria-pressed", "false"); $("b-prac").textContent = "Practicar"; L.forEach((o) => o.p.classList.remove("bien", "mal", "ver")); pinta(); }
+$("b-prac").onclick = () => { if (P) { salir(); $("msg").textContent = ""; } else practicar(); };
+$("b-nom").onclick = () => { nombres = !nombres; abiertos.clear(); pinta(); };
+// ---------- acercar y mover
+function zoom(f, cx, cy) { if (!vb) return; cx = cx ?? vb[0] + vb[2] / 2; cy = cy ?? vb[1] + vb[3] / 2; const w = Math.max(base[2] / 30, Math.min(base[2] * 4, vb[2] * f)), r = w / vb[2];
+  vb = [cx - (cx - vb[0]) * r, cy - (cy - vb[1]) * r, w, vb[3] * r]; pinta(); }
+const punto = (e) => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform($("s").getScreenCTM().inverse()); return [p.x, p.y]; };
+$("b-mas").onclick = () => zoom(.7); $("b-menos").onclick = () => zoom(1.4); $("b-todo").onclick = () => { vb = base.slice(); pinta(); };
+$("s").addEventListener("wheel", (e) => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.18 : .85, ...punto(e)); }, { passive: false });
+let arr = null, movio = false;
+$("s").addEventListener("pointerdown", (e) => { arr = { p: punto(e), x: e.clientX, y: e.clientY }; movio = false; });
+window.addEventListener("pointermove", (e) => { if (!arr) return; if (Math.hypot(e.clientX - arr.x, e.clientY - arr.y) > 5) movio = true; if (!movio) return; const q = punto(e); vb[0] += arr.p[0] - q[0]; vb[1] += arr.p[1] - q[1]; pinta(); });
+window.addEventListener("pointerup", () => { arr = null; });
+window.addEventListener("resize", pinta);
+</script>
+</body>
+</html>

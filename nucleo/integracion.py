@@ -260,6 +260,7 @@ def windows_apply():
 
 def windows_toast(text, origin):
     """Notificación nativa para los avisos (recordatorios, calendario, temporizadores, vigilante, sismos)."""
+    J.po137_sono(text, origin)                         # 12.137: para «posponlo»
     if not (J.IS_WIN and J.settings["windows_integration"] and J.settings["windows_toasts"]):
         return
     if origin not in TOAST_ORIGINS:

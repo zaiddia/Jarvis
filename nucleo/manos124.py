@@ -91,7 +91,7 @@ class Uia124:
                     continue
                 name = (c.Name or "").strip() or (c.HelpText or "").strip()
                 if name or ty in self.CAMPOS:
-                    out.append({"nombre": name[:200], "tipo": self.NOMBRE.get(ty, "campo"), "x": r.left, "y": r.top, "activo": bool(c.IsEnabled),
+                    out.append({"nombre": name[:200], "tipo": self.NOMBRE.get(ty, "campo"), "x": r.left, "y": r.top, "w": r.width(), "h": r.height(), "activo": bool(c.IsEnabled),
                                 "clave": bool(c.IsPassword), "c": c})
             except Exception:                           # noqa: BLE001  (el control desapareció mientras se leía)
                 continue

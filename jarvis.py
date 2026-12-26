@@ -65,7 +65,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.136"
+VERSION = "12.137"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1078,6 +1078,7 @@ DEFAULT_SETTINGS = {
     "school_wifi": "",             # 12.9: el Wi-Fi del colegio (con él, modo docente); varios separados por coma
     "battery_alerts": True,        # 12.9: avisar con la batería baja
     "battery_low": 20,
+    "focus_nudge": True,                        # 12.137: un toque de atención si te distraes en modo concentración
     "focus_distractions": "youtube, facebook, instagram, tiktok, whatsapp, twitter, netflix, x.com, telegram",
     "ha_url": "",                  # 12.9: tu Home Assistant, p. ej. http://192.168.1.20:8123
     "ha_token": "",                # 12.9: token de acceso de larga duración (secreto)
@@ -1904,6 +1905,8 @@ def process_command(text):
         if vivo4_voice(text, t):                      # 12.122: «usa la voz en vivo nueva» / «vuelve a la voz en vivo estable»
             return
         if encargos128_voice(text, t):                # 12.128: «encárgate de A, B y C», «cancela la tarea 2»
+            return
+        if guiado137_voice(text, t) or atento137_voice(text, t) or laminas137_voice(text, t):   # 12.137: guía en pantalla, posponer, temas, mapas, moléculas, recortes
             return
         if criterio136_voice(text, t):                # 12.136: «aprende a calificar como yo», «le pongo 3,5 porque…»
             return
@@ -3012,6 +3015,10 @@ from nucleo.antigravity133 import *  # noqa: F401,F403,E402
 from nucleo.antisesion134 import *  # noqa: F401,F403,E402
 from nucleo.honesto135 import *  # noqa: F401,F403,E402
 from nucleo.criterio136 import *  # noqa: F401,F403,E402
+from nucleo.capa137 import *  # noqa: F401,F403,E402
+from nucleo.guiado137 import *  # noqa: F401,F403,E402
+from nucleo.atento137 import *  # noqa: F401,F403,E402
+from nucleo.laminas137 import *  # noqa: F401,F403,E402
 from nucleo.orbe89 import *  # noqa: F401,F403,E402
 from nucleo.conexion93 import *  # noqa: F401,F403,E402
 from nucleo.maravillas94 import *  # noqa: F401,F403,E402

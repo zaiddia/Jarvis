@@ -398,7 +398,7 @@ def focus_start(minutes=25, origin="CONCENTRACIÓN"):
     except Exception:
         pass
     J.reply(f"Modo concentración por {minutes} minutos: silencié las notificaciones" + (f" y minimicé {len(hidden)} ventana{'s' if len(hidden) != 1 else ''} "
-                                                                                        "que distraen" if hidden else "") + ". Te aviso al terminar.", origin)
+                                                                                        "que distraen" if hidden else "") + ". Te aviso al terminar." + J.fo137_empieza(words), origin)
 
 
 def focus_end(done=False, origin="CONCENTRACIÓN"):
@@ -413,7 +413,7 @@ def focus_end(done=False, origin="CONCENTRACIÓN"):
         skills.notifications("activar")
     except Exception:
         pass
-    (J.notify if done else J.reply)("Terminó tu bloque de concentración. ¡Buen trabajo! Descansa 5 minutos; las notificaciones ya volvieron."
+    (J.notify if done else J.reply)("Terminó tu bloque de concentración. ¡Buen trabajo! Descansa 5 minutos; las notificaciones ya volvieron." + J.fo137_resumen()
                                      if done else "Listo, salí del modo concentración y volví a activar las notificaciones.", origin)
 
 

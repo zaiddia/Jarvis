@@ -53,6 +53,8 @@ def crop_box(cx, cy, vx, vy, vw, vh, w=CROP_W, h=CROP_H):
 
 _BASE = ("Eres Jarvis. Esta imagen es un pedazo de la pantalla del usuario; él señala con el puntero del mouse lo que "
          "está dentro del círculo rojo (la punta de la flecha). Concéntrate en eso, no en el resto. ")
+_ENCERRADO = ("Eres Jarvis. Esta imagen es un pedazo de la pantalla del usuario; él encerró o subrayó con un trazo rojo, a mano, lo que le "
+              "interesa. Concéntrate en lo que quedó dentro del trazo (o justo encima, si es un subrayado). ")
 _SPOKEN = " Responde en español hablado, breve y claro, sin listas ni markdown."
 
 
@@ -81,6 +83,11 @@ def pt_prompt(intent, arg=None):
                 '{"monto": número, "moneda": "USD" o "EUR" o "COP" u otro código ISO, "que": "qué es, en pocas palabras"}. '
                 'Si no hay ningún monto, devuelve {"error": "no hay monto"}.')
     return _BASE + f"Responde a esta pregunta del usuario sobre lo que señala: «{arg}»." + _SPOKEN
+
+
+def encerrado(prompt):
+    """12.137: la misma pregunta, pero sobre lo que encerraste a mano."""
+    return _ENCERRADO + prompt[len(_BASE):] if prompt.startswith(_BASE) else prompt
 
 
 def _json_in(text):
