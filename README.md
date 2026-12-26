@@ -157,6 +157,15 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Trabaja por su cuenta y aprende de cada encargo (v12.138)
+
+- **Trabajar entre conversaciones.** «Trabaja por tu cuenta»: mientras no usas el equipo, Jarvis mira tu calendario, compromisos, pendientes, correos sin responder, planeación y alertas, y deja adelantadas a lo sumo dos cosas por ronda: los puntos para una reunión, el borrador de una respuesta, una lista o una averiguación. Si nada lo merece, no te dice nada.
+- **Con límites.** Viene apagado y pregunta una sola vez si lo enciendes. Solo lee: nunca envía, borra, paga ni anota notas por su cuenta. No toca lo que hable de plata, claves o salud. Gasta hasta 6 consultas al día de tu IA, y ninguna si no hay nada nuevo. A esa IA van los datos que necesite, incluidos nombres de estudiantes y el texto de los correos. A internet no sale ningún nombre de estudiante.
+- **Lo revisas tú.** «¿Qué me adelantaste?», «cambia el adelanto: más corto», «pasa el adelanto a Word», «envía el adelanto» (te pide confirmar), «descarta el adelanto», «¿por qué me adelantaste eso?».
+- **Aprende y se encarga.** Lo que descartas varias veces deja de adelantarlo. «Encárgate siempre de las reuniones con padres», «no me adelantes correos», «¿de qué te encargas?».
+- **El superagente aprende de cada encargo.** Cuando uno de varios pasos sale bien, guarda cómo lo hizo, lo que falló y lo que corregiste a mitad de camino. El siguiente parecido empieza con ese camino. Lo que guarda no lleva enlaces, ni lo que decían las páginas, ni nombres de estudiantes, y nunca da permisos: enviar o borrar se pregunta igual que antes. Aprender gasta una consulta más por encargo.
+- **«¿Qué caminos aprendiste?»**, «muéstrame el camino 2», «cambia el camino 2: primero busca en mis archivos», «repite el camino 2 para 8B», «deshaz el camino 2», «olvida el camino 2», «no aprendas de los encargos». Uno que falla dos veces seguidas deja de usarse.
+
 ## Guía sobre tu pantalla, encerrar y preguntar, mapas, moléculas y más (v12.137)
 
 Ideas tomadas de [Roamies](https://github.com/KenKaiii/Roamies) (AGPL-3.0) y [ULTRON](https://github.com/ProjectJarvisTech/ULTRON-main) (CC BY-NC 4.0). Aquí no hay código de ninguno: está escrito de nuevo para Jarvis.

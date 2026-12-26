@@ -45,6 +45,8 @@ FILES = {
     "compromisos.json": ("compromisos", "Compromisos y correos por responder"),
     "lecciones.json": ("lecciones", "Lecciones que le enseñaste a Jarvis"),
     "criterio.json": ("criterio", "Cómo calificas"),
+    "caminos.json": ("caminos", "Lo que aprendió el superagente"),
+    "iniciativa.json": ("iniciativa", "Lo que Jarvis adelanta por su cuenta"),
     "temas_seguidos.json": ("temas", "Temas que sigues en las noticias"),
     "formas.json": ("formas", "Tus formas de trabajo"),
     "paginas_vigiladas.json": ("paginas", "Páginas web vigiladas"),

@@ -14,6 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import adjuntos
 import archivosid as AR
+import caminos as CM
 import confianza
 import datos
 import documentos
@@ -34,6 +35,7 @@ class _Corre132:
         self.hist, self.arch, self.modelos, self.creados, self.urls = [], {}, {}, [], set(SA.enlaces(meta))
         self.permitidos = set()
         self.plan, self.n, self.seg, self.revs, self.malas, self.en_curso, self.guarda = None, 0, 0.0, 0, 0, None, True
+        self.camino = None                              # 12.138: el número del camino aprendido que está usando
         for x in adjuntos.recent(1800, 12):
             self.permitidos.add(self.registrar(x["ruta"], x["nombre"]))
 
@@ -49,7 +51,7 @@ class _Corre132:
         """12.136: el avance, después de cada paso (cifrado, si tus datos lo están): si se apaga el PC, se retoma."""
         if not self.guarda:
             return
-        d = {k: getattr(self, k) for k in ("meta", "t", "plan", "n", "seg", "revs", "en_curso", "arch", "creados", "modelos")}
+        d = {k: getattr(self, k) for k in ("meta", "t", "plan", "n", "seg", "revs", "en_curso", "arch", "creados", "modelos", "camino")}
         d.update(hist=[[p, str(r)[:14000]] for p, r in self.hist], urls=sorted(self.urls)[:400], permitidos=sorted(self.permitidos), escudo=bool(getattr(J._tl, "esc_seen", False)), guardado=time.time())
         try:
             datos.write_json(_sa_path136(), d)
@@ -64,6 +66,7 @@ class _Corre132:
             setattr(c, k, d[k])
         c.hist, c.urls, c.permitidos = [(p, r) for p, r in d["hist"]], set(d["urls"]), set(d["permitidos"])
         c.modelos = {k: tuple(v) for k, v in d["modelos"].items()}
+        c.camino = d.get("camino")
         if d.get("escudo"):
             J._tl.esc_seen = True
         p = d.get("en_curso")
@@ -408,14 +411,21 @@ def _sa_cambios136(c):
         c.revs = 0
 
 
-def sa132_run(meta, t, guardado=None):
+def _sa_guia138(c):
+    x = CM.por_numero(c.camino) if c.camino else None
+    return CM.guia(x) if x else ""
+
+
+def sa132_run(meta, t, guardado=None, camino=None):
     """→ lo que se le dice al usuario al terminar. guardado (12.136): el avance de un encargo que quedó a medias."""
     c = _Corre132.retomar(guardado) if guardado else _Corre132(meta, t)
     c.guarda = getattr(J._tl, "encargo", None) is None
     sa132["quieto"] = 0.0
     if not guardado:
+        x = CM.por_numero(camino) if camino else J.cm138_antes(meta)      # 12.138: ¿ya hizo uno parecido?
+        c.camino = x["n"] if x else None
         _sa_paso132("Haciendo el plan")
-        c.plan = SA.plan_limpio(J._extract_json(_sa_ia136([{"role": "user", "content": SA.plan_prompt(meta, c.lista())}], 700)))
+        c.plan = SA.plan_limpio(J._extract_json(_sa_ia136([{"role": "user", "content": SA.plan_prompt(meta, c.lista()) + _sa_guia138(c)}], 700)))
         if not c.plan:
             return "No supe cómo dividir ese encargo. ¿Me lo dices con más detalle?"
         if c.plan["falta"]:
@@ -425,7 +435,16 @@ def sa132_run(meta, t, guardado=None):
     if acabo:
         if c.guarda:
             sa136_olvida()
+        try:
+            _sa_paso132("Guardando cómo se hizo")
+            r += J.cm138_despues(c.meta, c.hist, True, c.camino)
+        except J.EncargoCancelado:
+            raise
+        except Exception as e:                          # noqa: BLE001  (aprender es un extra: el encargo ya está hecho)
+            J.log_terminal(f"Superagente: no pude guardar el camino ({str(e)[:80]})", "AVISO")
         return r
+    if not sa132["stop"] and c.camino:
+        r += J.cm138_despues(c.meta, c.hist, False, c.camino)
     c.guardar()
     return r + (" Guardé el avance: di «sigue el superagente» para retomarlo." if c.guarda and c.hist else "")
 
@@ -446,7 +465,7 @@ def _sa_pasos136(c):
             return f"Paré porque ya llevaba {SA.MAX_SEG // 3600} horas de trabajo." + hecho(), False
         _sa_paso132("Pensando el siguiente paso")
         try:
-            p = SA.leer_paso(J._extract_json(_sa_ia136(SA.mensajes(c.meta, plan, c.hist, c.lista(), SA.ANTIGRAVITY if "gravity" in SA.norm(c.meta) and J.gy133_exe() else ""), 1200)))
+            p = SA.leer_paso(J._extract_json(_sa_ia136(SA.mensajes(c.meta, plan, c.hist, c.lista(), (SA.ANTIGRAVITY if "gravity" in SA.norm(c.meta) and J.gy133_exe() else "") + _sa_guia138(c)), 1200)))
         except J.AIError:
             if _sa_para132():
                 continue
@@ -508,7 +527,7 @@ def sa136_inicio():
         J.notify(f"El superagente quedó a medias con «{d['meta'][:90]}» (iba en el paso {d['n']}). Di «sigue el superagente» o «olvida ese encargo».", "SUPERAGENTE")
 
 
-def _sa_lanza136(meta, t, guardado=None, dicho=""):
+def _sa_lanza136(meta, t, guardado=None, dicho="", camino=None):
     if not _sa_lock132.acquire(blocking=False):
         J.reply("El superagente ya está con otro encargo. Di «para el superagente» si prefieres este, o «superagente, mejor…» para cambiar el que está haciendo.", "SUPERAGENTE")
         return
@@ -518,7 +537,7 @@ def _sa_lanza136(meta, t, guardado=None, dicho=""):
         J._tl.sa132 = J._tl.ag104 = True
         sigue = " Guardé el avance: di «sigue el superagente» para retomarlo."
         try:
-            r = sa132_run(meta, t, guardado)
+            r = sa132_run(meta, t, guardado, camino) if camino else sa132_run(meta, t, guardado)
         except J.EncargoCancelado:
             raise
         except J.AIError as e:
@@ -538,6 +557,10 @@ def _sa_lanza136(meta, t, guardado=None, dicho=""):
     else:
         threading.Thread(target=lambda: (setattr(J._tl, "in_job", True), work()), daemon=True, name="superagente").start()
         J._emit_jobs()
+
+
+def sa138_lanza(meta, t, camino, dicho):
+    _sa_lanza136(meta, t, None, dicho, camino)
 
 
 def superagente132_voice(text, t):
@@ -583,4 +606,4 @@ def superagente132_voice(text, t):
     return True
 
 
-__all__ = ["sa132", "sa132_jobs", "sa132_stop", "handle_superagente_parar", "sa132_run", "sa136_guardado", "sa136_olvida", "sa136_inicio", "superagente132_voice"]
+__all__ = ["sa132", "sa132_jobs", "sa132_stop", "handle_superagente_parar", "sa132_run", "sa136_guardado", "sa136_olvida", "sa136_inicio", "sa138_lanza", "superagente132_voice"]

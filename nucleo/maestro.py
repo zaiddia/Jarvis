@@ -235,6 +235,8 @@ def teacher_plus_start():
     formas.configure(J.CONFIG_DIR)
     J.criterio136_start()
     J.atento137_start()
+    J.caminos138_start()
+    J.iniciativa138_start()
     paginas.configure(J.CONFIG_DIR)
     threading.Thread(target=J._page_watch_worker, daemon=True, name="vigilante-web").start()
 

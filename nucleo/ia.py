@@ -1307,6 +1307,8 @@ def clear_memory():
 
 # Resumen de todo lo que Jarvis sabe hacer (para mostrarlo en Ajustes › Acerca de).
 CAPABILITIES = [
+    ("Trabajar por su cuenta (12.138)", ["trabaja por tu cuenta", "¿qué me adelantaste?", "encárgate siempre de las reuniones con padres", "adelanta trabajo ahora", "(después) cambia el adelanto: más corto", "no trabajes por tu cuenta"]),
+    ("Lo que aprende el superagente (12.138)", ["¿qué caminos aprendiste?", "(con el número) repite el camino 2 para 8B", "(con el número) cambia el camino 2: primero busca en mis archivos", "no aprendas de los encargos"]),
     ("Guía sobre tu pantalla (12.137)", ["guíame para insertar una tabla en Word", "(durante la guía) no lo veo", "para la guía"]),
     ("Encerrar y preguntar (12.137)", ["déjame encerrar algo", "(o Ctrl+Alt+A, encierra con el ratón y pregunta)"]),
     ("Mapas para la clase (12.137)", ["muéstrame en el mapa Perú, Chile y Bolivia", "mapa mudo de Colombia", "mapa de Colombia con Nariño y Cauca"]),

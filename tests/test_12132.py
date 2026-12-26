@@ -27,6 +27,7 @@ def _limpio(jv, monkeypatch, tmp_path):
     monkeypatch.setitem(jv.settings, "output_dir", str(tmp_path / "docs"))
     monkeypatch.setattr(jv, "CONFIG_DIR", str(tmp_path / "conf"))
     monkeypatch.setitem(jv.state, "ai", "ok")
+    monkeypatch.setitem(jv.settings, "learn_paths", False)      # 12.138: lo que aprende se prueba en test_12138
     monkeypatch.setattr(FM, "_path", str(tmp_path / "formas.json"))
     monkeypatch.setattr(jv, "ar124_folders", lambda: [str(tmp_path / "Documentos")])
     (tmp_path / "Documentos").mkdir()

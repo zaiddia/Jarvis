@@ -274,6 +274,14 @@
         <label class="switch"><input type="checkbox" id="f-notice-learn" data-key="notice_learn"><span></span></label>
       </div>
       <div class="field">
+        <div class="ft"><label for="f-initiative">Trabajar por su cuenta entre conversaciones</label><p>Cuando no usas el equipo, mira lo que viene (calendario, compromisos, pendientes, correos, alertas) y deja cosas adelantadas para que las revises. Nunca envía, borra, paga ni anota notas. Lo que necesite para prepararlas va a tu IA, incluidos nombres de estudiantes y correos. Por voz: «trabaja por tu cuenta», «¿qué me adelantaste?».</p></div>
+        <select id="f-initiative" class="inp narrow" data-key="initiative"><option value="">Preguntarme</option><option value="on">Encendido</option><option value="off">Apagado</option></select>
+      </div>
+      <div class="field">
+        <div class="ft"><label for="f-learn-paths">El superagente aprende de cada encargo</label><p>Guarda cómo hizo los encargos que salieron bien, para empezar por ahí en los parecidos. Por voz: «¿qué caminos aprendiste?», «olvida el camino 2».</p></div>
+        <label class="switch"><input type="checkbox" id="f-learn-paths" data-key="learn_paths"><span></span></label>
+      </div>
+      <div class="field">
         <div class="ft"><label for="f-notice-digest">Horas del resumen de avisos</label><p>Separadas por comas. Vacío: solo cuando lo pidas («dame el resumen de avisos»).</p></div>
         <input class="inp narrow" type="text" id="f-notice-digest" data-key="notice_digest" placeholder="12:30, 17:30">
       </div>

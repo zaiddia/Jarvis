@@ -20,7 +20,8 @@ TEMAS = {
     "cierre": ("el cierre del año", r"cierre", True), "placa": ("el pico y placa", r"pico|placa", False), "festivos": ("los festivos y fechas del colegio", r"festiv|calendario escolar|fechas del colegio", False),
     "recuperaciones": ("las recuperaciones", r"recuperacion", False), "mes": ("el resumen del mes", r"resumen del mes", False), "precios": ("los precios que vigilas", r"precio", False),
     "wifi": ("los equipos nuevos en tu wifi", r"wifi|red", True), "oficios": ("los oficios de la casa", r"oficio", False), "evaluaciones": ("las evaluaciones de mañana", r"evaluacion", True),
-    "pagos": ("los pagos", r"pago|recibo|factura", True), "reclamos": ("los reclamos", r"reclamo", True)}
+    "pagos": ("los pagos", r"pago|recibo|factura", True), "reclamos": ("los reclamos", r"reclamo", True),
+    "adelantos": ("lo que adelanto por mi cuenta", r"adelant", False)}
 MODOS = {"siempre": "decírtelos siempre", "resumen": "dejarlos para el resumen", "nunca": "no decírtelos (quedan en la campana)"}
 data = {"temas": {}, "cola": [], "dichos": []}
 
