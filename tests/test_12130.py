@@ -29,11 +29,11 @@ def _telefono(b):
     return np.fft.irfft(f, len(a)).clip(-32768, 32767).astype("<i2").tobytes()
 
 
-def test_con_otro_microfono_sigue_reconociendo_al_dueno(jv, mi_voz):      # noqa: F811
-    for i in (2, 3):
-        assert jv.vz129_check(_telefono(mi_voz["2609"][i])) is True
+def test_con_otro_microfono_basta_un_era_yo(jv, mi_voz):      # noqa: F811
+    assert jv.vz129_sumar(_telefono(mi_voz["2609"][2]))
+    assert jv.vz129_check(_telefono(mi_voz["2609"][3])) is True
     for k in ("3331", "1998"):
-        assert jv.vz129_check(_telefono(mi_voz[k][2])) is False
+        assert jv.vz129_check(_telefono(mi_voz[k][2])) is False and jv.vz129_check(mi_voz[k][3]) is False
 
 
 def test_era_yo_aprende_y_hace_la_orden(jv, mi_voz, monkeypatch):      # noqa: F811

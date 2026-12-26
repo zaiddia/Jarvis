@@ -7,7 +7,7 @@ import numpy as np
 SR, CUADROS = 16000, 160
 _red = {}
 _PUERTAS = np.r_[0:512, 768:1024]
-UMBRAL, LIMPIA, MIN_SEG = 0.70, 0.60, 0.8          # medidos con 10 personas, con y sin bulla de fondo (ver tests/test_12129.py)
+UMBRAL, LIMPIA, MIN_SEG = 0.70, 0.62, 0.8          # medidos con 10 personas, con y sin bulla de fondo (ver tests/test_12129.py)
 
 
 def cargar(path):
@@ -121,12 +121,12 @@ def variantes(pcm, semilla=0):
 
 def quien(pcm, perfiles):
     """perfiles: {situación: huella}. → (puntaje: eres tú si llega a UMBRAL, segundos de voz).
-    Con la huella limpia basta un parecido de LIMPIA. Mira también cada trozo: antes de ti pudo hablar otro."""
+    Con la huella limpia basta un parecido de LIMPIA; con lo recién aprendido (el mismo micrófono) se pide un poco más. Mira también cada trozo: antes de ti pudo hablar otro."""
     e, seg = huellas(pcm)
     if e is None:
         return 0.0, seg
     m = perfil(e)
-    return max(max(parecido(m, p), float((e @ p).max()) - 0.04) + (UMBRAL - LIMPIA if k == "limpia" else 0) for k, p in perfiles.items()), seg
+    return max(max(parecido(m, p), float((e @ p).max()) - 0.04) + {"limpia": UMBRAL - LIMPIA, "reciente": -0.05}.get(k, 0) for k, p in perfiles.items()), seg
 
 
 def parecido(a, b):
