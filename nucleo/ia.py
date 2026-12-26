@@ -2,6 +2,7 @@
 
 Parte de Jarvis (antes dentro de jarvis.py). Los nombres globales de Jarvis se usan como J.<nombre>.
 """
+import honesto
 import datetime
 import json
 import os
@@ -1307,7 +1308,7 @@ def clear_memory():
 # Resumen de todo lo que Jarvis sabe hacer (para mostrarlo en Ajustes › Acerca de).
 CAPABILITIES = [
     ("Conexión con Antigravity (12.134)", ["conéctate con Antigravity", "ahora ponle sonido (después de un trabajo)", "deja que Antigravity use a Jarvis", "desconéctate de Antigravity"]),
-    ("Antigravity de Google (12.133)", ["crea un juego de fracciones con Antigravity", "Antigravity, ponle más colores", "¿está listo Antigravity?", "¿cuánto me queda de Antigravity?", "para Antigravity"]),
+    ("Antigravity de Google (12.133)", ["crea un juego de fracciones con Antigravity", "Antigravity, ponle más colores", "¿está listo Antigravity?", "agrega dos restas al último trabajo de Antigravity", "abre el último trabajo de Antigravity", "¿cuánto me queda de Antigravity?", "para Antigravity"]),
     ("Superagente (12.132)", ["busca tres talleres de fracciones, arma uno con lo mejor y guárdalo en Word", "superagente: compara estos dos documentos y haz un informe en PDF", "¿cómo va el superagente?", "para el superagente"]),
     ("Programas para tus archivos (12.132)", ["une todos los Excel de la carpeta Notas en uno", "cambia el nombre a las fotos de Descargas por la fecha", "muéstrame el programa que hiciste"]),
     ("Buscar dentro de tus archivos (12.132)", ["¿en qué documento hablé de la salida al museo?", "autoriza la carpeta Colegio para buscar", "¿en qué carpetas buscas?", "borra el índice"]),
@@ -1442,6 +1443,7 @@ Responde SIEMPRE con un único objeto JSON con este formato:
 
 
 def _extract_json(text):
+    text = honesto.latex_json(text)                    # 12.135: «\\frac» llegaba como «rac»
     try:
         return json.loads(text)
     except Exception:
@@ -1521,6 +1523,7 @@ def ask_ai(prompt, route=False):
             J.save_memory()
             return ("skill", action, args)
         answer = str(data.get("respuesta") or "").strip() or "No estoy seguro de cómo ayudarte con eso."
+    answer = honesto.corregir(prompt, answer)          # 12.135: aquí nadie ejecutó nada: un «¡hecho!» sería mentira
 
     if fast and J.cerebro.escalated(answer):           # 12.1: el rápido no estaba seguro: responde el potente
         J.log_terminal("El modelo rápido pasó la pregunta al potente.", "IA")

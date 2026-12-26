@@ -241,7 +241,7 @@ def antisesion134_voice(text, t):
                 return
             u = J.gy133_ultimo()
             if u:
-                gy134.update(cerca=2, t=time.time())
+                gy134.update(cerca=4, t=time.time())
             J.notify("Conectado con Antigravity." + (f" El último trabajo fue «{u['pedido'][:60]}»: dime qué le cambio, o pídeme uno nuevo." if u else " Dime, por ejemplo: crea un juego de fracciones con Antigravity."), "ANTIGRAVITY")
         _gy_fija134(True)
         J.reply("Me conecto.", "ANTIGRAVITY")

@@ -65,7 +65,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.134"
+VERSION = "12.135"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -2533,6 +2533,7 @@ def process_command(text):
                 return
             if (is_question or not settings["ai_router"]) and not getattr(_tl, "remote", False) and not has_mcp:
                 answer_question_streaming(text)
+                honesto135_despues(text)                # 12.135: si dijo «hecho» sin hacer nada, lo corrige
                 c71_after_answer(text)                  # 12.71: si se entiende mejor viéndolo, lo muestra
                 return
             ack = ack_start(text)                        # 12.1: cero silencio
@@ -3007,6 +3008,7 @@ from nucleo.indice132 import *  # noqa: F401,F403,E402
 from nucleo.superagente132 import *  # noqa: F401,F403,E402
 from nucleo.antigravity133 import *  # noqa: F401,F403,E402
 from nucleo.antisesion134 import *  # noqa: F401,F403,E402
+from nucleo.honesto135 import *  # noqa: F401,F403,E402
 from nucleo.orbe89 import *  # noqa: F401,F403,E402
 from nucleo.conexion93 import *  # noqa: F401,F403,E402
 from nucleo.maravillas94 import *  # noqa: F401,F403,E402

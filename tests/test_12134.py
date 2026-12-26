@@ -26,7 +26,7 @@ def fija(jv, agy, monkeypatch):      # noqa: F811
 @pytest.mark.parametrize("s,f,c,o", [("conéctate con Antigravity", 0, 0, "conecta"), ("Conéctate siempre con Antigravity", 0, 0, "conecta"), ("desconéctate de Antigravity", 0, 0, "desconecta"), ("desconéctate", 1, 0, "desconecta"),
                                      ("desconéctate", 0, 0, None), ("deja que Antigravity use a Jarvis", 0, 0, "puente"), ("no dejes que Antigravity te use", 0, 0, "sin_puente"),
                                      ("Ahora ponle Sonido", 1, 1, ("ajusta", "ponle Sonido")), ("cambia el título por «Mis fracciones»", 1, 1, ("ajusta", "cambia el título por «Mis fracciones»")), ("mejora la página", 1, 1, ("ajusta", "mejora la página")),
-                                     ("ahora ponle sonido", 1, 0, None), ("ahora ponle sonido", 0, 1, None), ("pon música", 1, 1, None), ("cambia el volumen", 1, 1, None), ("pon un temporizador de 5 minutos", 1, 1, None),
+                                     ("ahora ponle sonido", 1, 0, None), ("ahora ponle sonido", 0, 1, ("ajusta", "ponle sonido")), ("pon música", 1, 1, None), ("cambia el volumen", 1, 1, None), ("pon un temporizador de 5 minutos", 1, 1, None),
                                      ("cambia las preguntas del quiz", 1, 1, None), ("agrega leche a la lista", 1, 1, None), ("¿qué hora es?", 1, 1, None), ("abre YouTube", 1, 1, None)])
 def test_frases(s, f, c, o):
     assert GR.orden_sesion(s, bool(f), bool(c)) == o
@@ -98,8 +98,8 @@ def test_conectar_queda_guardado(jv, ask, fija, avisos, monkeypatch):      # noq
 
 def test_lo_que_ya_no_es_para_el(jv, ask, fija):
     jv.gy134.update(cerca=2, t=time.time())
-    ask("qué hora es")
-    ask("qué día es hoy")
+    for q in ("qué hora es", "qué día es hoy") * 2:
+        ask(q)
     assert jv.gy134["cerca"] == 0
 
 

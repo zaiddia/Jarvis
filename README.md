@@ -157,6 +157,13 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Correcciones de Antigravity y respuestas honestas (v12.135)
+
+- **Entiende más formas de pedir un cambio.** «Agrega dos restas al último trabajo de Antigravity», «incluye tres ejercicios más» o «en Antigravity cambia el título» van al mismo trabajo. Justo después de un trabajo no hace falta nombrarlo, aunque no hayas dicho «conéctate».
+- **«Abre el último trabajo de Antigravity»** abre la página que hizo. «Abre Antigravity» sigue abriendo la aplicación.
+- **Nada de «¡hecho!» sin hacerlo.** Si ninguna función reconoció la orden y la IA de conversación dice que ya cambió un archivo o la agenda, Jarvis lo detecta y te dice que no lo hizo.
+- **Fórmulas completas.** Las fracciones llegaban cortadas («rac{3}{4}») cuando la IA escribía mal una barra.
+
 ## Conexión permanente con Antigravity (v12.134)
 
 - **«Conéctate con Antigravity».** Los trabajos van por una sola sesión abierta: después de uno puedes decir «ahora ponle sonido» o «cambia el título» sin nombrarlo. Queda puesta aunque reinicies; «desconéctate de Antigravity» la quita. Tras 20 minutos sin uso se cierra y vuelve sola al siguiente pedido.

@@ -166,7 +166,7 @@ def gy133_run(pedido, adj=(), sigue=None, paso=lambda s: None):
             dicho = "Se acabó el tiempo y quedó a medias. " + dicho
         J.generated_files.update(nuevos)
         bitacora.add(f"Antigravity: {pedido[:80]} ({len(nuevos)} archivos)", "archivo")
-        J.gy134.update(cerca=2, t=time.time())          # lo que sigue puede ser «ahora ponle sonido»
+        J.gy134.update(cerca=4, t=time.time())          # lo que sigue puede ser «ahora ponle sonido»
         return {"dicho": dicho, "archivos": nuevos, "carpeta": carpeta, "negado": m.negado}
     finally:
         gy133.update(on=False, proc=None, paso="")
@@ -205,6 +205,20 @@ def antigravity133_voice(text, t, o=None):
         return False
     if o[0] == "para":
         J.reply("Paro Antigravity." if gy133_stop() else "Antigravity no está trabajando.", "ANTIGRAVITY")
+        return True
+    if o[0] == "abre":                                  # 12.135: lo que hizo, no la aplicación de Antigravity
+        u = gy133_ultimo()
+        ab = GR.principal(GR.archivos(u["carpeta"])) if u else ""
+        if not ab:
+            J.reply("No encuentro un trabajo anterior de Antigravity para abrir.", "ANTIGRAVITY")
+            return True
+        J.gy134.update(cerca=4, t=time.time())
+        try:
+            os.startfile(ab)                            # noqa: S606 (solo páginas y documentos: GR.SE_ABRE)
+        except (OSError, AttributeError):
+            J.reply(f"No pude abrirlo. Está en {ab}.", "ANTIGRAVITY")
+            return True
+        J.reply(f"Te abro {os.path.basename(ab)}, el último trabajo: «{u['pedido'][:60]}».", "ANTIGRAVITY")
         return True
     if o[0] == "estado" and gy133["on"]:
         J.reply(f"Antigravity va así: {gy133['paso'].lower()}.", "ANTIGRAVITY")

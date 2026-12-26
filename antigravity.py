@@ -24,12 +24,21 @@ def norm(t):
 _N = r"(?:google )?anti ?gravity"
 _PRE = re.compile(rf"^(?:jarvis[\s,]+)?(?:(?:usa|abre|pidele a|dile a|encargale a|con) {_N}(?: para| que)?|{_N})\b[\s,:]*(?:que )?(?=\S)")
 _POST = re.compile(rf"[\s,]*\b(?:con|usando|en|por medio de) {_N}\s*$")
-_VERBO = re.compile(r"^(?:haz\w*|hace\w*|crea\w*|arma\w*|programa\w*|construy\w*|diseña\w*|disena\w*|escrib\w*|desarroll\w*|prepara\w*|genera\w*|mejora\w*|corrig\w*|corrij\w*|arregl\w*|cambi\w*|agreg\w*|añad\w*|anad\w*|pon\w*|quit\w*|revis\w*|explic\w*|convi\w*|sig\w*|haga\w*|cree\w*)\b")
-_AJUSTE = re.compile(r"^(?:cambi\w*|corrig\w*|corrij\w*|arregl\w*|agreg\w*|añad\w*|anad\w*|pon(?:le|lo|la|les)?|quit\w*|mejora(?:lo|la|le)|sig(?:ue|a)|haz(?:lo|la|le)|que (?:sea|tenga|quede|funcione|se vea))\b")
+_VERBO = re.compile(r"^(?:haz\w*|hace\w*|crea\w*|arma\w*|programa\w*|construy\w*|diseña\w*|disena\w*|escrib\w*|desarroll\w*|prepara\w*|genera\w*|mejora\w*|corrig\w*|corrij\w*|arregl\w*|cambi\w*|agreg\w*|añad\w*|anad\w*|pon\w*|quit\w*|revis\w*|explic\w*|convi\w*|sig\w*|haga\w*|cree\w*|inclu\w*|adicion\w*|sum\w*|coloc\w*|insert\w*|reempla\w*|aumenta\w*|elimin\w*|borr\w*)\b")
+_AJUSTE = re.compile(r"^(?:cambi\w*|corrig\w*|corrij\w*|arregl\w*|agreg\w*|añad\w*|anad\w*|inclu[iy]\w*|adicion\w*|sum(?:a|ale|e|ele)|coloc\w*|insert\w*|reempla\w*|aument\w*|elimin\w*|borr\w*|pon(?:le|lo|la|les)?|quit\w*|mejora(?:lo|la|le)|sig(?:ue|a)|haz(?:lo|la|le)|que (?:sea|tenga|quede|funcione|se vea))\b")
 _ESTADO = re.compile(rf"^(?:jarvis )?(?:esta (?:listo|lista|instalado|conectado) {_N}|{_N} esta (?:listo|instalado|conectado)|estas conectado (?:con|a) {_N}|tengo {_N}|como va {_N}|revisa {_N})$")
 _CUPO = re.compile(rf"^(?:jarvis )?(?:cuanto (?:me )?queda (?:de|en) {_N}|(?:que )?cupo (?:tengo |me queda )?(?:de|en) {_N}|cuanto (?:he usado|llevo usado) de {_N})$")
 _PARA = re.compile(rf"^(?:jarvis )?(?:para|deten|cancela|frena) (?:a )?{_N}$")
 _OTRO = re.compile(r"^(?:super ?agente|encargate|busca|investiga|averigua|que es|como (?:se|puedo|funciona|instalo)|para que|cuanto|instala|desinstala|actualiza|cierra)\b")
+
+
+_POST_CREA = re.compile(r"^(?:haz|crea)\b")
+
+
+def _sin(crudo, t):
+    """La frase original sin el «al último trabajo de Antigravity» (mismas posiciones que t)."""
+    m = _LUGAR_RX.search(t)
+    return crudo[:m.start()] + " " + crudo[m.end():] if m else crudo
 
 
 def orden(texto):
@@ -39,12 +48,20 @@ def orden(texto):
     limpio = re.sub(r"[¿?¡!.,]", "", t).strip()
     if "gravity" not in t:
         return None
-    for rx, k in ((_PARA, "para"), (_ESTADO, "estado"), (_CUPO, "cupo")):
+    for rx, k in ((_PARA, "para"), (_ESTADO, "estado"), (_CUPO, "cupo"), (_ABRE, "abre")):
         if rx.match(limpio):
             return (k,)
     igual = len(t) == len(crudo)                        # sin tildes combinadas raras: las posiciones coinciden
     if _OTRO.match(re.sub(r"^jarvis[\s,]+", "", limpio)):
         return None
+    limpio2 = re.sub(r"^(?:jarvis |y |ahora |tambien |por favor )+", "", limpio)
+    donde = _LUGAR_RX.search(t)
+    if donde and re.search(r"\b(?:a|al|en|del|de|sobre|con|que)\b", donde.group(0)) and not _POST_CREA.search(limpio2) and (_AJUSTE.match(limpio2) or donde.start() < 3):
+        # 12.135: «agrega dos restas al último trabajo de Antigravity», «en Antigravity cambia el título»
+        p = _sin(crudo if igual else t, t)
+        p = re.sub(r"(?i)^(?:(?:jarvis|y|ahora|tambi[eé]n|por favor)[\s,]+)+", "", re.sub(r"\s+", " ", p).strip()).strip(" ,:.")
+        if _AJUSTE.match(norm(p)) and len(p) > 5:
+            return "ajusta", p
     m = _PRE.match(t)
     if m:
         p = (crudo if igual else t)[m.end():]
@@ -63,6 +80,11 @@ def orden(texto):
     return ("ajusta" if _AJUSTE.match(norm(p)) else "haz", p) if len(p) > 5 else None
 
 
+_LUGAR_RX = re.compile(rf"[\s,]*(?:\b(?:a|al|en|del|de|sobre)\s+)?(?:\b(?:el|la|ese|esa|este|esta|mi)\s+)?(?:\b(?:mism[oa]|ultim[oa]|anterior)\s+)*(?:\b(?:trabajo|proyecto|pagina|juego|archivo|programa|actividad|taller)\s+)?"
+                       rf"(?:\b(?:anterior|pasad[oa])\s+)?(?:\bque\s+)?(?:\b(?:hizo|creo|hiciste|creaste|hicimos)\s+)?(?:\b(?:de|del|en|con|a|al)\s+)?\b{_N}\b[\s,:]*")
+_ABRE = re.compile(rf"^(?:jarvis )?(?:abre|abreme|muestra|muestrame|ensename|quiero ver|ver)(?:me)? .*\b(?:trabajo|proyecto|pagina|juego|actividad|resultado|lo que (?:hizo|creo))\b.*\b{_N}$|^(?:jarvis )?(?:abre|muestrame) lo (?:ultimo )?(?:de|que hizo) {_N}$")
+
+
 def con_archivos(pedido):
     """¿Habla de lo que subiste al chat?"""
     return bool(re.search(r"\b(?:est[aeo]s?|es[aeo]s?|mi|mis|el|la) (?:archivos?|codigo|programa|pagina|juego|proyecto|imagen(?:es)?|documentos?)\b.{0,30}(?:que (?:subi|te pase|adjunte))?|\badjunt", norm(pedido))
@@ -76,21 +98,20 @@ _DES_CORTO = re.compile(r"^(?:jarvis )?desconectate$")
 _PUENTE = re.compile(rf"^(?:jarvis )?(?:deja|permite)(?:le)? (?:que |a )?{_N}(?: que)? (?:use|usar|usarte|controle|le hable|hablar|te use|te hable|te de ordenes|darte ordenes)(?: a| con)?(?: jarvis)?$")
 _SIN_PUENTE = re.compile(rf"^(?:jarvis )?(?:no (?:dejes|permitas) que {_N} (?:use a jarvis|te use|te hable|te de ordenes)|quita a jarvis de {_N})$")
 _CLITICO = re.compile(r"^(?:ponle|agregale|anadele|quitale|cambiale|corrigele|arreglale|hazle|hazl[oa] mas|que (?:sea|tenga|quede|funcione|se vea))\b")
-_COSA = re.compile(r"\b(?:titulos?|color(?:es)?|fondo|boton(?:es)?|sonidos?|letras?|pagina|juego|preguntas?|nivel(?:es)?|textos?|imagen(?:es)?|dibujos?|menu|puntajes?|puntos|cronometro|animacion(?:es)?|tamano|respuestas?|instrucciones|index|programa|codigo)\b")
+_COSA = re.compile(r"\b(?:titulos?|color(?:es)?|fondo|boton(?:es)?|sonidos?|letras?|pagina|juego|preguntas?|nivel(?:es)?|textos?|imagen(?:es)?|dibujos?|menu|puntajes?|puntos|cronometro|animacion(?:es)?|tamano|respuestas?|instrucciones|index|programa|codigo|restas?|multiplicaciones|divisiones|operaciones|fracciones|ejercicios?|problemas?|ejemplos?|opciones|enunciados?|palabras?|tablas?|graficos?|videos?|enlaces?|cartas?|casillas?|jugadores?|vidas?)\b")
 _AJENO = re.compile(r"\b(?:volumen|brillo|musica|cancion|temporizador|alarma|recordatorio|notas?|agenda|lista|microfono|fondo de pantalla|quiz|taller|word|excel|presentacion|diapositivas?|correo|voz|tareas?|curso|estudiantes?)\b")
 
 
 def orden_sesion(texto, fija=False, cerca=False):
     """→ "conecta" · "desconecta" · "puente" · "sin_puente" · ("ajusta", pedido) · None.
-    fija: hay conexión puesta. cerca: lo último de lo que hablaron fue un trabajo de Antigravity; solo así un cambio sin nombrarlo es para él."""
+    fija: hay conexión puesta. cerca: lo último de lo que hablaron fue un trabajo de Antigravity; solo así un cambio sin nombrarlo es para él
+    (12.135: aunque no hayas puesto la conexión)."""
     crudo = re.sub(r"\s+", " ", unicodedata.normalize("NFC", str(texto or ""))).strip()
     t = re.sub(r"[¿?¡!.,]", "", norm(crudo)).strip()
     for rx, k in ((_CON, "conecta"), (_DES, "desconecta"), (_PUENTE, "puente"), (_SIN_PUENTE, "sin_puente")):
         if rx.match(t):
             return k
-    if not fija:
-        return None
-    if _DES_CORTO.match(t):
+    if fija and _DES_CORTO.match(t):
         return "desconecta"
     if not cerca or "gravity" in t or len(t) > 600 or crudo.endswith("?"):
         return None

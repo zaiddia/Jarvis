@@ -322,6 +322,7 @@ def nl_understand(text, t, early=False):
             J._tl.nl_verdict = "pregunta"
             nl_state["last"] = {"tipo": "pregunta", "orden": "", "opciones": [], "seguro": True, "frase": text, "antes": early,
                                 "una_llamada": True}
+            J.honesto135_despues(text)
             return True
         if isinstance(r, dict):
             d = r
