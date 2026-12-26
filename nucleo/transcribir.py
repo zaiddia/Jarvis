@@ -236,7 +236,7 @@ def transcribe_media(it, progress=None):
     tmp = tempfile.mkdtemp(prefix="jarvis_tr_")
     try:
         parts = J.media_chunks(it["ruta"], tmp)
-        cfg = None if J.is_offline() else J._gemini_for_stt()
+        cfg = None if J.is_offline() or getattr(J._tl, "tr_local", False) else J._gemini_for_stt()      # 12.128: «solo en mi PC»
         out, how, hint = [], "", ""
         for n, p in enumerate(parts, 1):
             if progress:
@@ -251,7 +251,7 @@ def transcribe_media(it, progress=None):
             if text is None:
                 text = J._tr_whisper(p)
                 if text is None:
-                    raise ValueError("para transcribir necesito la clave de Gemini (Ajustes › Inteligencia artificial) con internet, "
+                    raise ValueError("para transcribir solo en este PC necesito Whisper instalado" if getattr(J._tl, "tr_local", False) else "para transcribir necesito la clave de Gemini (Ajustes › Inteligencia artificial) con internet, "
                                      "o Whisper instalado en tu equipo" if not cfg else "Gemini no respondió y no hay Whisper en tu equipo para seguir")
                 how = "Whisper en tu equipo" if how in ("", "Whisper en tu equipo") else "Gemini y Whisper"
             text = text.strip()

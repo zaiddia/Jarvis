@@ -48,5 +48,7 @@ playwright
 fpdf2
 # 12.124: pulsar botones y llenar campos de otros programas de Windows
 uiautomation
+# 12.128: grabar lo que suena en el PC (reuniones de Meet, Zoom o Teams)
+soundcard
 # 12.119: fotos HEIC del iPhone en el chat
 pillow-heif

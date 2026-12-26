@@ -1304,15 +1304,25 @@
     jobsBox.hidden = !jobsData.length;
     jobsBox.innerHTML = "";
     jobsData.forEach((j) => {
-      const r = mk("div", "job");
-      r.append(mk("span", "spin"), mk("span", "jt", j.t));
+      const va = !j.estado || j.estado === "va";
+      const r = mk("div", "job" + (va ? "" : " fin " + (j.estado === "lista" ? "ok" : "no")));
+      const jt = mk("span", "jt", j.t);
+      if (j.paso) { jt.append(mk("small", "jp", j.paso)); jt.title = `${j.t}\n${j.paso}`; }     /* 12.128: tareas encargadas */
+      r.append(mk("span", va ? "spin" : "jm", va ? "" : j.estado === "lista" ? "✓" : "✕"), jt);
       if (j.s >= 0) { const s = mk("span", "js"); s.dataset.s = j.s; r.append(s); }
+      if ((j.n || j.parar) && va) {
+        const x = mk("button", "jx", j.parar || "✕"); x.type = "button"; x.title = j.parar || `Cancelar la tarea ${j.n}`; x.setAttribute("aria-label", x.title);
+        x.addEventListener("click", () => { x.disabled = true; if (j.parar) socket.emit("reunion_parar", {}); else socket.emit("encargo_cancelar", { n: j.n }); });
+        r.append(x);
+      }
       jobsBox.append(r);
     });
     tickJobs();
     body.classList.toggle("working", jobsData.length > 0);
   }
+  const recBadge = mk("div", "rec-badge", "● Grabando"); recBadge.hidden = true; el.input.parentElement.style.position = "relative"; el.input.parentElement.append(recBadge);      /* 12.128: también en la vista reducida */
   function tickJobs() {
+    recBadge.hidden = !jobsData.some((j) => j.parar) || jobsBox.offsetParent !== null;
     $$(".js", jobsBox).forEach((s) => { const v = Number(s.dataset.s) + Math.round((Date.now() - jobsAt) / 1000); s.textContent = v >= 60 ? `${Math.floor(v / 60)} min ${v % 60} s` : `${v} s`; });
   }
   setInterval(tickJobs, 1000);

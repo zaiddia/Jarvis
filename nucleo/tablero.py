@@ -106,7 +106,7 @@ _job_lock = threading.Lock()
 def jobs_list():
     """Lo que Jarvis está haciendo ahora mismo (para la franja «Trabajando…» del HUD)."""
     now = time.time()
-    out = [{"t": j["t"], "s": int(now - j["start"])} for j in list(jobs.values())]
+    out = J.gr128_jobs() + J.tw128_jobs() + J.en128_jobs() + [{"t": j["t"], "s": int(now - j["start"])} for j in list(jobs.values())]
     if J.project_run["busy"] and J.project_run.get("st"):
         pr = J._orb_project()
         out.append({"t": f"Proyecto «{pr['project_name']}» · {pr['project_done']}/{pr['project_total']} pasos", "s": -1})
@@ -126,6 +126,24 @@ def _emit_jobs():
 
 def start_job(label, fn, name="trabajo"):
     """Corre fn en segundo plano y lo muestra en el HUD mientras dura."""
+    enc = getattr(J._tl, "encargo", None)
+    if enc is not None:                                # 12.128: lo pidió una tarea encargada: hace parte de ella
+        J.en128_child(label, 1)
+
+        def hijo():
+            J._tl.encargo, J._tl.in_job = enc, True
+            try:
+                fn()
+            except J.EncargoCancelado:
+                pass
+            except Exception as e:                     # noqa: BLE001
+                enc["error"] = str(getattr(e, "why", "") or e)[:200]
+                J.note_error(name.upper()[:40], e)
+            finally:
+                J.en128_child(label, -1)
+        t = threading.Thread(target=hijo, daemon=True, name=name)
+        t.start()
+        return t
     with _job_lock:
         _job_seq[0] += 1
         jid = _job_seq[0]

@@ -157,6 +157,14 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Reuniones con acta, trámites en Windows, historietas y varias tareas a la vez (v12.128)
+
+- **Varias tareas mientras conversas.** «Encárgate de preparar un quiz para 8B, buscar un video de células y decirme el dólar»: hace hasta tres a la vez (y dos más en espera) y avisa con cada una. En el HUD se ve cómo va cada tarea. «Cambia la tarea 1: que sea para 9A», «cancela la tarea 2», «¿cómo van las tareas?».
+- **Reuniones de Meet, Zoom o Teams.** «Graba la reunión» graba el sonido del PC y tu micrófono; «termina la grabación» saca el acta con acuerdos y tareas. No empieza hasta que confirmas que avisaste a los presentes, y el aviso «Grabando» queda siempre a la vista. El audio se borra al tener el acta. «Graba la reunión solo en mi PC» transcribe con Whisper, sin enviar nada a internet.
+- **Grabar desde el celular (app Android 1.3).** «Graba la clase» o Hoy › Grabaciones. Graba con la pantalla apagada y tu PC la pasa a texto; el acta vuelve al celular.
+- **Historietas para clase.** «Haz una historieta de 6 viñetas sobre fracciones para 7A», en PDF para imprimir. Los textos los pone Jarvis encima del dibujo, y se corrigen hablando: «cambia el texto de la viñeta 3: …». También en blanco, para que la dibujen los estudiantes.
+- **Trámites completos en Windows.** «Abre el Excel de notas, copia la columna final y pégala en la planilla». Muestra el plan y pide permiso para ese trámite; lo que envía, borra o cambia datos que ya estaban vuelve a preguntar. En Excel pone cada nota en la fila de su nombre, no le muestra a la IA los nombres ni las notas, y no guarda: revisas y guardas tú.
+
 ## Más rápido al contestar (v12.127)
 
 - **Órdenes fijas al instante.** «Sube el volumen», «qué hora es» o «siguiente canción» ya no esperan una segunda transcripción por internet: se hacen con lo que el equipo entendió. Las órdenes con nombres o números sí se siguen revisando.

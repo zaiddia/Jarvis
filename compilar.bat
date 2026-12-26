@@ -40,6 +40,7 @@ python -c "import imageio_ffmpeg" 2>nul && set "ML=%ML% --collect-all imageio_ff
 python -c "import playwright" 2>nul && set "ML=%ML% --collect-all playwright"
 python -c "import fpdf" 2>nul && set "ML=%ML% --collect-all fpdf"
 python -c "import uiautomation" 2>nul && set "ML=%ML% --collect-all uiautomation --collect-all comtypes"
+python -c "import soundcard" 2>nul && set "ML=%ML% --collect-all soundcard --collect-all cffi"
 python -c "import pillow_heif" 2>nul && set "ML=%ML% --collect-all pillow_heif"
 pyinstaller --noconfirm --clean --onedir --windowed --name jarvis --icon "%ICONO%" ^
   --add-data "model_es;model_es" ^

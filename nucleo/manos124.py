@@ -44,6 +44,25 @@ class Uia124:
         except Exception:                               # noqa: BLE001
             return ""
 
+    def abiertas(self):
+        return [w["title"] for w in skills.list_windows() if w.get("title")]
+
+    def titulo(self, h):
+        return skills._title_of(h)
+
+    def exe(self, h):
+        return self.programa(skills._pid_of(h))
+
+    def tecla(self, h, teclas):
+        """12.128: un atajo de teclado, solo si esa ventana de verdad quedó adelante."""
+        import pyautogui
+        skills.focus_window(h)
+        time.sleep(0.25)
+        if skills.user32.GetForegroundWindow() != h:
+            raise RuntimeError("esa ventana no quedó adelante, así que no pulsé la tecla")
+        pyautogui.hotkey(*teclas)
+        time.sleep(0.2)
+
     def protegida(self, h):
         pid = skills._pid_of(h)
         if pid == os.getpid():

@@ -16,7 +16,7 @@ AREAS = [
     ("ia", "Cerebro (IA)", r"^(ia|cerebro.*|enrutador|ialocal|motor|motorlocal|nvmodelos|ligero.*|estadoia|iaencasa|comprension|frasesnl|razonar|"
      r"calidad|respcache|rapido.*|afinar|afina\d+|verificar|escudo|seguro76|envios|mcp_cliente|jarvis_mcp|conectores|conectar|herramientas|"
      r"habilidades|guias|investigar|buscar|motores\d*|agentes|biblio76|biblioref|fuentes|aprende|aprendizaje|errores|confianza|instante|instantes|"
-     r"cerebrolocal|visual|claro81|conexion\d*|excelencia77|choques|pulir57|nuevas52|funciones70|listo71|auto72|general66|modos|reglas|mapavivo.*|personas|mejora|misiones|agenteweb|memoria123|mejora123|misiones123|web123|centro123|manos|manos124|alto124)$"),
+     r"cerebrolocal|visual|claro81|conexion\d*|excelencia77|choques|pulir57|nuevas52|funciones70|listo71|auto72|general66|modos|reglas|mapavivo.*|personas|mejora|misiones|agenteweb|memoria123|mejora123|misiones123|web123|centro123|manos|manos124|alto124|encargos|encargos128|tramites|tramites128)$"),
     ("aula", "Aula y docencia", r"^(practica122|aula.*|clase.*|docente.*|estudiantes|seguimiento|horario|boletin.*|examenes|icfes|saber|tecnoreto|retos|zeti|"
      r"calificar|revision|maestria|maestro|tutoria|lecciones|planeacion|periodos|recuperacion|convivencia|colegio.*|cole67|festivos|"
      r"calendario_cali|classroom|gintegra|plataformas|llenador|omr|practica|ensayo.*|escritura.*|juegos|aventura.*|pizarra|pizarron|tablero|"
@@ -26,13 +26,13 @@ AREAS = [
     ("crear", "Crear (documentos, imágenes, video)", r"^(documentos|adjuntos|adjuntar|estudio.*|imagen.*|imagenes|qwenimg\d*|recorte\d*|agentico|calcexacto|planes\d*|unallamada|estilo\d*|graficadora|graficas|"
      r"diagrama.*|infografia|generador|videos|videomate|videoia63|estudiocine|cine|escena.*|solidos3d|phet|libro|exportar|conversiones|"
      r"mathtext|mates|pictos|misherramientas|modocodigo|codigo|humanizar|pulido|estilo.*|oficina|paginas|mezclas|guiaviva|animar|"
-     r"crear_accesos|silencios|medios124)$"),
+     r"crear_accesos|silencios|medios124|historieta|historieta128)$"),
     ("vida", "Vida diaria y hogar", r"^(hogar.*|casa|salud|panelsalud|dinero|divisas|compras|comprador|diaadia|vidadiaria|vidapractica|familia|"
      r"personal|agenda|notas|calendario|rutinas|renta|nocturno|turnonoche|memorianoche|nomolestar|sismos|estafas|infodia|tendencias|momento|"
      r"animo|perfil|recuerdos|atencion|diario|bitacora|eventos|proactivo|novedades|temporizadores|vigilante|retro|secreto|automaticos|"
      r"automatico|puente\d*|tele\d*|telesam|puntero\d*|velada\d*|ajedrez\d*|tarjetas|asistente\d*|plandia\d*|interrumpir|avisos126)$"),
     ("comunica", "Comunicación", r"^(correo|gmail|gcorreo|whatsapp|celular|avisos|conecta|colegas|compartir|reunion|aprobaciones|bandeja|atento|"
-     r"compromisos|gservicios|alcance|copianube|sincel|sincel126)$"),
+     r"compromisos|gservicios|alcance|copianube|sincel|sincel126|reunionpc|grabapc128|grabacel128)$"),
     ("pc", "Computador y seguridad", r"^(equipo.*|pcsalud|medicopc|windows_shell|ventanaactiva|misapps|aplicaciones|atajos|actualizar|respaldo|"
      r"copia|sincronizar|diagnostico|proteccion|candado|datos|empaquetar_version|descargar_modelo|consumo|servicios|integracion|autonomia|"
      r"skills|rapidez|selector|versiones|dominio|equipopc|perezoso|archivosid)$"),

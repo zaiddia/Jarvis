@@ -512,6 +512,8 @@ _tl = threading.local()                 # _tl.quiet: este hilo ejecuta una rutin
 
 
 def reply(text, origin="JARVIS"):
+    if J.en128_take(text):                               # 12.128: lo dice una tarea encargada
+        return
     text = humano.vary(text)                             # 12.56: «Hecho.» no siempre igual
     J.log_terminal(text, origin)
     J.mv_pulse("respuesta", text)                        # 12.88: el mapa en vivo

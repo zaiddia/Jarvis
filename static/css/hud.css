@@ -285,6 +285,13 @@ body.logview #btn-clear { display: none; }
 .job { display: flex; align-items: center; gap: 8px; font-size: calc(12.5px * var(--fs, 1)); color: var(--text); padding: 4px 8px;
   border: 1px solid rgba(var(--a2-rgb), .35); border-radius: 6px; background: rgba(var(--a2-rgb), .07); }
 .job .jt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job .jp { display: block; color: var(--muted); font-size: calc(11.5px * var(--fs, 1)); overflow: hidden; text-overflow: ellipsis; }
+.rec-badge { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 60; padding: 3px 12px; border-radius: 12px; background: #b3261e; color: #fff; font-size: 13px; font-weight: 700; pointer-events: none; }
+.rec-badge[hidden] { display: none; }
+.job .jx { flex-shrink: 0; min-width: 24px; height: 24px; padding: 0 7px; border: 1px solid var(--line); border-radius: 5px; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.job .jx:hover, .job .jx:focus-visible { border-color: var(--a2); }
+.job .jm { width: 10px; flex-shrink: 0; text-align: center; color: var(--muted); }
+.job.ok .jm { color: var(--a); }
 .job .js { color: var(--muted); font-variant-numeric: tabular-nums; font-size: calc(11.5px * var(--fs, 1)); }
 .spin { width: 10px; height: 10px; border-radius: 50%; border: 2px solid rgba(var(--a2-rgb), .25); border-top-color: var(--a2); animation: spin .8s linear infinite; flex-shrink: 0; }
 @keyframes spin { to { transform: rotate(360deg); } }

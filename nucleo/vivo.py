@@ -60,6 +60,14 @@ LIVE_FUNCS = [
      "parameters": {"type": "OBJECT", "properties": {"orden": {
          "type": "STRING", "description": "Lo que pidió el usuario, en español, completo y con todos sus datos (horas, montos, nombres)."}},
          "required": ["orden"]}},
+    {"name": "encargar_tareas",                         # 12.128
+     "description": ("Encarga una o varias tareas que tardan (buscar, preparar un quiz, crear una imagen, resumir, investigar) para que "
+                     "Jarvis las haga aparte mientras sigues conversando. Úsala cuando pida varias cosas a la vez o diga «encárgate». Jarvis te "
+                     "avisa al terminar cada una. Para cambiar, cancelar o preguntar por ellas usa ejecutar_orden: «cambia la tarea 2: que sea "
+                     "para 9A», «cancela la tarea 1», «¿cómo van las tareas?»."),
+     "parameters": {"type": "OBJECT", "properties": {"tareas": {
+         "type": "STRING", "description": "Cada tarea como una orden completa en español, separadas por punto y coma."}},
+         "required": ["tareas"]}},
     {"name": "terminar_conversacion",
      "description": "Cierra la conversación en vivo cuando el usuario se despide o dice que eso es todo."},
     {"name": "mirar",
@@ -511,6 +519,8 @@ def _live_tools(calls):
             res = {"result": "La conversación se cerrará al terminar de hablar."}
         elif name == "ejecutar_orden":
             res = J.live_run_order(args.get("orden", ""))
+        elif name == "encargar_tareas":
+            res = J.en128_live(args)
         elif name == "mirar":
             res = J.live_view_start(str(args.get("fuente") or "camara"))
         elif name == "dejar_de_mirar":
@@ -582,6 +592,8 @@ def notify(text, origin="JARVIS"):
     """Avisa algo que terminó en segundo plano. Si hay una conversación en vivo abierta, se lo
     pasa a la IA de voz para que lo diga ella (así no hablan dos voces a la vez). Si la orden
     vino del celular (Telegram) hace poco, también se lo cuenta allá."""
+    if J.en128_take(text):                              # 12.128: es de una tarea encargada: se cuenta al terminar
+        return
     try:
         if J.vac_intercept(text, origin):               # 12.70: de vacaciones, los avisos automáticos del colegio no se dicen
             return

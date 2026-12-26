@@ -92,6 +92,7 @@ def _host(url):
 def _http(method, url, headers=None, payload=None, timeout=120, stream=False):
     """Petición HTTP con errores traducidos. Nunca incluye la URL completa en los mensajes
     (podría llevar una clave)."""
+    J.en128_check()
     J.mv_pulse("internet")                                # 12.88: el mapa en vivo
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     try:
@@ -852,6 +853,7 @@ def heavy_pick(max_tokens, cfg):
 
 
 def ai_chat(messages, json_mode=False, max_tokens=None):
+    J.en128_check()                                    # 12.128: si cancelaste esa tarea, no pregunta más
     messages = J.esc_messages(messages)                # 12.76: si se leyó algo de afuera, la regla del escudo
     orig = messages                                    # 12.126: si hay que repetir con otra IA, desde lo original (para devolver los nombres)
     cfg = J._ai_cfg()
@@ -1304,6 +1306,11 @@ def clear_memory():
 
 # Resumen de todo lo que Jarvis sabe hacer (para mostrarlo en Ajustes › Acerca de).
 CAPABILITIES = [
+    ("Varias tareas a la vez (12.128)", ["encárgate de preparar un quiz de fracciones para 8B, buscar un video de células y decirme el dólar", "¿cómo van las tareas?", "cambia la tarea 1: que sea para 9A", "cancela la tarea 2"]),
+    ("Reuniones de Meet, Zoom o Teams (12.128)", ["graba la reunión", "graba la reunión solo en mi PC", "termina la grabación", "borra la grabación"]),
+    ("Historietas para clase (12.128)", ["haz una historieta de 6 viñetas sobre fracciones para 7A", "haz una historieta sobre el ciclo del agua para que la dibujen los estudiantes",
+                                         "cambia el texto de la viñeta 3: ¿Y si partimos en ocho?", "cambia el dibujo de la viñeta 2"]),
+    ("Trámites en Windows (12.128)", ["abre el Excel de notas, copia la columna final y pégala en la planilla", "trámite en Windows: abre el Bloc de notas y escribe la lista de materiales", "para el trámite"]),
     ("Control del PC", ["abre Spotify", "cierra esto", "cambia a Excel", "minimiza todo", "pantalla completa", "¿qué ventanas hay?"]),
     ("Leer en voz alta", ["selecciona un texto y di: lee esto", "léeme la selección"]),
     ("Puntero que mira", ["pon el mouse sobre algo y di: ¿qué es esto?", "tradúceme esto", "hazme una gráfica con esta tabla",

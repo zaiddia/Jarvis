@@ -15,9 +15,9 @@ MODULES = {
     "sympy": "sympy", "opencv-python-headless": "cv2", "icalendar": "icalendar", "recurring-ical-events": "recurring_ical_events",
     "tzdata": "tzdata", "websockets": "websockets", "python-pptx": "pptx", "openpyxl": "openpyxl", "qrcode": "qrcode", "pyserial": "serial",
     "pywin32": "win32api", "cryptography": "cryptography", "pypdf": "pypdf", "pypdfium2": "pypdfium2",
-    "imageio-ffmpeg": "imageio_ffmpeg", "playwright": "playwright", "fpdf2": "fpdf", "pillow-heif": "pillow_heif", "uiautomation": "uiautomation",
+    "imageio-ffmpeg": "imageio_ffmpeg", "playwright": "playwright", "fpdf2": "fpdf", "pillow-heif": "pillow_heif", "uiautomation": "uiautomation", "soundcard": "soundcard",
 }
-WINDOWS_ONLY = {"pywin32", "uiautomation"}
+WINDOWS_ONLY = {"pywin32", "uiautomation", "soundcard"}
 # Sin estas, Jarvis no arranca o pierde lo básico (servidor, voz, micrófono, ventana, bandeja, datos cifrados).
 CORE = {"flask", "flask-socketio", "vosk", "sounddevice", "pygame-ce", "edge-tts", "pywebview", "pystray", "Pillow", "psutil",
         "cryptography", "pywin32"}

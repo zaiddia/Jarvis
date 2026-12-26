@@ -111,6 +111,8 @@ def _modo_docente(request, monkeypatch):
         import interrumpir
         interrumpir.data.update(temas={}, cola=[], dichos=[])
         jarvis._heavy_off126.clear()
+        jarvis.en128_stop()                            # 12.128: una tarea encargada en una prueba no sigue en la siguiente
+        monkeypatch.setitem(jarvis.en128, "items", [])
         monkeypatch.setitem(jarvis._st, "session", None)
         monkeypatch.setitem(jarvis._cm, "busy", False)
         monkeypatch.setitem(jarvis._cm, "last", None)
