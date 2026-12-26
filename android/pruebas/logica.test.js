@@ -2,7 +2,7 @@
 "use strict";
 const test = require("node:test"), A = require("node:assert/strict"), path = require("node:path");
 const js = path.join(__dirname, "../app/src/main/assets/js/");
-["texto", "plan", "aula", "ia", "explica", "ordenes", "sincro"].forEach((f) => require(js + f + ".js"));
+["texto", "plan", "aula", "ia", "explica", "ordenes", "sincro", "responder"].forEach((f) => require(js + f + ".js"));
 const Jv = globalThis.Jv;
 const L = new Date(2026, 10, 9, 8, 0);                  // lunes 9 de noviembre, 8 a. m.
 const datos = () => ({ ajustes: { ini: "07:00", fin: "18:00", ciudad: "" }, notas: [], apuntes: [], gastos: [], hist: [], cursos: { "7A": { est: ["Juan Pérez", "Ana Ruiz", "Ana Díaz"], asis: {}, notas: {} } }, cursoActivo: "7A", horario: [{ dia: 1, ini: "09:00", fin: "12:00", curso: "7A", materia: "Matemáticas" }] });
@@ -91,6 +91,12 @@ test("grabar por voz", async () => {
   const c = ctx();
   A.deepEqual(await Jv.orden("Jarvis, graba la clase", c), { graba: "si" }); A.deepEqual(await Jv.orden("termina la grabación", c), { graba: "no" }); A.deepEqual(await Jv.orden("mis grabaciones", c), { graba: "ver" });
   A.equal(await Jv.orden("graba en tu memoria que me gusta el café", c), null);
+});
+test("¿cómo le respondo?", () => {
+  const R = Jv.responder;
+  A.equal(R.pide("¿Cómo le respondo?"), ""); A.equal(R.pide("ayúdame a responder este mensaje: Hola profe"), "Hola profe"); A.equal(R.pide("cómo respondo un examen"), null);
+  A.ok(R.alerta("Profe, mi papá me pega")); A.ok(!R.alerta("Buenos días, el niño amaneció enfermo"));
+  A.equal(R.leer('```json\n{"quiere":"x","riesgo":"raro","respuestas":[{"estilo":"","texto":"**Hola**"}]}\n```').respuestas[0].texto, "Hola"); A.equal(R.leer("no sé"), null);
 });
 test("órdenes para el PC", () => {
   A.equal(Jv.paraPc("abre Word en el PC"), "abre Word"); A.equal(Jv.paraPc("en el computador, planea mi semana"), "planea mi semana"); A.equal(Jv.paraPc("sube el volumen del computador"), "sube el volumen"); A.equal(Jv.paraPc("abre Word"), "");

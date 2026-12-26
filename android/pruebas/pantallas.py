@@ -37,6 +37,10 @@ def http(j, sec):
         if u.endswith("/models"):
             return {"status": 200, "text": '{"data":[{"id":"llama-9-versatile"}]}'}
         q = json.loads(d["body"])["messages"][-1]["content"]
+        if "Alguien le escribió" in str(q):
+            return {"status": 200, "text": json.dumps({"choices": [{"message": {"content": json.dumps({"quiere": "Saber por qué perdió la materia.", "riesgo": "medio", "porque": "viene molesta y puede escalar.",
+                    "cuidado": "no prometas cambiar la nota.", "respuestas": [{"estilo": "Cordial", "texto": "Buenas tardes. Entiendo su preocupación; con gusto le explico cómo se calificó. ¿Puede venir el [día]?"},
+                    {"estilo": "Breve", "texto": "Buenas tardes, revisemos juntos las notas el [día]."}, {"estilo": "Firme", "texto": "La nota corresponde a lo entregado; se la explico en persona."}]})}}]})}
         r = "ORDEN: pon una alarma a las 5 de la mañana" if "madrugar" in str(q) else "Por la dispersión de la luz: el azul se reparte más por el cielo."
         return {"status": 200, "text": json.dumps({"choices": [{"message": {"content": r}}]})}
     if "wikipedia" in u:
@@ -158,12 +162,24 @@ def correr(url_pc, token, carpeta, qr="", respuesta="144", al_sincronizar=None):
         pg.wait_for_timeout(1200)
         foto("11-grabando")
         pg.click("#v-hoy >> text='Terminar'")
+        assert "null" not in pg.inner_text("dialog")
         pg.click("dialog >> text='Sacar el acta'")
         pg.wait_for_selector("#v-hoy >> text=Acta lista", timeout=40000)
         assert not pg.is_visible("#rec") and pg.evaluate("Object.keys(JSON.parse(sessionStorage.s).ar).length") == 0      # con el acta, el audio se borra
         pg.click("#v-hoy >> text='Ver'")
         pg.wait_for_selector("dialog >> text=Se acordó la salida")
         foto("12-acta")
+        pg.click("dialog >> text='Cerrar'")
+        pg.evaluate("Jv.evento('lanzado', { texto: 'Profe, no entiendo por qué mi hijo perdió matemáticas. Eso no es justo.' })")      # compartido desde WhatsApp
+        pg.wait_for_selector("#ayresp:visible")
+        foto("13-compartido")
+        pg.click("#ayresp")
+        pg.wait_for_selector("dialog >> text=Saber por qué perdió")
+        foto("14-respuestas")
+        assert "null" not in pg.inner_text("dialog")
+        pg.click("dialog >> text='Copiar' >> nth=1")
+        pg.wait_for_selector("dialog >> text='Copiada'")
+        assert ["copiar", {"texto": "Buenas tardes, revisemos juntos las notas el [día]."}] in pg.evaluate("window.hechos") and not pg.is_visible("#ayresp")
         pg.click("dialog >> text='Cerrar'")
         pg.reload()                                       # lo guardado vuelve
         pg.wait_for_selector("body[data-listo]")

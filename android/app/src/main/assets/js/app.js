@@ -71,6 +71,8 @@
         if (d.pc.base) { try { await ordenPc("parada de emergencia"); m += " En el PC también: di «reanuda en el PC» para seguir."; } catch (e) { m += " No pude avisarle al PC: " + e.message; } }
         return responde(m);
       }
+      const resp = Jv.responder.pide(texto);
+      if (resp !== null) return resp ? await responderA(resp) : responde("En WhatsApp mantén presionado el mensaje, toca Compartir y escoge Jarvis. O escríbeme «¿cómo le respondo?: …» con el mensaje.");
       const alPc = Jv.paraPc(texto);
       if (alPc) {
         if (!d.pc.base) return responde("Aún no está conectado tu PC. Hazlo en la pestaña PC.");
@@ -142,7 +144,7 @@
 
   // ---------------------------------------------------------------- diálogo
   let alCerrar = null;
-  function dialogo(titulo, partes, fin) { const x = $("#dlg"); if (x.open) x.close(); alCerrar = fin || null; x.replaceChildren(el("h2", "", titulo), ...partes, el("div", "bs", btn("Cerrar", cierra))); x.showModal(); x.scrollTop = 0; }
+  function dialogo(titulo, partes, fin) { const x = $("#dlg"); if (x.open) x.close(); alCerrar = fin || null; x.replaceChildren(el("h2", "", titulo), ...partes.filter((p) => p !== null && p !== undefined), el("div", "bs", btn("Cerrar", cierra))); x.showModal(); x.scrollTop = 0; }
   function cierra() { if ($("#dlg").open) $("#dlg").close(); }
   $("#dlg").addEventListener("close", () => { const f = alCerrar; alCerrar = null; if (f) f(); });
   const pregunta = (t, si, fn) => dialogo(t, [btn(si, () => { cierra(); fn(); }, "mal")]);
@@ -282,6 +284,20 @@
         g.estado === "lista" ? btn("Ver", () => { const t = el("div", "acta", g.texto); dialogo(g.nombre, [el("p", "sua", "Revísala: puede tener palabras mal oídas."), t]); }, "p") : null, g.estado === "grabando" || gr.subiendo === g.id ? null : quita));
   }
 
+  // ---------------------------------------------------------------- ¿cómo le respondo?
+  async function responderA(msg, como) {
+    const R = Jv.responder, peligro = R.alerta(msg);
+    if (!claves["clave_" + d.ajustes.ia]) return responde((peligro ? R.AVISO + " " : "") + "Para proponerte respuestas necesito una IA. Pega tu clave en Ajustes.", { mal: 1 });
+    irA("hablar"); pensando(true); let r = null, err = "";
+    try { r = R.leer(await ia([{ rol: "user", texto: R.pregunta(msg, como) }], "Responde en español y solo con el JSON que te piden.", 1400)); } catch (e) { err = e.message; } finally { pensando(false); }
+    if (!r) return responde((peligro ? R.AVISO + " " : "") + (err || "No pude preparar las respuestas. Inténtalo otra vez."), { mal: 1 });
+    dialogo("¿Cómo le respondo?", [peligro ? el("p", "mal", R.AVISO) : null, el("p", "sua", "«" + (msg.length > 140 ? msg.slice(0, 140) + "…" : msg) + "»"), el("p", "", "Qué quiere: " + r.quiere), el("p", "", `Riesgo ${peligro ? "alto" : r.riesgo}: ${r.porque}`), r.cuidado ? el("p", "", "Ten cuidado: " + r.cuidado) : null,
+      ...r.respuestas.map((q) => el("div", "c", el("strong", "", q.estilo), el("p", "acta", q.texto), el("div", "bs", btn("Copiar", async (e) => { await Jv.nat("copiar", { texto: q.texto }); e.target.textContent = "Copiada"; }, "p")))),
+      el("p", "sua", "Cópiala, pégala en el chat y revísala antes de enviarla."), el("div", "bs", btn("Más cortas", () => { cierra(); responderA(msg, "más cortas"); }), btn("Más cálidas", () => { cierra(); responderA(msg, "más cálidas"); }))]);
+  }
+  const quitaAyuda = () => { $("#ayresp").hidden = true; };
+  $("#ayresp").addEventListener("click", () => { const i = $("#texto"), t = i.value.trim(); i.value = ""; $("#enviar").hidden = true; $("#mic").hidden = false; quitaAyuda(); if (t) responderA(t); });
+
   // ---------------------------------------------------------------- Hoy
   async function vistaHoy() {
     const x = $("#v-hoy"), c = ctx(), hoy = Jv.iso(c.ahora), y = [];
@@ -370,8 +386,8 @@
     $("#titulo").textContent = { hablar: "Jarvis", hoy: "Hoy", aula: "Aula", pc: "Computador", ajustes: "Ajustes" }[q]; refresca(); if (q === "hablar") $("#v-hablar").scrollTop = 1e9; if (q === "pc" && d.pc.base) verPc(); }
   document.querySelectorAll("#nav button").forEach((b) => b.addEventListener("click", () => irA(b.dataset.v)));
   $("#chip").addEventListener("click", () => irA("pc")); $("#rec").addEventListener("click", () => irA("hoy"));
-  $("#texto").addEventListener("input", (e) => { $("#enviar").hidden = !e.target.value; $("#mic").hidden = !!e.target.value; });
-  $("#barra").addEventListener("submit", (e) => { e.preventDefault(); const i = $("#texto"), t = i.value; i.value = ""; $("#enviar").hidden = true; $("#mic").hidden = false; i.blur(); pedir(t); });
+  $("#texto").addEventListener("input", (e) => { $("#enviar").hidden = !e.target.value; $("#mic").hidden = !!e.target.value; if (!e.target.value) quitaAyuda(); });
+  $("#barra").addEventListener("submit", (e) => { e.preventDefault(); quitaAyuda(); const i = $("#texto"), t = i.value; i.value = ""; $("#enviar").hidden = true; $("#mic").hidden = false; i.blur(); pedir(t); });
   $("#foto").addEventListener("click", () => foto());
   async function escuchar() { if (oye) return; if (gr.on) return decir("Estoy grabando, así que no puedo escucharte. Escríbeme o termina la grabación.", { mal: 1 }); if (habl) callar(); try { oye = true; pinta(); $("#texto").placeholder = "Te escucho…"; await Jv.nat("escuchar"); } catch (e) { finOir(); decir(e.message, { mal: 1 }); } }
   function finOir() { oye = false; pinta(); $("#texto").placeholder = "Pídeme algo"; }
@@ -388,7 +404,7 @@
   function lanzado(x) {
     if (!x) return;
     if (x.hablar) { irA("hablar"); escuchar(); }
-    if (x.texto) { irA("hablar"); $("#texto").value = x.texto; $("#enviar").hidden = false; $("#mic").hidden = true; }   // compartido desde otra app: tú decides si lo envías
+    if (x.texto) { irA("hablar"); $("#texto").value = x.texto; $("#enviar").hidden = false; $("#mic").hidden = true; $("#ayresp").hidden = false; }   // compartido desde otra app: tú decides si lo envías
   }
   setInterval(() => { if (d && d.pc.base && !document.hidden && (v === "pc" || Date.now() < pc.hasta) && Date.now() - pc.t > 3500) { pc.t = Date.now(); verPc(); } }, 1000);
   setInterval(() => { if (!d) return; if (gr.on) pintaGrab(); if (d.pc.base && !document.hidden && !gr.subiendo && d.grab.some((g) => g.estado === "espera" || g.estado === "pc") && Date.now() - (gr.t || 0) > 8000) { gr.t = Date.now(); (pc.ok ? Promise.resolve(true) : verPc()).then((ok) => { if (ok) enviarGrab(); }); } }, 1000);

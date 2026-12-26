@@ -3,6 +3,8 @@ package co.zaiddia.jarvis;
 import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.ContentValues;
@@ -159,6 +161,11 @@ final class Puente {
             case "grabaciones": return grabaciones();
             case "subirGrabacion": return subir(d);
             case "borrarGrabacion": { File f = Grabadora.archivo(a, d.getString("id")); return !f.exists() || f.delete(); }
+            case "copiar": {
+                String t = d.getString("texto");
+                a.runOnUiThread(() -> a.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Jarvis", t)));
+                return true;
+            }
             case "olvidar": Avisos.quitar(a, d.getString("id")); return true;
             case "eventos": return eventos(d);
             case "foto": return foto(d.optBoolean("camara"));

@@ -245,6 +245,8 @@ async def main():
     await asyncio.sleep(2)
     r = await p.js("[document.querySelector('#texto').value, document.querySelector('#chat').innerText.includes('llama al 123\\n')]")
     bien("lo compartido solo se escribe", r[0] == "llama al 123" and not r[1], r)
+    r = await p.js("Jv.nat('copiar', {texto: 'hola'}).then(() => !document.querySelector('#ayresp').hidden)")
+    bien("ofrece ayudar a responder lo compartido", r is True, r)
     # abrir para hablar
     await p.js("(() => { const n = Jv.nat; Jv.nat = (a, x) => { const r = n(a, x); if (a === 'escuchar') r.then(() => { window.oyo = true; }); return r; }; })()")
     adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "-a", "android.intent.action.ASSIST")
