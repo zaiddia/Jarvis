@@ -217,6 +217,7 @@
       return;
     }
     const e = pc.est, y = [el("h2", "", pc.ok ? "Conectado a tu PC" : "Tu PC no contesta"), el("p", "sua", pc.ok ? `Jarvis ${e.version}, en ${d.pc.base.replace(/^https?:\/\//, "")}.` : (pc.err || "") + " Revisa que esté encendido, con Jarvis abierto y en la misma wifi.")];
+    if (pc.ok) y.push(el("div", "bs", btn("Ver mi PC", () => Jv.mipc.abre({ sobre, el, btn }), "p")), el("p", "sua", "Mira su pantalla y manéjala. Frente al PC, dile antes a Jarvis: «activa mi PC en el celular»."));
     if (pc.ok && (e.approvals || []).length) { y.push(el("h2", "", "Espera tu permiso")); e.approvals.forEach((a) => { const go = (ok) => () => hpc("/api/aprobar", { body: { id: a.id, ok } }).then(verPc, (z) => decir(z.message, { mal: 1 }));
       y.push(el("div", "c", el("strong", "", a.titulo), el("p", "sua", a.detalle || ""), el("div", "bs", btn("Aprobar", go(true), "p"), btn("Rechazar", go(false))))); }); }
     const sy = d.sync, on = el("input"); on.type = "checkbox"; on.checked = sy.on; on.addEventListener("change", () => { sy.on = on.checked; guardar(); if (sy.on) sincroniza(); });
@@ -399,7 +400,7 @@
     else if (n === "dicho") { habl = false; pinta(); const f = alDecir; alDecir = null; if (f) f(); else if (d.ajustes.seguido && porVoz && !document.hidden) escuchar(); }
     else if (n === "lanzado") lanzado(x);
     else if (n === "subida") { const [id, p] = x.split(" "), g = grab(id); if (g) { g.pct = +p; if (v === "hoy" && !$("#dlg").open) vistaHoy(); } }
-    else if (n === "atras") { if ($("#dlg").open) cierra(); else if (v !== "hablar") irA("hablar"); else Jv.nat("salir"); }
+    else if (n === "atras") { if (Jv.mipc.abierto()) Jv.mipc.cierra(); else if ($("#dlg").open) cierra(); else if (v !== "hablar") irA("hablar"); else Jv.nat("salir"); }
   };
   function lanzado(x) {
     if (!x) return;
