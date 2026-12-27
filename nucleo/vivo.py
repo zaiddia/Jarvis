@@ -5,6 +5,7 @@ Parte de Jarvis (antes dentro de jarvis.py). Los nombres globales de Jarvis se u
 from flask import request
 import aula
 import datetime
+import copiloto
 import envivo
 import importlib.util
 import json
@@ -49,7 +50,7 @@ LIVE_RULE = (
     "dejar_de_mirar. Nunca leas en voz alta contraseñas ni datos personales que aparezcan en la imagen. "
     "Si lo que oyes no va dirigido a ti (una conversación de fondo, un video, alumnos hablando), no respondas. "
     "Cuando el usuario se despida o diga que eso es todo, despídete en pocas palabras y llama a "
-    "terminar_conversacion.")
+    "terminar_conversacion." + copiloto.REGLA)
 
 LIVE_FUNCS = [
     {"name": "ejecutar_orden",
@@ -80,6 +81,7 @@ LIVE_FUNCS = [
          "required": ["fuente"]}},
     {"name": "dejar_de_mirar",
      "description": "Deja de ver la cámara o la pantalla (cuando el usuario dice «ya», «deja de mirar», «listo»)."},
+    copiloto.FUNCION,                                  # 12.143: el ratón y el teclado, paso a paso
 ]
 
 
@@ -382,6 +384,7 @@ def _live_flush_user():
         J.log_terminal(f'"{said}"', "VOZ")
         J.push_chat("user", said, "voz")
         J.chat_history.append({"role": "user", "content": said})
+        J.cp143_dicho(said)                            # 12.143: tu «sí» o tu «para» al copiloto
     return said
 
 
@@ -449,6 +452,7 @@ def _live_post_answer(ans):
 
 def _live_on_closed(reason):
     J.live_view_stop()
+    J.cp143_off("terminó la conversación en vivo")     # 12.143
     with J._live_lock:
         was = J.live["active"]
         J.live.update(active=False, connecting=False, session=None, busy_until=0.0)
@@ -516,7 +520,7 @@ def _live_tools(calls):
     for c in calls:
         name, args = c.get("name"), c.get("args") or {}
         J.live["last"] = time.time()
-        if name in ("ejecutar_orden", "encargar_tareas", "mirar") and J.vz129_live_block():      # 12.129
+        if name in ("ejecutar_orden", "encargar_tareas", "mirar", "manejar_pantalla") and J.vz129_live_block():      # 12.129
             res = {"error": "Quien habló no es el dueño de Jarvis y él pidió que solo le hagas caso a su voz. No lo hagas; dilo en pocas palabras."}
         elif name == "terminar_conversacion":
             J.live["ending"] = True
@@ -525,6 +529,8 @@ def _live_tools(calls):
             res = J.live_run_order(args.get("orden", ""))
         elif name == "encargar_tareas":
             res = J.en128_live(args)
+        elif name == "manejar_pantalla":               # 12.143
+            res = J.cp143_live(args)
         elif name == "mirar":
             res = J.live_view_start(str(args.get("fuente") or "camara"))
         elif name == "dejar_de_mirar":

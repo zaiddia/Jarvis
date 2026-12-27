@@ -147,7 +147,7 @@ def _tr_whisper(path):
     return J._whisper_transcribe(r.stdout)
 
 
-def _whisper_segments(path):
+def _whisper_segments(path, idioma="es"):
     """Whisper en tu equipo, con el tiempo exacto de cada frase. → [(inicio, fin, texto)] o None si no está."""
     if J._whisper_refiner["failed"]:
         return None
@@ -162,14 +162,14 @@ def _whisper_segments(path):
             J._whisper_refiner.update(model=WhisperModel(size, device="cpu", compute_type="int8"), size=size)
         import numpy as np
         audio = np.frombuffer(r.stdout, dtype=np.int16).astype("float32") / 32768.0
-        segs, _ = J._whisper_refiner["model"].transcribe(audio, language="es", beam_size=1, vad_filter=True)
+        segs, _ = J._whisper_refiner["model"].transcribe(audio, language=idioma or None, beam_size=1, vad_filter=True)
         return [(float(s.start), float(s.end), s.text.strip()) for s in segs if s.text.strip()]
     except ImportError:
         J._whisper_refiner["failed"] = True
         return None
 
 
-def subtitle_media(it, progress=None):
+def subtitle_media(it, progress=None, idioma="es"):
     """→ (texto .srt, cuántos subtítulos, cómo, exactos). Lanza ValueError si no se pudo."""
     tmp = tempfile.mkdtemp(prefix="jarvis_srt_")
     try:
@@ -193,7 +193,7 @@ def subtitle_media(it, progress=None):
                 except J.AIError as e:
                     J.log_terminal(f"Gemini no pudo con el trozo {n} ({e.why or e}); pruebo en tu equipo.", "SUBTÍTULOS")
             if got is None:
-                segs = J._whisper_segments(p)
+                segs = J._whisper_segments(p) if idioma == "es" else J._whisper_segments(p, idioma)
                 if segs is None:
                     raise ValueError("para los subtítulos necesito la clave de Gemini (Ajustes › Inteligencia artificial) con internet, "
                                      "o Whisper instalado en tu equipo")

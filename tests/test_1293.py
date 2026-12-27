@@ -119,7 +119,7 @@ def test_al_oir_jarvis_se_abre_la_conexion(jv, srv, monkeypatch):
     monkeypatch.setattr(M, "cx_ai_url", lambda cfg=None: srv + "/v1")
     M.cx_on_mode("awaiting")
     for _ in range(50):
-        if M.cx93["idle"]:
+        if M.cx93["idle"] and _H.conns:
             break
         time.sleep(.02)
     assert len(_H.conns) == 1 and not M.cx_warm(srv)          # ya está abierta: no abre otra

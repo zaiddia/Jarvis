@@ -157,6 +157,15 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Copiloto, tutoriales, doblaje, páginas y pódcast con ambiente (v12.143)
+
+- **Copiloto en vivo.** En la conversación en vivo di «toma el control» y apruébalo. Jarvis mueve el ratón y escribe mientras le hablas («baja un poco», «no, el otro botón»). Se detiene si mueves el ratón, dura 15 minutos y se apaga con «suelta el control». Enviar, borrar o instalar vuelve a pedir permiso; los pagos y las claves los haces tú.
+- **Tutoriales que se editan solos.** «Graba un tutorial de cómo subir notas» graba la pantalla principal y tu voz. Al decir «termina el tutorial» quita las pausas, se acerca a cada clic, pone subtítulos y lo guarda en Tutoriales. Sale todo lo que se vea en la pantalla.
+- **Videos en español.** Sube un video con el clip y di «dobla el video al español»: transcribe, traduce y narra con la voz de Jarvis en los tiempos del original, que se oye bajito detrás. Hasta 45 minutos.
+- **Página interactiva de la clase.** «Hazme una página sobre las fracciones para 6A» (o «con este documento») crea un solo archivo con explicación, tarjetas, simulador con gráfica, parejas y quiz. Abre sin internet y se comparte por QR, WhatsApp o Classroom. Revisa las respuestas antes de compartirla.
+- **Pódcast con ambiente.** «Haz un pódcast con ambiente sobre la Expedición Botánica para 8B»: una narradora, personajes con voces distintas, el sonido del lugar, efectos y música en estéreo. Avisa que es una dramatización.
+- **Mi PC en el celular.** Di «activa mi PC en el celular» frente al computador. En la app 1.5, en PC, toca «Ver mi PC» y escribe tu PIN: ves la pantalla y la manejas, en la misma wifi y por el canal cifrado. Las ventanas de claves o banco no se muestran.
+
 ## Escenas de IA en los documentales (v12.142)
 
 - **Solo donde falta foto.** Si una toma se queda sin una buena foto real, Jarvis le pide la escena a Antigravity (hasta 3 por video) y, si no puede, a su propio generador.

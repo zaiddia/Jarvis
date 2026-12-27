@@ -65,7 +65,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.142"
+VERSION = "12.143"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1078,6 +1078,7 @@ DEFAULT_SETTINGS = {
     "school_wifi": "",             # 12.9: el Wi-Fi del colegio (con él, modo docente); varios separados por coma
     "battery_alerts": True,        # 12.9: avisar con la batería baja
     "battery_low": 20,
+    "phone_screen": False,                      # 12.143: ver y manejar este PC desde la app del celular (con PIN)
     "face_guard": False,                        # 12.139: bloquear lo privado cuando no te vea la cámara
     "face_away": 60,                            # 12.139: segundos sin verte antes de bloquear
     "learn_paths": True,                        # 12.138: el superagente guarda cómo hizo cada encargo que salió bien
@@ -1914,6 +1915,8 @@ def process_command(text):
         if encargos128_voice(text, t):                # 12.128: «encárgate de A, B y C», «cancela la tarea 2»
             return
         if acomoda139_voice(text, t):                 # 12.139: ventanas y volumen por el nombre del programa
+            return
+        if copiloto143_voice(text, t) or pcremoto143_voice(text, t) or tutorial143_voice(text, t) or doblaje143_voice(text, t) or clasepagina143_voice(text, t) or ambiente143_voice(text, t):   # 12.143
             return
         if collage140_voice(text, t):                 # 12.140: «hazme un documental sobre…», «cambia la foto de la toma 3»
             return
@@ -3034,6 +3037,12 @@ from nucleo.iniciativa138 import *  # noqa: F401,F403,E402
 from nucleo.vision139 import *  # noqa: F401,F403,E402
 from nucleo.acomoda139 import *  # noqa: F401,F403,E402
 from nucleo.collage140 import *  # noqa: F401,F403,E402
+from nucleo.copiloto143 import *  # noqa: F401,F403,E402
+from nucleo.pcremoto143 import *  # noqa: F401,F403,E402
+from nucleo.tutorial143 import *  # noqa: F401,F403,E402
+from nucleo.doblaje143 import *  # noqa: F401,F403,E402
+from nucleo.clasepagina143 import *  # noqa: F401,F403,E402
+from nucleo.ambiente143 import *  # noqa: F401,F403,E402
 from nucleo.guiado137 import *  # noqa: F401,F403,E402
 from nucleo.atento137 import *  # noqa: F401,F403,E402
 from nucleo.laminas137 import *  # noqa: F401,F403,E402

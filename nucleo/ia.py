@@ -1307,6 +1307,12 @@ def clear_memory():
 
 # Resumen de todo lo que Jarvis sabe hacer (para mostrarlo en Ajustes › Acerca de).
 CAPABILITIES = [
+    ("Copiloto en vivo (12.143)", ["toma el control", "suelta el control", "(en la conversación en vivo) baja un poco y pulsa Nuevo"]),
+    ("Tutoriales que se editan solos (12.143)", ["graba un tutorial de cómo subir notas", "termina el tutorial", "cancela el tutorial"]),
+    ("Videos doblados al español (12.143)", ["dobla el video al español", "¿cómo va el doblaje?", "(o con nombre) dobla el video volcanes al español"]),
+    ("Página interactiva de la clase (12.143)", ["hazme una página sobre las fracciones para 6A", "hazme una página con este documento para séptimo"]),
+    ("Pódcast con ambiente (12.143)", ["haz un pódcast con ambiente sobre la Expedición Botánica para 8B", "haz una radionovela sobre la independencia"]),
+    ("Mi PC en el celular (12.143)", ["activa mi PC en el celular", "quita mi PC del celular"]),
     ("Documentales con fotos reales (12.140)", ["hazme un documental de un minuto sobre la Expedición Botánica para 8B", "crea un documental sobre Simón Bolívar para proyectar, estilo pergamino", "haz un documental con mis fotos sobre la salida al río",
                                                "¿cómo va el documental?", "(cuando termine) cambia la foto de la toma 3 por una de José Celestino Mutis", "(o) genera con Antigravity la imagen de la toma 3", "haz un documental con imágenes de IA sobre los arrieros de Antioquia", "(o) quita la toma 4", "(o) pasa el documental a horizontal", "muestra el QR del documental"]),
     ("Gestos con la mano (12.139)", ["activa los gestos", "¿qué gestos entiendes?", "apaga los gestos"]),

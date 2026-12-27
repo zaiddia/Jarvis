@@ -63,10 +63,10 @@ def test_subtitulos_de_un_audio(jv, store, monkeypatch):
     assert "00:00:01,000 --> 00:00:03,000\nHola a todos." in body and "2\n00:00:03,000 --> " in body
     assert said[-1][0] == "SUBTÍTULOS" and "2 líneas" in said[-1][1] and "pueden correrse" in said[-1][1]
     monkeypatch.setattr(jv, "is_offline", lambda: True)                    # sin internet: Whisper, con tiempos exactos
-    monkeypatch.setattr(jv, "_whisper_segments", lambda p: [(0.5, 2.25, "Hola a todos."), (2.5, 4.0, "Empezamos.")])
+    monkeypatch.setattr(jv, "_whisper_segments", lambda p, idioma="es": [(0.5, 2.25, "Hola a todos."), (2.5, 4.0, "Empezamos.")])
     srt, n, how, exact, _r = jv.subtitle_media(it)
     assert n == 2 and exact and how == "Whisper en tu equipo" and "00:00:00,500 --> 00:00:02,250" in srt
-    monkeypatch.setattr(jv, "_whisper_segments", lambda p: None)
+    monkeypatch.setattr(jv, "_whisper_segments", lambda p, idioma="es": None)
     jv.attach_run([it], "subtitulos")
     assert "necesito la clave de Gemini" in said[-1][1]
 

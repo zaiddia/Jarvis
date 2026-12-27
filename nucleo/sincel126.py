@@ -71,6 +71,8 @@ def mobile_sobre126():
         return sobre_cerrar(sc126_sync(cuerpo))
     if ruta == "/api/grabacion":                       # 12.128: lo que grabó el celular
         return sobre_cerrar(J.gc128_recibe(cuerpo))
+    if ruta == "/api/pc":                              # 12.143: ver y tocar la pantalla (solo por el sobre)
+        return sobre_cerrar(J.pr143_recibe(cuerpo))
     if ruta not in ("/api/estado", "/api/orden", "/api/aprobar"):
         abort(404)
     with J.mobile_app.test_client() as c:               # por dentro, las mismas rutas del panel de siempre

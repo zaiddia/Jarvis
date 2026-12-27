@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>__TITULO__</title>
+<style>
+:root{--a:__A__;--b:__B__;--f:#f7f8f6;--t:#1b2226;--s:#5a666c;--c:#fff;--l:#dbe0de;--ok:#1c7a4a;--no:#b3372f;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--f:#13181b;--t:#e9eeee;--s:#a3b0b4;--c:#1c2327;--l:#344046;--ok:#5fcf97;--no:#ff8f85;--a:color-mix(in oklab,__A__ 55%,#fff);--b:color-mix(in oklab,__B__ 75%,#fff)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--f);color:var(--t);font:18px/1.6 Georgia,"Iowan Old Style",serif}
+button,input,.ui{font-family:system-ui,"Segoe UI",sans-serif}
+#av{position:fixed;inset:0 0 auto;height:5px;z-index:9;background:transparent}#av i{display:block;height:100%;width:0;background:var(--b);transition:width .3s}
+header{background:__A__;color:#fff;padding:clamp(44px,9vw,92px) 22px clamp(40px,7vw,72px)}
+header div{max-width:720px;margin:0 auto}main,footer{max-width:764px;margin:0 auto}
+h1{font-size:clamp(34px,7.5vw,60px);line-height:1.06;margin:0;text-wrap:balance;letter-spacing:-.015em}
+header p{font-size:clamp(19px,3.4vw,24px);line-height:1.45;margin:20px 0 0;max-width:32em}
+main{padding:12px 22px 40px}
+section{margin:52px 0}
+h2{font-size:clamp(24px,4.4vw,32px);line-height:1.2;margin:0 0 16px;text-wrap:balance}
+p{margin:0 0 14px}.sub{color:var(--s);font-size:16px}
+.idea{font-size:clamp(24px,5vw,36px);line-height:1.28;color:var(--a);text-wrap:balance;margin:0}
+figure{margin:0}figure img{width:100%;max-height:70vh;object-fit:cover;display:block;border-radius:6px}figcaption{color:var(--s);font-size:15px;margin-top:8px}
+.tj{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.tj button{min-height:150px;border:1px solid var(--l);background:var(--c);color:var(--t);border-radius:10px;padding:18px;font-size:19px;font-weight:650;line-height:1.35;cursor:pointer;text-align:left}
+.tj button[aria-pressed=true]{background:__A__;border-color:__A__;color:#fff;font-weight:400;font-size:17px}
+.ro{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:17px}th,td{text-align:left;padding:11px 14px 11px 0;border-bottom:1px solid var(--l);vertical-align:top}th{border-bottom:2px solid var(--a);font-family:system-ui,sans-serif;font-size:15px}
+ol.li{list-style:none;margin:0;padding:0}ol.li li{display:grid;grid-template-columns:minmax(74px,auto) 1fr;gap:18px;padding:12px 0;border-bottom:1px solid var(--l)}ol.li b{color:var(--a);font-variant-numeric:tabular-nums}
+ol.pa{padding-left:1.3em;margin:0 0 14px}ol.pa li{padding:6px 0 6px 6px}ol.pa li::marker{color:var(--a);font-weight:700}
+.b{background:__A__;color:#fff;border:0;border-radius:8px;padding:12px 20px;font-size:17px;font-weight:600;cursor:pointer;min-height:46px}.b.g{background:transparent;color:var(--a);border:1.5px solid var(--a)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.caja{background:var(--c);border:1px solid var(--l);border-radius:12px;padding:20px}
+.ct{display:grid;grid-template-columns:1fr auto;gap:2px 14px;font-size:17px;margin-bottom:16px}.ct input{grid-column:1/-1;width:100%;height:30px;accent-color:var(--a)}.ct output,.re b{font-variant-numeric:tabular-nums;font-weight:700}
+.re{display:flex;flex-wrap:wrap;gap:12px 34px;font-family:system-ui,sans-serif}.re b{display:block;font-size:32px;line-height:1.15;color:var(--a)}
+canvas{width:100%;height:auto;display:block;margin-top:16px}
+.op{display:grid;gap:10px;margin:14px 0}.op button{text-align:left;padding:13px 16px;font-size:17px;line-height:1.4;border:1.5px solid var(--l);background:var(--c);color:var(--t);border-radius:9px;cursor:pointer;min-height:48px}
+.op button:disabled{cursor:default;opacity:1}.op .si{border-color:var(--ok);color:var(--ok);font-weight:650}.op .mal{border-color:var(--no);color:var(--no)}.op .el{border-color:var(--a);box-shadow:inset 0 0 0 1px var(--a)}.op .ya{opacity:.45}
+.qn{font-size:20px;line-height:1.4;margin:0}.fb{min-height:1.6em;margin:0 0 14px}.fb b{font-family:system-ui,sans-serif}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:12px}.dos .op{margin:0;align-content:start}
+.reto{border-top:4px solid __B__;padding-top:18px}
+footer{padding:26px 22px 60px;color:var(--s);font-size:14.5px;border-top:1px solid var(--l)}footer p{margin:0 0 5px;overflow-wrap:anywhere}
+@media (max-width:460px){body{font-size:17px}.dos .op button{padding:11px;font-size:15.5px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{#av,.b{display:none}header{color:#000;background:none}}
+</style>
+</head>
+<body>
+<div id="av" aria-hidden="true"><i></i></div>
+<header><div><h1></h1><p></p></div></header>
+<main></main>
+<footer></footer>
+<script id="d" type="application/json">__DATOS__</script>
+<script>
+"use strict";
+(() => {
+  const D = JSON.parse(document.getElementById("d").textContent), $ = (q) => document.querySelector(q);
+  const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const btn = (x, c, f) => { const b = el("button", c, x); b.type = "button"; b.addEventListener("click", f); return b; };
+  const mez = (a) => { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r.length > 1 && r.every((x, i) => x === a[i]) ? r.reverse() : r; };
+  const num = (v, d) => Number.isFinite(v) ? v.toLocaleString("es-CO", { minimumFractionDigits: d, maximumFractionDigits: d }) : "—";
+  function calc(expr, env) {
+    const toks = [], rx = /\s*(?:(\d+(?:[.,]\d+)?)|([A-Za-z_]\w*)|(\*\*|[-+*/^(),]))/y, s = String(expr); let pos = 0, i = 0;
+    while (pos < s.length) { if (/\s/.test(s[pos])) { pos++; continue; } rx.lastIndex = pos; const m = rx.exec(s); if (!m) throw 0; toks.push(m[1] ? ["n", parseFloat(m[1].replace(",", "."))] : m[2] ? ["v", m[2]] : ["o", m[3] === "**" ? "^" : m[3]]); pos = rx.lastIndex; }
+    const F = { min: Math.min, max: Math.max, round: (x, n) => { const k = 10 ** (n || 0); return Math.round(x * k) / k; }, abs: Math.abs, sqrt: Math.sqrt }, tiene = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+    const pk = () => toks[i] || ["e", ""], is = (o) => pk()[0] === "o" && pk()[1] === o, tk = () => toks[i++] || ["e", ""];
+    const ex = () => { let v = te(); while (is("+") || is("-")) { const o = tk()[1], r = te(); v = o === "+" ? v + r : v - r; } return v; };
+    const te = () => { let v = po(); while (is("*") || is("/")) { const o = tk()[1], r = po(); v = o === "*" ? v * r : r ? v / r : NaN; } return v; };
+    const po = () => { const v = un(); if (is("^")) { tk(); return v ** po(); } return v; };
+    const un = () => { if (is("-")) { tk(); return -un(); } if (is("+")) { tk(); return un(); } return at(); };
+    const at = () => { const [k, v] = tk(); if (k === "n") return v;
+      if (k === "v") { if (is("(")) { if (!tiene(F, v)) throw 0; tk(); const a = [ex()]; while (is(",")) { tk(); a.push(ex()); } if (!is(")")) throw 0; tk(); return F[v](...a); } if (!tiene(env, v)) throw 0; return Number(env[v]); }
+      if (k === "o" && v === "(") { const r = ex(); if (!is(")")) throw 0; tk(); return r; } throw 0; };
+    const r = ex(); if (i !== toks.length) throw 0; return r;
+  }
+  const seguro = (f, e) => { try { return calc(f, e); } catch (_) { return NaN; } };
+  const hechas = new Set(); let total = 0;
+  const hecha = (k) => { hechas.add(k); $("#av i").style.width = 100 * hechas.size / Math.max(1, total) + "%"; };
+  const T = {
+    texto: (s, x) => s.parrafos.forEach((p) => x.append(el("p", "", p))),
+    idea: (s, x) => x.append(el("p", "idea", s.texto)),
+    foto: (s, x) => { const f = el("figure"), i = el("img"); i.src = s.img; i.alt = s.pie || s.titulo || ""; f.append(i, el("figcaption", "", s.pie)); x.append(f); },
+    tarjetas: (s, x) => { const g = el("div", "tj"); s.tarjetas.forEach((c) => { const b = btn(c.frente, "", () => { const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on); b.textContent = on ? c.atras : c.frente; }); b.setAttribute("aria-pressed", "false"); g.append(b); }); x.append(el("p", "sub", "Toca cada tarjeta para voltearla."), g); },
+    tabla: (s, x) => { const r = el("div", "ro"), t = el("table"), h = el("tr"); s.columnas.forEach((c) => h.append(el("th", "", c))); t.append(h); s.filas.forEach((f) => { const q = el("tr"); f.forEach((c) => q.append(el("td", "", c))); t.append(q); }); r.append(t); x.append(r); },
+    linea: (s, x) => { const o = el("ol", "li"); s.hechos.forEach((h) => { const l = el("li"); l.append(el("b", "", h.cuando), el("span", "", h.que)); o.append(l); }); x.append(o); },
+    pasos: (s, x) => { const o = el("ol", "pa"); let n = 0; const b = btn("Mostrar el primer paso", "b", () => { o.append(el("li", "", s.pasos[n++])); if (n >= s.pasos.length) b.remove(); else b.textContent = `Siguiente paso (${n} de ${s.pasos.length})`; }); x.append(o, b); },
+    simulador: (s, x) => {
+      const c = el("div", "caja"), env = {}, outs = [], re = el("div", "re"); re.setAttribute("aria-live", "polite"); (s.constantes || []).forEach((k) => { env[k.id] = k.valor; });
+      const dec = (p) => (String(p).split(".")[1] || "").length;
+      s.controles.forEach((k) => { env[k.id] = k.valor; const l = el("label", "ct ui"), o = el("output", "", num(k.valor, dec(k.paso))), i = el("input"); i.type = "range"; i.min = k.min; i.max = k.max; i.step = k.paso; i.value = k.valor;
+        i.addEventListener("input", () => { env[k.id] = Number(i.value); o.textContent = num(env[k.id], dec(k.paso)); pinta(); }); l.append(el("span", "", k.etiqueta), o, i); c.append(l); });
+      s.resultados.forEach((r) => { const d = el("div"), b = el("b"); d.append(b, el("span", "", r.etiqueta)); re.append(d); outs.push([r, b]); }); c.append(re);
+      const g = s.grafica; let cv; if (g) { cv = el("canvas"); cv.width = 1280; cv.height = 640; cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Gráfica de " + (s.titulo || "la función")); c.append(cv); }
+      function pinta() {
+        outs.forEach(([r, b]) => { b.textContent = num(seguro(r.formula, env), r.decimales); });
+        if (!g) return;
+        const q = cv.getContext("2d"), W = cv.width, H = cv.height, m = 56, st = getComputedStyle(document.documentElement), pts = []; for (let i = 0; i <= 240; i++) { const X = g.desde + (g.hasta - g.desde) * i / 240, Y = seguro(g.formula, { ...env, x: X }); pts.push([X, Y]); }
+        const ys = pts.map((p) => p[1]).filter(Number.isFinite).sort((u, v) => u - v); q.clearRect(0, 0, W, H); if (!ys.length) return;
+        let a = Math.min(0, ys[Math.floor(ys.length * .02)]), b = Math.max(0, ys[Math.ceil(ys.length * .98) - 1]); if (b - a < 1e-9) { a -= 1; b += 1; } const e = (b - a) * .08; a -= e; b += e;
+        const px = (v) => m + (W - 2 * m) * (v - g.desde) / (g.hasta - g.desde), py = (v) => H - m - (H - 2 * m) * (v - a) / (b - a);
+        const paso = (d) => { const k = 10 ** Math.floor(Math.log10(d / 5)); return [1, 2, 5, 10].map((z) => z * k).find((z) => d / z <= 7) || d; };
+        q.font = "24px system-ui, sans-serif"; q.lineWidth = 2; q.strokeStyle = st.getPropertyValue("--l"); q.fillStyle = st.getPropertyValue("--s"); q.textAlign = "center";
+        const sx = paso(g.hasta - g.desde), sy = paso(b - a), n = (v, s) => num(Math.abs(v) < s / 1e6 ? 0 : v, Math.max(0, -Math.floor(Math.log10(s) + 1e-9)));
+        for (let v = Math.ceil(g.desde / sx) * sx; v <= g.hasta + 1e-9; v += sx) { q.beginPath(); q.moveTo(px(v), m); q.lineTo(px(v), H - m); q.stroke(); q.fillText(n(v, sx), px(v), H - m + 32); }
+        q.textAlign = "right"; for (let v = Math.ceil(a / sy) * sy; v <= b; v += sy) { q.beginPath(); q.moveTo(m, py(v)); q.lineTo(W - m, py(v)); q.stroke(); q.fillText(n(v, sy), m - 8, py(v) + 8); }
+        q.strokeStyle = st.getPropertyValue("--s"); q.lineWidth = 3; q.beginPath(); if (a < 0 && b > 0) { q.moveTo(m, py(0)); q.lineTo(W - m, py(0)); } if (g.desde < 0 && g.hasta > 0) { q.moveTo(px(0), m); q.lineTo(px(0), H - m); } q.stroke();
+        q.save(); q.beginPath(); q.rect(m, m, W - 2 * m, H - 2 * m); q.clip(); q.strokeStyle = st.getPropertyValue("--a").trim(); q.lineWidth = 7; q.lineJoin = "round"; q.beginPath(); let on = false; pts.forEach(([X, Y]) => { if (!Number.isFinite(Y)) { on = false; return; } const u = px(X), v = Math.max(-9e4, Math.min(9e4, py(Y))); if (on) q.lineTo(u, v); else q.moveTo(u, v); on = true; }); q.stroke(); q.restore();
+      }
+      if (s.explica) x.append(el("p", "", s.explica)); x.append(c); pinta(); matchMedia("(prefers-color-scheme:dark)").addEventListener("change", pinta);
+    },
+    quiz: (s, x, k) => {
+      const c = el("div", "caja"); let n = 0, bien = 0; x.append(c);
+      const ver = () => {
+        const q = s.preguntas[n], op = el("div", "op"), fb = el("p", "fb"); fb.setAttribute("aria-live", "polite"); c.replaceChildren(el("p", "sub ui", `Pregunta ${n + 1} de ${s.preguntas.length}`), el("p", "qn", q.pregunta), op, fb);
+        mez(q.opciones.map((_, i) => i)).forEach((i) => { const b = btn(q.opciones[i], "", () => {
+          const ok = i === q.correcta; if (ok) bien++; [...op.children].forEach((z) => { z.disabled = true; if (z.dataset.i === String(q.correcta)) z.classList.add("si"); }); if (!ok) b.classList.add("mal");
+          fb.replaceChildren(el("b", "", ok ? "Correcto. " : "No es esa. "), document.createTextNode(q.porque || "")); n++;
+          c.append(btn(n < s.preguntas.length ? "Siguiente" : "Ver cómo me fue", "b", () => n < s.preguntas.length ? ver() : fin())); }); b.dataset.i = i; op.append(b); });
+      };
+      const fin = () => { hecha(k); c.replaceChildren(el("p", "qn", `Acertaste ${bien} de ${s.preguntas.length}.`), el("p", "", bien === s.preguntas.length ? "Dominas el tema." : bien >= s.preguntas.length / 2 ? "Vas bien. Repasa las que fallaste." : "Vuelve a leer con calma y repítelo."), btn("Repetir", "b g", () => { n = bien = 0; ver(); })); };
+      ver();
+    },
+    parejas: (s, x, k) => {
+      const d = el("div", "dos"), A = el("div", "op"), B = el("div", "op"), fb = el("p", "fb"); let sel = null, van = 0; fb.setAttribute("aria-live", "polite"); x.append(el("p", "sub", "Toca una de la izquierda y luego su pareja."), d, fb); d.append(A, B);
+      mez(s.parejas.map((_, i) => i)).forEach((i) => { const b = btn(s.parejas[i][0], "", () => { [...A.children].forEach((z) => z.classList.remove("el")); b.classList.add("el"); sel = [i, b]; }); A.append(b); });
+      mez(s.parejas.map((_, i) => i)).forEach((i) => { const b = btn(s.parejas[i][1], "", () => { if (!sel) { fb.textContent = "Primero escoge una de la izquierda."; return; } const [j, a] = sel; if (i === j) { [a, b].forEach((z) => { z.disabled = true; z.classList.remove("el"); z.classList.add("si"); }); sel = null; van++; fb.textContent = van === s.parejas.length ? "Muy bien, las encontraste todas." : "Correcto."; if (van === s.parejas.length) hecha(k); } else fb.textContent = "Esa no es. Prueba con otra."; }); B.append(b); });
+    },
+    ordenar: (s, x, k) => {
+      const f = el("div", "op"), o = el("ol", "pa"), fb = el("p", "fb"); let n = 0; fb.setAttribute("aria-live", "polite"); x.append(el("p", "sub", "Tócalos en el orden correcto."), o, f, fb);
+      mez(s.pasos).forEach((p) => { const b = btn(p, "", () => { if (p === s.pasos[n]) { n++; b.remove(); o.append(el("li", "", p)); fb.textContent = n === s.pasos.length ? "Ese es el orden." : ""; if (n === s.pasos.length) hecha(k); } else fb.textContent = n ? "Todavía no va ese. ¿Qué pasa después del último?" : "Ese no es el primero."; }); f.append(b); });
+    },
+    reto: (s, x) => { x.classList.add("reto"); x.append(el("p", "", s.texto)); },
+  };
+  $("h1").textContent = D.titulo; $("header p").textContent = D.intro || "";
+  total = D.secciones.filter((s) => ["quiz", "parejas", "ordenar"].includes(s.tipo)).length;
+  D.secciones.forEach((s, k) => { const x = el("section"); if (s.titulo && s.tipo !== "idea") x.append(el("h2", "", s.titulo)); T[s.tipo](s, x, k); $("main").append(x); });
+  const F = $("footer"); (D.creditos || []).forEach((c) => F.append(el("p", "", c))); F.append(el("p", "", "Hecha con Jarvis" + (D.docente ? " por " + D.docente : "") + ". Funciona sin internet."));
+})();
+</script>
+</body>
+</html>
