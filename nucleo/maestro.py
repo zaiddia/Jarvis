@@ -237,6 +237,7 @@ def teacher_plus_start():
     J.atento137_start()
     J.caminos138_start()
     J.iniciativa138_start()
+    J.vision139_start()
     paginas.configure(J.CONFIG_DIR)
     threading.Thread(target=J._page_watch_worker, daemon=True, name="vigilante-web").start()
 

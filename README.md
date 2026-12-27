@@ -157,6 +157,17 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Gestos, un candado que te reconoce y ventanas por su nombre (v12.139)
+
+Ideas de [Mark LVIII](https://github.com/FatihMakes/Mark-LVIII) de FatihMakes (CC BY-NC 4.0). Aquí no hay código de ese proyecto. Los modelos de visión son los oficiales del [OpenCV Model Zoo](https://github.com/opencv/opencv_zoo) (MIT y Apache 2.0) y funcionan sin internet.
+
+- **«Activa los gestos».** Para dar clase lejos del teclado. Mano abierta hacia tu izquierda: siguiente diapositiva; hacia tu derecha: la anterior; quieta: Jarvis se calla o pausa lo que suena. Muestra la mano y ciérrala: pantalla en negro. Dos dedos: te escucha. Pulgar arriba o abajo: volumen. Cuenta la mano más cercana. Se apagan solos a las tres horas.
+- **«Aprende mi cara».** Pide tu PIN y te mira unos segundos. Después, «desbloquea Jarvis» te mira antes de pedir el PIN, y con «bloquéate cuando no me veas» lo privado se cierra tras 60 segundos sin verte y se abre cuando vuelves. Lo que cierras tú o el proyector no lo abre tu cara sola.
+- **Qué guarda.** Solo números que describen tu cara, en tu PC. Las imágenes no se guardan ni salen, y las caras de otras personas se comparan y se olvidan. Una foto tuya podría engañarlo: la llave de verdad es el PIN. «Borra mi cara» lo elimina.
+- **Ventanas por su nombre.** «Pon Word a la izquierda y Chrome a la derecha», «minimiza Spotify», «pasa Excel al otro monitor», «cierra todo menos Word» (muestra la lista y espera tu «sí»). Comprueba cómo quedó la ventana antes de decir que lo hizo.
+- **Volumen de un solo programa.** «Baja el volumen de Spotify a 20», «silencia Chrome». Tiene que estar sonando.
+- **Fondo de pantalla de lo que quieras.** «Pon de fondo unas montañas nevadas»: una foto de licencia libre de Wikimedia Commons.
+
 ## Trabaja por su cuenta y aprende de cada encargo (v12.138)
 
 - **Trabajar entre conversaciones.** «Trabaja por tu cuenta»: mientras no usas el equipo, Jarvis mira tu calendario, compromisos, pendientes, correos sin responder, planeación y alertas, y deja adelantadas a lo sumo dos cosas por ronda: los puntos para una reunión, el borrador de una respuesta, una lista o una averiguación. Si nada lo merece, no te dice nada.

@@ -65,7 +65,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.138"
+VERSION = "12.139"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1078,6 +1078,8 @@ DEFAULT_SETTINGS = {
     "school_wifi": "",             # 12.9: el Wi-Fi del colegio (con él, modo docente); varios separados por coma
     "battery_alerts": True,        # 12.9: avisar con la batería baja
     "battery_low": 20,
+    "face_guard": False,                        # 12.139: bloquear lo privado cuando no te vea la cámara
+    "face_away": 60,                            # 12.139: segundos sin verte antes de bloquear
     "learn_paths": True,                        # 12.138: el superagente guarda cómo hizo cada encargo que salió bien
     "initiative": "",                           # 12.138: trabajar por su cuenta: "" (falta preguntar) · "on" · "off"
     "initiative_max": 6,                        # 12.138: consultas a la IA al día para eso
@@ -1151,7 +1153,7 @@ RANGES = {
     "ack_ms": (300, 3000), "turn_hold": (0.6, 4.0),                 # 12.1
     "mic_sensitivity": (0, 60), "min_command_chars": (0, 20), "quake_min_mag": (3.0, 7.0),
     "hud_x": (-1, 20000), "hud_y": (-1, 20000), "copilot_interval": (1, 60), "notes_notice_min": (0, 240), "calendar_notice_min": (0, 120),
-    "camera_index": (0, 9),
+    "camera_index": (0, 9), "face_away": (20, 900),
     "proactive_max": (0, 50), "phone_away_min": (2, 120), "phone_away_max": (1, 50), "ai_daily_limit": (0, 100000), "proactive_break_min": (30, 300), "diary_days": (1, 365), "history_days": (7, 730), "tool_select_max": (10, 80), "project_parallel": (1, 4), "email_days": (1, 14), "risk_grade": (1.0, 5.0), "risk_absences": (1, 30), "weekly_hour": (0, 23), "docente_friday_hour": (10, 22), "night_prep_hour": (15, 23), "recovery_days": (3, 30), "live_quiz_secs": (10, 120), "drive_backup_keep": (2, 50), "attention_from": (0, 23), "attention_to": (1, 24), "watch_hours": (1, 72), "scale_superior": (3.0, 5.0), "school_weeks": (20, 52), "period_current": (1, 6), "practice_goal": (5, 200), "scale_alto": (2.5, 5.0), "scale_basico": (1.0, 4.5), "week_prep_hour": (0, 23), "inbox_hour": (4, 11), "inbox_max": (1, 10), "mobile_port": (1024, 65535),
     "netmon_speeds": (0, 4), "netmon_plan": (0, 10000),            # 12.96
 }
@@ -1901,6 +1903,8 @@ def process_command(text):
         c71_note("total")                             # 12.71: para el autoexamen semanal
         esc_reset()                                   # 12.76: el escudo empieza limpio en cada orden
         tip_note(t)                                   # 12.77: qué funciones usas (para el truco del día; solo en tu equipo)
+        if vision139_voice(text, t):                  # 12.139: gestos con la mano y el candado que te reconoce
+            return
         if salon79_voice(text, t):                    # 12.79: candado (va primero: lo privado pide el PIN), paneles, fotos, música
             return
         if interprete87_voice(text, t):               # 12.87: con el intérprete encendido, lo que digas se traduce
@@ -1908,6 +1912,8 @@ def process_command(text):
         if vivo4_voice(text, t):                      # 12.122: «usa la voz en vivo nueva» / «vuelve a la voz en vivo estable»
             return
         if encargos128_voice(text, t):                # 12.128: «encárgate de A, B y C», «cancela la tarea 2»
+            return
+        if acomoda139_voice(text, t):                 # 12.139: ventanas y volumen por el nombre del programa
             return
         if caminos138_voice(text, t) or iniciativa138_voice(text, t):   # 12.138: lo que aprendió el superagente y lo que adelanta por su cuenta
             return
@@ -3023,6 +3029,8 @@ from nucleo.criterio136 import *  # noqa: F401,F403,E402
 from nucleo.capa137 import *  # noqa: F401,F403,E402
 from nucleo.caminos138 import *  # noqa: F401,F403,E402
 from nucleo.iniciativa138 import *  # noqa: F401,F403,E402
+from nucleo.vision139 import *  # noqa: F401,F403,E402
+from nucleo.acomoda139 import *  # noqa: F401,F403,E402
 from nucleo.guiado137 import *  # noqa: F401,F403,E402
 from nucleo.atento137 import *  # noqa: F401,F403,E402
 from nucleo.laminas137 import *  # noqa: F401,F403,E402

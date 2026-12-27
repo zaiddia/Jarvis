@@ -8,6 +8,7 @@ import ipaddress
 import os
 import re
 import unicodedata
+import urllib.parse
 
 # ════════════════════════════════════════════════════════════════ 1. PASAR ARCHIVOS
 _BAD = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
@@ -536,6 +537,9 @@ def explain_prompt(info):
         return ("Esta es la explicación oficial de la NASA de la imagen astronómica del día, en inglés. Cuéntala en español, en 2 o 3 "
                 "frases sencillas y con un dato curioso, sin agregar nada que no diga el texto.\n\nTítulo: "
                 f"{info.get('titulo', '')}\n\n{info.get('texto', '')[:3000]}")
+    if info.get("fuente") == "commons":
+        return ("Este es el título de una foto de Wikimedia Commons. En 1 o 2 frases en español, di qué muestra y un dato del que estés seguro; si el título no alcanza, di solo qué muestra.\n\n"
+                f"Título: {info.get('titulo', '')}")
     return ("Esta es la foto del día de Bing. En 2 frases en español, di qué muestra y un dato curioso del lugar. Usa solo datos de los "
             f"que estés seguro; si no sabes nada del lugar, di solo qué muestra.\n\nTítulo: {info.get('titulo', '')}\nDescripción: {info.get('lugar', '')}")
 
@@ -546,6 +550,8 @@ def explain_fallback(info):
     who = f" Foto de {info['credito']}." if info.get("credito") else ""
     if info.get("fuente") == "nasa":
         return f"Es la imagen astronómica del día de la NASA: «{info.get('titulo', '')}».{who}"
+    if info.get("fuente") == "commons":
+        return f"Es una foto de Wikimedia Commons: «{info.get('titulo', '')}».{who}"
     place = info.get("lugar") or ""
     return (f"Es la foto del día de Bing: «{info.get('titulo', '')}»" + (f", {place}" if place and place != info.get("titulo") else "")
             + f".{who}")
@@ -562,6 +568,36 @@ WALL_NOW = re.compile(r"\b(?:cambia(?:me)?|pon(?:me)?|ponle|dame|quiero)\s+(?:un
                       r"(?:(?:de pantalla|del escritorio|del (?:computador|pc))\b(?!\s+(?:de|a|en|con)\s+(?:la|esta|esa|una|mi)\s+(?:foto|imagen))|"
                       r"(?:del dia|de hoy|de la nasa|de bing|astronomico|espacial|nuevo)\b)|\bfondo de pantalla del dia\b")
 WALL_SAVE = re.compile(r"\bguarda(?:me)?\s+(?:este|el|ese)\s+fondo\b")
+
+
+WALL_TEMA = re.compile(r"^(?:jarvis\s+)?(?:pon(?:me)?|ponle|usa|quiero)\s+(?:como|de)\s+fondo(?: de pantalla| del escritorio)?\s+(?:una?s?\s+)?(?:(?:foto|imagen|paisaje)s?\s+(?:de|del|con)\s+)?(.{3,60})$|"
+                       r"^(?:jarvis\s+)?(?:pon(?:me)?|ponle|usa|quiero)\s+(?:una?s?\s+)?(?:foto|imagen)\s+(?:de|del|con)\s+(.{3,60}?)\s+(?:como|de)\s+fondo(?: de pantalla| del escritorio)?$|"
+                       r"^(?:jarvis\s+)?(?:cambia(?:me)?|pon(?:me)?)\s+(?:el |un )?fondo(?: de pantalla| del escritorio)?\s+(?:de|con|por)\s+(?:una?s?\s+)?(?:(?:foto|imagen)\s+(?:de|del|con)\s+)?(.{3,60})$")
+
+
+def wall_tema(t):
+    """12.139: «pon de fondo unas montañas nevadas» → «montañas nevadas»."""
+    m = WALL_TEMA.match(t)
+    q = next((g for g in m.groups() if g), "").strip() if m else ""
+    return "" if re.search(r"^(?:musica|cancion|sonido|lluvia de|ruido|pantalla|escritorio|computador|pc\b|bing|la nasa|nasa|esta|esa|este|ese|mi|la foto|la imagen|hoy|siempre|antes|(?:foto|imagen)$)|\bdia\b|\bvolumen\b", q) else q
+
+
+def commons_url(q):
+    return "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode({"action": "query", "format": "json", "generator": "search", "gsrnamespace": 6, "gsrlimit": 30, "gsrsearch": q + " filetype:bitmap filew:>1900",
+                                                                                "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata", "iiurlwidth": 2560})
+
+
+def parse_commons(d, evita=()):
+    """La primera foto apaisada y grande que no se haya puesto ya. → info como la de Bing, o None."""
+    for p in sorted(((d.get("query") or {}).get("pages") or {}).values(), key=lambda p: p.get("index", 99)):
+        i = (p.get("imageinfo") or [{}])[0]
+        u, w, h = i.get("thumburl") or i.get("url") or "", i.get("width") or 0, i.get("height") or 1
+        if i.get("mime") not in ("image/jpeg", "image/png") or w < 1900 or not 1.3 <= w / h <= 2.4 or p.get("title") in evita or not u.startswith("https://upload.wikimedia.org/"):
+            continue
+        m = {k: re.sub(r"<[^>]+>", "", str((i.get("extmetadata") or {}).get(k, {}).get("value", ""))).strip() for k in ("Artist", "LicenseShortName")}
+        t = re.sub(r"\.\w{3,4}$", "", re.sub(r"^\w+:", "", p.get("title", ""))).replace("_", " ")
+        return {"fuente": "commons", "fecha": "", "titulo": t[:90], "lugar": "", "credito": " · ".join(x[:60] for x in m.values() if x), "url": u, "texto": "", "id": p.get("title")}
+    return None
 
 
 def wall_parse(t):

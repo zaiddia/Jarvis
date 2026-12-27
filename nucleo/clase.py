@@ -394,6 +394,7 @@ def capture_camera(wait=0.0):
                          "Mientras tanto puedes usar Pantalla o subir una foto.")
     if wait:
         time.sleep(wait)
+    J.vs139_cede()                                     # 12.139: si los gestos o el candado la tienen, la sueltan un momento
     idx = J.settings["camera_index"]
     cap = cv2.VideoCapture(idx, cv2.CAP_DSHOW) if J.IS_WIN else cv2.VideoCapture(idx)
     try:

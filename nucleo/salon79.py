@@ -41,6 +41,8 @@ def lk_locked():
 
 
 def lk_set(on, why=""):
+    if on and why != "no te veo":
+        J.vs139["mio"] = False                         # 12.139: lo cerraste tú (o el proyector): tu cara no lo abre sola
     J.settings["lock_active"] = bool(on)
     try:
         J.save_settings_file()
@@ -62,6 +64,7 @@ def lk_try(pin):
     if LK.check(pin, J.settings.get("lock_pin_hash", "")):
         lk79["tries"] = 0
         lk_set(False)
+        J.vs139_pin()                                  # 12.139: ¿era para aprender tu cara?
         return True, "Jarvis desbloqueado."
     lk79["tries"] += 1
     if lk79["tries"] >= LK.MAX_TRIES:
@@ -87,6 +90,7 @@ def lk_gate(text, t):
 
 
 def lk_auto(why="proyector"):
+    J.vs139["mio"] = False                             # 12.139: con el proyector abierto, solo el PIN
     if J.settings.get("lock_on_projector", True) and J.settings.get("lock_pin_hash") and not J.settings.get("lock_active"):
         lk_set(True, why)
         J.notify("Abrí el proyector: bloqueé lo privado (notas, observador, correo…). Para verlo, «desbloquea Jarvis».", "CANDADO")

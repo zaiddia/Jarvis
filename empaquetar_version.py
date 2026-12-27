@@ -34,12 +34,13 @@ def main():
             dirs[:] = [d for d in dirs if d not in SKIP_DIRS and not d.startswith(".")]
             for f in files:
                 low = f.lower()
-                if f in SKIP_FILES or low.endswith(SKIP_EXT) or low.startswith("."):
-                    if f not in (".env.ejemplo", ".gitignore"):
-                        continue
                 p = os.path.join(root, f)
                 rel = os.path.relpath(p, HERE).replace(os.sep, "/")
-                if rel.startswith("recursos/") and not low.endswith(".txt"):
+                propio = rel.startswith("recursos/vision/") or rel == "recursos/vozid.npz"      # 12.139: los modelos de Jarvis sí van
+                if (f in SKIP_FILES or low.endswith(SKIP_EXT) or low.startswith(".")) and not propio:
+                    if f not in (".env.ejemplo", ".gitignore"):
+                        continue
+                if rel.startswith("recursos/") and not low.endswith(".txt") and not propio:
                     continue                      # tu icono, tu sirena: son tuyos
                 z.write(p, "jarvis_project/" + rel)
                 n += 1

@@ -28,6 +28,7 @@ import urllib.request
 
 from nucleo import J
 import puente as PU
+from temas import tal_cual
 
 _PU_O = {"xf": "ARCHIVOS", "lan": "WIFI", "nm": "INTERNET", "wall": "FONDO"}
 
@@ -932,6 +933,12 @@ def wall96_fetch(source):
         if info is None:
             note = note or "hoy la NASA publicó un video, no una foto"
             source = "bing"
+    if source.startswith("tema:"):                               # 12.139: una foto de lo que usted pidió (Wikimedia Commons)
+        vistos = J._pu_load("fondo96.json", {}).get("vistos") or []
+        q = source[5:]
+        info = PU.parse_commons(json.loads(_pu_get(PU.commons_url(q), limit=3_000_000)), vistos)
+        if info is None:
+            raise ValueError(f"no encontré una foto grande y apaisada de «{q}»")
     if source == "bing":
         info = PU.parse_bing(json.loads(_pu_get(PU.BING_URL, limit=200_000)))
         if info is None:
@@ -955,6 +962,8 @@ def wall96_change(source="", quiet=False):
         st["anterior"] = {"archivo": keep, "estilo": J._wall96_style()}
     J._wall96_style(10, 0)
     J._wall96_apply(path)
+    if info.get("id"):
+        st["vistos"] = ((st.get("vistos") or []) + [info["id"]])[-40:]
     st.update(actual=dict(info, archivo=path), fecha=datetime.date.today().isoformat(), explicacion="")
     J._pu_save("fondo96.json", st)
     for old in sorted(f for f in os.listdir(folder) if f.startswith("fondo-"))[:-10]:   # guarda los últimos 10
@@ -962,7 +971,7 @@ def wall96_change(source="", quiet=False):
             os.remove(os.path.join(folder, old))
         except OSError:
             pass
-    what = "la imagen astronómica de hoy de la NASA" if info["fuente"] == "nasa" else "la foto del día de Bing"
+    what = "la imagen astronómica de hoy de la NASA" if info["fuente"] == "nasa" else "esta foto de Wikimedia Commons" if info["fuente"] == "commons" else "la foto del día de Bing"
     msg = (f"Listo, le puse {what}: «{info['titulo']}»." + (f" ({info['nota'].capitalize()}.)" if info.get("nota") else "")
            + " Si quiere saber qué es, pregúnteme «¿qué es este fondo?».")
     if quiet:
@@ -1053,7 +1062,8 @@ def _wall96_job(op, src):
 
 
 def _wall96_voice(text, t):
-    op = PU.wall_parse(t)
+    tema = PU.wall_tema(t)
+    op = "tema" if tema else PU.wall_parse(t)
     if not op:
         return False
     if op == "que_es":
@@ -1075,12 +1085,12 @@ def _wall96_voice(text, t):
     if wall96["busy"]:
         J.reply("Ya lo estoy cambiando.", _PU_O["wall"])
         return True
-    src = PU.wall_source_in(t)
+    src = "tema:" + tal_cual(text, tema) if tema else PU.wall_source_in(t)
     if src and op in ("ahora", "diario"):
         _pu_set(wall_source=src)
     wall96["busy"] = True
     if op != "anterior":
-        J.reply("Traigo la foto de hoy.", _PU_O["wall"])
+        J.reply(f"Busco una foto de {src[5:]}." if tema else "Traigo la foto de hoy.", _PU_O["wall"])
     J.start_job("Fondo de pantalla", lambda: J._wall96_job(op, src), name="fondo")
     return True
 

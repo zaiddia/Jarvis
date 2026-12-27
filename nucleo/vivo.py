@@ -746,6 +746,7 @@ def _live_camera_frame():
     import cv2
     cap = J.live_view["cap"]
     if cap is None:
+        J.vs139_cede()
         idx = J.settings["camera_index"]
         cap = cv2.VideoCapture(idx, cv2.CAP_DSHOW) if J.IS_WIN else cv2.VideoCapture(idx)
         if not cap.isOpened():

@@ -39,3 +39,4 @@ pillow-heif<2
 numpy<3
 pyinstaller<7
 uiautomation<3
+pycaw<20280101

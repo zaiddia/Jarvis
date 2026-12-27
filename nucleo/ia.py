@@ -1307,6 +1307,10 @@ def clear_memory():
 
 # Resumen de todo lo que Jarvis sabe hacer (para mostrarlo en Ajustes › Acerca de).
 CAPABILITIES = [
+    ("Gestos con la mano (12.139)", ["activa los gestos", "¿qué gestos entiendes?", "apaga los gestos"]),
+    ("El candado te reconoce (12.139)", ["aprende mi cara", "bloquéate cuando no me veas", "no te bloquees más solo", "borra mi cara"]),
+    ("Ventanas por su nombre (12.139)", ["pon Word a la izquierda y Chrome a la derecha", "minimiza Spotify", "pasa Excel al otro monitor", "cierra todo menos Word"]),
+    ("Volumen de un solo programa (12.139)", ["baja el volumen de Spotify a 20", "silencia Chrome", "devuélvele el sonido a Chrome"]),
     ("Trabajar por su cuenta (12.138)", ["trabaja por tu cuenta", "¿qué me adelantaste?", "encárgate siempre de las reuniones con padres", "adelanta trabajo ahora", "(después) cambia el adelanto: más corto", "no trabajes por tu cuenta"]),
     ("Lo que aprende el superagente (12.138)", ["¿qué caminos aprendiste?", "(con el número) repite el camino 2 para 8B", "(con el número) cambia el camino 2: primero busca en mis archivos", "no aprendas de los encargos"]),
     ("Guía sobre tu pantalla (12.137)", ["guíame para insertar una tabla en Word", "(durante la guía) no lo veo", "para la guía"]),
