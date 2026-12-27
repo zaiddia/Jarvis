@@ -3,6 +3,7 @@ Modelos de visión de Jarvis (12.139). Vienen sin cambios del OpenCV Model Zoo (
 - face_detection_yunet_2023mar.onnx: YuNet, licencia MIT, (c) 2020 Shiqi Yu.
 - face_recognition_sface_2021dec_int8.onnx: SFace, licencia Apache 2.0 (Zhong, Deng y otros, IEEE TIP 2021).
 - palm_detection_mediapipe_2023feb.onnx y handpose_estimation_mediapipe_2023feb.onnx: MediaPipe Hands de Google, licencia Apache 2.0.
+- u2netp.onnx (12.140): U2-Net pequeño, licencia Apache 2.0, (c) Xuebin Qin y otros (https://github.com/xuebinqin/U-2-Net, Pattern Recognition 2020). La versión ONNX es la que publica rembg (https://github.com/danielgatis/rembg). Recorta lo principal de una foto.
 
 Texto de las licencias:
 

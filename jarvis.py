@@ -65,7 +65,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.139"
+VERSION = "12.140"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1915,6 +1915,8 @@ def process_command(text):
             return
         if acomoda139_voice(text, t):                 # 12.139: ventanas y volumen por el nombre del programa
             return
+        if collage140_voice(text, t):                 # 12.140: «hazme un documental sobre…», «cambia la foto de la toma 3»
+            return
         if caminos138_voice(text, t) or iniciativa138_voice(text, t):   # 12.138: lo que aprendió el superagente y lo que adelanta por su cuenta
             return
         if guiado137_voice(text, t) or atento137_voice(text, t) or laminas137_voice(text, t):   # 12.137: guía en pantalla, posponer, temas, mapas, moléculas, recortes
@@ -3031,6 +3033,7 @@ from nucleo.caminos138 import *  # noqa: F401,F403,E402
 from nucleo.iniciativa138 import *  # noqa: F401,F403,E402
 from nucleo.vision139 import *  # noqa: F401,F403,E402
 from nucleo.acomoda139 import *  # noqa: F401,F403,E402
+from nucleo.collage140 import *  # noqa: F401,F403,E402
 from nucleo.guiado137 import *  # noqa: F401,F403,E402
 from nucleo.atento137 import *  # noqa: F401,F403,E402
 from nucleo.laminas137 import *  # noqa: F401,F403,E402

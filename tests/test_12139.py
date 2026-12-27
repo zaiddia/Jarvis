@@ -393,5 +393,5 @@ def test_fondo_del_tema_que_pidas(jv, ask, monkeypatch):
 
 def test_el_zip_lleva_los_modelos():
     fs = os.listdir(VIS)
-    assert sum(f.endswith(".onnx") for f in fs) == 4 and "LICENCIAS.txt" in fs
+    assert sum(f.endswith(".onnx") for f in fs) >= 4 and "LICENCIAS.txt" in fs
     assert "recursos/vision/" in open(os.path.join(os.path.dirname(os.path.dirname(VIS)), "empaquetar_version.py"), encoding="utf-8").read()

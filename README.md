@@ -157,6 +157,16 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Documentales con fotos reales (v12.140)
+
+El oficio viene de [Documentary Collage Motion Studio](https://github.com/99phx/documentary-collage-motion), de Paul Dantas (licencia MIT); el código es propio. El recorte de fotos usa U²-Net pequeño (Apache 2.0) y funciona sin internet.
+
+- **«Hazme un documental de un minuto sobre la Expedición Botánica para 8B».** Lee el artículo de Wikipedia, escribe el guion, busca fotos y películas de licencia libre en Wikimedia Commons, las recorta y arma el video con papel, tinta, polaroids, mapas, sonidos y la voz de Jarvis. De 30 segundos a 3 minutos.
+- **Opciones.** «Para proyectar» lo hace horizontal; si no dices nada sale vertical, para el celular. Estilos: pergamino, archivo, plano y periódico. «Sin música», «sin subtítulos».
+- **Con tus fotos.** Ponlas en Documentos › Jarvis › Documentales › Mis fotos con un nombre que diga qué muestran, y pide «un documental con mis fotos sobre la salida al río». La IA recibe los nombres, no las fotos.
+- **Cambios sin empezar de cero.** «Muéstrame las tomas del documental», «cambia la foto de la toma 3 por una de…», «quita la toma 4», «en la toma 5 di que…», «pasa el documental a horizontal», «cambia el documental a estilo periódico».
+- **Datos y fotos.** Las cifras de tres dígitos o más se comparan con el artículo y te dice cuáles no encontró. Si tienes una IA con visión, mira las fotos antes de usarlas. Los autores salen al final del video y en «Créditos.txt». Míralo antes de proyectarlo: la IA puede equivocarse en lo que no son cifras.
+
 ## Gestos, un candado que te reconoce y ventanas por su nombre (v12.139)
 
 Ideas de [Mark LVIII](https://github.com/FatihMakes/Mark-LVIII) de FatihMakes (CC BY-NC 4.0). Aquí no hay código de ese proyecto. Los modelos de visión son los oficiales del [OpenCV Model Zoo](https://github.com/opencv/opencv_zoo) (MIT y Apache 2.0) y funcionan sin internet.

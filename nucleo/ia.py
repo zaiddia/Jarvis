@@ -1307,6 +1307,8 @@ def clear_memory():
 
 # Resumen de todo lo que Jarvis sabe hacer (para mostrarlo en Ajustes › Acerca de).
 CAPABILITIES = [
+    ("Documentales con fotos reales (12.140)", ["hazme un documental de un minuto sobre la Expedición Botánica para 8B", "crea un documental sobre Simón Bolívar para proyectar, estilo pergamino", "haz un documental con mis fotos sobre la salida al río",
+                                               "¿cómo va el documental?", "(cuando termine) cambia la foto de la toma 3 por una de José Celestino Mutis", "(o) quita la toma 4", "(o) pasa el documental a horizontal", "muestra el QR del documental"]),
     ("Gestos con la mano (12.139)", ["activa los gestos", "¿qué gestos entiendes?", "apaga los gestos"]),
     ("El candado te reconoce (12.139)", ["aprende mi cara", "bloquéate cuando no me veas", "no te bloquees más solo", "borra mi cara"]),
     ("Ventanas por su nombre (12.139)", ["pon Word a la izquierda y Chrome a la derecha", "minimiza Spotify", "pasa Excel al otro monitor", "cierra todo menos Word"]),
