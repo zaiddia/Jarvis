@@ -65,7 +65,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.144"
+VERSION = "12.145"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1078,6 +1078,8 @@ DEFAULT_SETTINGS = {
     "school_wifi": "",             # 12.9: el Wi-Fi del colegio (con él, modo docente); varios separados por coma
     "battery_alerts": True,        # 12.9: avisar con la batería baja
     "battery_low": 20,
+    "gemini_video_cap": 5,                      # 12.145: dólares al mes, como máximo, en videos con la API de Gemini
+    "gemini_video_spent": {},                   # 12.145: lo gastado este mes (estimado hacia arriba)
     "flow_project": "",                         # 12.144: tu proyecto de Google Flow (solo el enlace)
     "phone_screen": False,                      # 12.143: ver y manejar este PC desde la app del celular (con PIN)
     "face_guard": False,                        # 12.139: bloquear lo privado cuando no te vea la cámara
@@ -1918,6 +1920,8 @@ def process_command(text):
         if acomoda139_voice(text, t):                 # 12.139: ventanas y volumen por el nombre del programa
             return
         if copiloto143_voice(text, t) or pcremoto143_voice(text, t) or tutorial143_voice(text, t) or doblaje143_voice(text, t) or clasepagina143_voice(text, t) or ambiente143_voice(text, t):   # 12.143
+            return
+        if cinegemini145_voice(text, t):              # 12.145: «haz la película con Gemini» (de pago, pregunta antes)
             return
         if flow144_voice(text, t):                    # 12.144: «lleva la película a Flow», «repite la escena 3»
             return
@@ -3047,6 +3051,7 @@ from nucleo.doblaje143 import *  # noqa: F401,F403,E402
 from nucleo.clasepagina143 import *  # noqa: F401,F403,E402
 from nucleo.ambiente143 import *  # noqa: F401,F403,E402
 from nucleo.flow144 import *  # noqa: F401,F403,E402
+from nucleo.cinegemini145 import *  # noqa: F401,F403,E402
 from nucleo.guiado137 import *  # noqa: F401,F403,E402
 from nucleo.atento137 import *  # noqa: F401,F403,E402
 from nucleo.laminas137 import *  # noqa: F401,F403,E402

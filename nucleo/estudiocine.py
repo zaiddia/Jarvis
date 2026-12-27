@@ -16,6 +16,7 @@ import time
 
 import animar
 import cine
+import cinegemini as CG
 import flowcine as FL
 from nucleo import J
 
@@ -169,6 +170,7 @@ def cine_voice(text, t):
     if _CINE_BUILD.search(t):
         return _cine_build_start()
     t, flow = FL.con_flow(t)
+    t, gemini = CG.con_gemini(t)
     m = _CINE_NEW.match(t)
     if not m or re.search(r"https?://|youtu", t):
         return False
@@ -186,7 +188,7 @@ def cine_voice(text, t):
     n = _cine_scenes(t)
     cine_state.update(busy=True, pct=0, titulo=idea)
     J.reply(f"Escribo la película sobre «{idea}»: {n} escenas, con personajes que no cambian de una escena a otra. "
-            "Te aviso cuando estén listas para llevarlas a Google Flow.", "CINE")
+            + ("Luego te digo cuánto cuesta generarla con Gemini y espero tu permiso." if gemini else "Te aviso cuando estén listas para llevarlas a Google Flow."), "CINE")
 
     def work():
         try:
@@ -202,6 +204,10 @@ def cine_voice(text, t):
         J.generated_files.add(page)
         if flow:
             J.notify(f"Lista la película «{g['titulo']}», de {len(g['escenas'])} escenas. " + J.fl144_empieza(), "CINE")
+            return
+        if gemini:
+            J.notify(f"Listo el guion de «{g['titulo']}», de {len(g['escenas'])} escenas.", "CINE")
+            J.cg145_pide(gemini)
             return
         J._open_doc(page)
         J.notify(f"Lista la película «{g['titulo']}»: {len(g['escenas'])} escenas y {len(g['personajes'])} personajes. Te abrí la "

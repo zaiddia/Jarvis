@@ -24,7 +24,7 @@ AREAS = [
      r"particular|cursopersonal|vocacional|pasoapaso|procedimiento|solucion|kit|comision|ascenso|areas|clausura|cierre54|banco|semana|"
      r"semanal|exposicion|proyectos|clasevoz|clasevoz131|ticket|tareas|accesible|consolidar|formas|formas132|maravillas\d*|estelar\d*|explica)$"),
     ("crear", "Crear (documentos, imágenes, video)", r"^(documentos|adjuntos|adjuntar|estudio.*|imagen.*|imagenes|qwenimg\d*|recorte\d*|agentico|superagente|superagente132|caminos|caminos138|antigravity|antigravity133|antisesion134|honesto|honesto135|criterio|criterio136|programas|programas132|calcexacto|planes\d*|unallamada|estilo\d*|graficadora|graficas|"
-     r"diagrama.*|infografia|generador|videos|videomate|videoia63|estudiocine|cine|flowcine|flow144|collage|collagepinta|collage140|tutorial|tutorial143|doblaje|doblaje143|clasepagina|clasepagina143|ambiente|ambiente143|escena.*|solidos3d|phet|libro|exportar|conversiones|"
+     r"diagrama.*|infografia|generador|videos|videomate|videoia63|estudiocine|cine|flowcine|flow144|cinegemini|cinegemini145|collage|collagepinta|collage140|tutorial|tutorial143|doblaje|doblaje143|clasepagina|clasepagina143|ambiente|ambiente143|escena.*|solidos3d|phet|libro|exportar|conversiones|"
      r"mathtext|mates|pictos|misherramientas|modocodigo|codigo|humanizar|pulido|estilo.*|oficina|paginas|mezclas|guiaviva|animar|"
      r"crear_accesos|silencios|medios124|medios|laminas|laminas137|historieta|historieta128|comparadoc|comparadoc129|dictado|dictado129)$"),
     ("vida", "Vida diaria y hogar", r"^(hogar.*|casa|salud|panelsalud|dinero|divisas|compras|comprador|diaadia|vidadiaria|vidapractica|familia|"

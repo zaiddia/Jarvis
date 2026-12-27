@@ -157,6 +157,13 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Cortometrajes automáticos con la API de Gemini (v12.145)
+
+- **«Crea un cortometraje sobre el ciclo del agua para quinto con Gemini».** Jarvis escribe el guion, genera cada escena con tu clave de Gemini (modelo Omni Flash) y arma la película con narración, subtítulos y música. No tienes que pegar ni descargar nada.
+- **Es de pago y siempre pregunta.** La API de video de Google no tiene nivel gratis y tu clave necesita facturación activa. Antes de generar dice cuánto cuesta como máximo y espera tu «sí». Hay un tope de 5 dólares al mes: «pon el tope de video en 10 dólares», «¿cuánto llevo gastado en videos?». El cálculo va redondeado hacia arriba; la factura exacta está en Google.
+- **Más barato:** «haz la película con Gemini en 360p». **Una escena:** «repite la escena 3 con Gemini». **Un clip suelto:** «hazme un video con Gemini de un colibrí en la selva».
+- Para que los personajes no cambien, cada escena recibe un cuadro de una anterior. Si algo falla, «sigue la película con Gemini» hace solo las que faltan. Gratis, con tus créditos: Google Flow, aquí abajo.
+
 ## Cortometrajes con Google Flow (v12.144)
 
 - **Conecta tu proyecto.** Pega el enlace de tu proyecto de Flow en el chat («usa este proyecto de Flow: https://flow.google.com/project/…»). Se guarda solo en tu equipo.

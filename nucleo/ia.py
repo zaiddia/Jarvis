@@ -1307,6 +1307,8 @@ def clear_memory():
 
 # Resumen de todo lo que Jarvis sabe hacer (para mostrarlo en Ajustes › Acerca de).
 CAPABILITIES = [
+    ("Cortometrajes solos con la API de Gemini, de pago (12.145)", ["¿cuánto cuesta la película con Gemini?", "haz la película con Gemini en 360p", "crea un cortometraje sobre el ciclo del agua para quinto con Gemini", "(una sola) repite la escena 3 con Gemini",
+                                                                   "¿cuánto llevo gastado en videos?", "pon el tope de video en 5 dólares"]),
     ("Cortometrajes con Google Flow (12.144)", ["crea un cortometraje sobre el ciclo del agua para quinto con Flow", "lleva la película a Flow", "¿cuántos créditos cuesta la película?", "(mientras tanto) repite la escena 3", "(o) copia los personajes",
                                                "(para conectar tu proyecto) usa este proyecto de Flow y pega el enlace", "arma la película"]),
     ("Copiloto en vivo (12.143)", ["toma el control", "suelta el control", "(en la conversación en vivo) baja un poco y pulsa Nuevo"]),
