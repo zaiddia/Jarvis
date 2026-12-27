@@ -18,8 +18,8 @@ _JUNTAS = re.compile(_J + r"(?:pon|ponme|acomoda|coloca|deja)(?: el| la| a)? (.{
 _MON = re.compile(_J + r"(?:pasa|manda|mueve|lleva|pon)(?: la ventana de(?:l)?)?(?: el| la| a)? (.{2,40}?) (?:al|a la|en el|en la) (?:(otro|otra|siguiente|segundo|segunda|primer|primero|primera|tercer|tercero) (?:monitor|pantalla)|(?:monitor|pantalla) (\d|uno|dos|tres|principal))$")
 _MENOS = re.compile(_J + r"cierra(?:me)? (?:todo|todas las ventanas|todos los programas|todas las aplicaciones|lo demas) (?:menos|excepto|salvo|pero deja|y deja)(?: abiertos?)?(?: el| la| a)? (.{2,80})$")
 _VOL = re.compile(_J + r"(?:(sube|baja|pon|deja)(?:le|me)?(?: el)? (?:volumen|sonido)(?: solo)? (?:de|del|a|al) (.{2,40}?)(?: (?:al?|en|hasta) (\d{1,3})(?: por ciento)?)?|(silencia|calla|quitale el sonido a|quitale el volumen a|devuelvele el sonido a|activa el sonido de)(?: el| la| a)? (.{2,40}))$")
-_NOAPP = re.compile(r"^(?:(?:el |la |los |las |mi |todo|toda )?(?:musica|volumen|sonido|microfono|notificaciones|telefono|celular|televisor|tele|tv|radio|pc|computador|equipo|sistema|windows|alarma|video|pantalla|ventana|jarvis|alarmas|avisos|clase|"
-                    r"hud|orbe|pildora|reactor|grupo|voz|todo|eso|esto|lista|temporizador|salon|parlante\w*|audifonos|hijos|ninos|estudiantes|curso|timbre|luz|luces|ventilador)|\d.*)\b")
+_NOAPP = re.compile(r"^(?:(?:todas|todos|las ventanas|ventanas|los programas|otras?|demas|lo demas|navegador y)\b|(?:el |la |los |las |mi |todo|toda )?(?:musica|volumen|sonido|microfono|notificaciones|telefono|celular|televisor|tele|tv|radio|pc|computador|equipo|sistema|windows|alarma|video|pantalla|ventana|jarvis|alarmas|avisos|clase|"
+                    r"hud|orbe|pildora|reactor|grupo|voz|todo|eso|esto|lista|temporizador|salon|parlante\w*|audifonos|hijos|ninos|estudiantes|curso|timbre|luz|luces|ventilador)|\d.*)\b|^(?:la |una |mi |esta )?ventana\b")
 
 
 def _limpio(x):

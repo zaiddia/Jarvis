@@ -1,6 +1,7 @@
 """12.139: gestos con la mano, el candado que reconoce al dueño, ventanas y volumen por nombre, y fondo por tema."""
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -245,6 +246,19 @@ def test_desde_ajustes_no_se_apaga_el_candado():
 def test_frases_de_ventanas(s, o):
     x = AC.orden(s)
     assert (x and (x["op"], x["apps"])) == o
+
+
+def test_ninguna_orden_de_siempre_se_confunde_con_un_programa(jv):
+    """En Linux estas órdenes no llegan a Windows: aquí se comprueba que la frase no la tome lo nuevo."""
+    import frasesnl
+    malas = []
+    for ln in open(frasesnl.__file__, encoding="utf-8"):
+        if "=>" in ln:
+            malas += [p.strip() for p in re.split(r"=>|\|", ln) if AC.orden(p)]
+    for grupo, ej in jv.CAPABILITIES:
+        malas += [] if "12.139" in grupo else [e for e in ej if AC.orden(e)]
+    assert not malas
+    assert not any(AC.orden(s) for s in ("minimiza todas las ventanas", "minimizar todo", "maximiza la ventana", "cierra todas las ventanas", "pon todo a la izquierda", "silencia todos los programas"))
 
 
 class Vol:

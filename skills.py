@@ -535,6 +535,8 @@ def target_window():
 def focus_window(hwnd):
     if user32.IsIconic(hwnd):
         user32.ShowWindow(hwnd, 9)                    # SW_RESTORE
+    if user32.GetForegroundWindow() == hwnd:           # 12.139: ya está al frente; el ALT de abajo la dejaría en modo menú
+        return
     user32.keybd_event(0x12, 0, 0, 0)                 # truco ALT para permitir el foco
     user32.keybd_event(0x12, 0, 2, 0)
     user32.SetForegroundWindow(hwnd)
