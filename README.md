@@ -157,6 +157,14 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Cortometrajes con Google Flow (v12.144)
+
+- **Conecta tu proyecto.** Pega el enlace de tu proyecto de Flow en el chat («usa este proyecto de Flow: https://flow.google.com/project/…»). Se guarda solo en tu equipo.
+- **«Crea un cortometraje sobre el ciclo del agua para quinto con Flow».** Jarvis escribe el guion y las fichas de los personajes, abre Flow y te deja copiada la primera escena. Tú la pegas, la generas y la descargas; él recoge el clip, copia la siguiente y al final arma la película con narración, subtítulos y música. «Cortometraje vertical» la hace en 9:16.
+- **Sobre la marcha.** «Repite la escena 3», «salta esta escena», «ese clip es de la escena 4», «copia los personajes», «¿cómo va la película en Flow?», «para Flow». Si se acaban los créditos, otro día di «sigue la película en Flow».
+- **Tu cuenta la manejas tú.** Flow no tiene conexión oficial para programas y Google bloquea cuentas por uso automático, así que Jarvis no pulsa nada en la página. Mientras espera, toma por escena cualquier video nuevo que caiga en Descargas.
+- **Créditos.** Sin suscripción, Flow daba 50 al día en diciembre de 2026; hay que ser mayor de 18 años. «¿Cuántos créditos cuesta la película?» hace la cuenta.
+
 ## Copiloto, tutoriales, doblaje, páginas y pódcast con ambiente (v12.143)
 
 - **Copiloto en vivo.** En la conversación en vivo di «toma el control» y apruébalo. Jarvis mueve el ratón y escribe mientras le hablas («baja un poco», «no, el otro botón»). Se detiene si mueves el ratón, dura 15 minutos y se apaga con «suelta el control». Enviar, borrar o instalar vuelve a pedir permiso; los pagos y las claves los haces tú.

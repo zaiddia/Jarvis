@@ -15,6 +15,9 @@ CLIP_EXT = (".mp4", ".mov", ".webm", ".mkv", ".m4v")
 W, H, FPS = 1280, 720, 30
 
 
+MUSICA = ("suspenso", "alegre", "calma", "epica", "misterio", "triste")
+
+
 def prompt(idea, curso="", escenas=8, estilo=""):
     return (
         "Eres guionista y director de cortometrajes educativos. Escribe una película corta a partir de esta idea"
@@ -29,7 +32,7 @@ def prompt(idea, curso="", escenas=8, estilo=""):
         "(plano general, medio, primer plano, travelling…), una frase corta de narración en español (la dice el narrador) "
         "y, si hace falta, un diálogo corto.\n"
         "- Apto para el colegio: sin violencia gráfica ni nada inapropiado.\n"
-        "Responde SOLO con JSON: {\"titulo\": str, \"sinopsis\": str, \"estilo_visual\": str, "
+        "Responde SOLO con JSON: {\"titulo\": str, \"sinopsis\": str, \"estilo_visual\": str, \"musica\": \"" + "|".join(MUSICA) + "\", "
         "\"personajes\": [{\"nombre\": str, \"ficha\": str}], \"escenarios\": [{\"nombre\": str, \"ficha\": str}], "
         "\"escenas\": [{\"titulo\": str, \"escenario\": str, \"personajes\": [str], \"accion\": str, \"camara\": str, "
         "\"narracion\": str, \"dialogo\": str, \"segundos\": int}]}")
@@ -64,6 +67,7 @@ def clean(d):
         raise ValueError("el guion no trae escenas")
     return {"titulo": _t(d.get("titulo"), 100) or "Mi película", "sinopsis": _t(d.get("sinopsis"), 600),
             "estilo_visual": _t(d.get("estilo_visual"), 200) or "animación 3D estilo película familiar, colores vivos",
+            "musica": _t(d.get("musica"), 20).lower() if _t(d.get("musica"), 20).lower() in MUSICA else "", "vertical": bool(d.get("vertical")),
             "personajes": pers, "escenarios": esc, "escenas": scenes}
 
 
@@ -84,7 +88,7 @@ def image_prompt(g, sc):
     parts.append(f"Momento: {sc['accion']}")
     if sc["camara"]:
         parts.append(f"Plano: {sc['camara']}.")
-    parts.append("Formato horizontal 16:9, sin texto ni letreros en la imagen.")
+    parts.append(f"Formato {'vertical 9:16' if g.get('vertical') else 'horizontal 16:9'}, sin texto ni letreros en la imagen.")
     return " ".join(parts)
 
 
@@ -106,7 +110,7 @@ def project_text(g):
     for sc in g["escenas"]:
         out += [f"ESCENA {sc['n']}: {sc['titulo']} ({sc['segundos']} s)", f"Narración: {sc['narracion']}",
                 f"Imagen: {image_prompt(g, sc)}", f"Animación: {anim_prompt(g, sc)}", ""]
-    out += ["CÓMO TERMINARLA", "1. Pega cada «Animación» en Google Flow (o la «Imagen» y luego anímala) o en Meta Vibes.",
+    out += ["CÓMO TERMINARLA", "Lo más fácil: dile a Jarvis «lleva la película a Flow». Él te copia cada escena, recoge los clips y la arma. Si prefieres hacerlo a mano:", "1. Pega cada «Animación» en Google Flow (o la «Imagen» y luego anímala) o en Meta Vibes.",
             "2. Descarga cada clip a la carpeta «clips» de este proyecto con su número: escena 1, escena 2…",
             "3. Dile a Jarvis «arma la película» y la une con narración y subtítulos."]
     return "\n".join(out)
@@ -136,7 +140,7 @@ textarea{{width:100%;min-height:90px;background:#0b0f18;color:#e8edf5;border:1px
 button{{background:#f5b942;border:0;border-radius:8px;padding:6px 14px;font-weight:600;cursor:pointer}}.n{{color:#9fb3d1}}
 small{{color:#9fb3d1;font-weight:400}}.ok{{background:#5fd38d}}</style></head><body>
 <h1>{e(g['titulo'])}</h1><p>{e(g['sinopsis'])}</p>
-<p><b>Cómo terminarla:</b> copia «Para animar» en Google Flow (labs.google/flow) o en Meta Vibes, descarga cada clip a la carpeta
+<p><b>Cómo terminarla:</b> dile a Jarvis «lleva la película a Flow» y sigue sus pasos. A mano: copia «Para animar» en Google Flow (flow.google.com) o en Meta Vibes, descarga cada clip a la carpeta
 <code>{e(clips_dir or 'clips')}</code> con su número (escena 1, escena 2…) y dile a Jarvis «arma la película».</p>
 <details><summary>Fichas de personajes y escenarios</summary><ul>{fichas}</ul></details>
 {''.join(rows)}
@@ -163,6 +167,27 @@ def clip_order(files, n_scenes):
     return out
 
 
+def clip_num(path):
+    """El número de escena que trae el nombre, o 0."""
+    name = os.path.splitext(os.path.basename(path))[0].lower()
+    m = re.search(r"(?:escena|scene|clip|toma)\s*[_-]?\s*(\d{1,2})\b", name) or re.fullmatch(r"\D*?(\d{1,2})", name)
+    return int(m.group(1)) if m else 0
+
+
+def clip_scenes(files, n_scenes):
+    """Cada clip con la escena que le toca, aunque falte alguna. → [(ruta, número de escena)]."""
+    orden, usados, out = clip_order(files, n_scenes), set(), []
+    for p in orden:
+        k = clip_num(p)
+        if 1 <= k <= n_scenes and k not in usados:
+            usados.add(k)
+            out.append((p, k))
+    libres = [k for k in range(1, len(files) + n_scenes + 1) if k not in usados]
+    puestos = {p for p, _ in out}
+    out += zip([p for p in orden if p not in puestos], libres)
+    return sorted(out, key=lambda x: x[1])
+
+
 def media_info(ffmpeg, path):
     """(segundos, ¿trae audio?) leyendo lo que dice ffmpeg del archivo."""
     r = subprocess.run([ffmpeg, "-hide_banner", "-i", path], capture_output=True, text=True, errors="replace",
@@ -172,12 +197,13 @@ def media_info(ffmpeg, path):
     return secs, bool(re.search(r"Stream #\S+.*Audio:", r.stderr))
 
 
-def scene_cmd(ffmpeg, clip, clip_secs, clip_audio, narr, narr_secs, out, music_vol=0.3):
+def scene_cmd(ffmpeg, clip, clip_secs, clip_audio, narr, narr_secs, out, music_vol=0.3, vertical=False):
     """El comando ffmpeg de una escena: video a 1280×720 y 30 cuadros, la narración encima (el sonido del clip, más bajo);
     si la narración es más larga que el clip, se congela el último cuadro."""
+    w, h = (H, W) if vertical else (W, H)
     dur = max(clip_secs, (narr_secs + 0.4) if narr else 0.0, 1.0)
     extra = max(0.0, dur - clip_secs)
-    v = (f"[0:v]scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={FPS}"
+    v = (f"[0:v]scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={FPS}"
          + (f",tpad=stop_mode=clone:stop_duration={extra:.2f}" if extra > 0.05 else "") + ",format=yuv420p[v]")
     cmd = [ffmpeg, "-y", "-loglevel", "error", "-i", clip]
     if narr:

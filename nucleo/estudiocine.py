@@ -3,7 +3,7 @@ escribe el guion, las fichas de personajes y escenarios y las instrucciones de c
 «Copiar» para pegarlas en Google Flow o Meta Vibes. Cuando bajas los clips a la carpeta del proyecto, «arma la película»
 los une con la narración de Jarvis, subtítulos y música si pusiste una.
 
-Jarvis no maneja esas páginas: tú pegas y descargas. La lógica está en cine.py. Los nombres globales se usan como J.<nombre>.
+Jarvis no maneja esas páginas: tú pegas y descargas (desde la 12.144, «lleva la película a Flow» te va pasando cada escena). La lógica está en cine.py. Los nombres globales se usan como J.<nombre>.
 """
 import glob
 import json
@@ -16,6 +16,7 @@ import time
 
 import animar
 import cine
+import flowcine as FL
 from nucleo import J
 
 cine_state = {"busy": False, "pct": 0, "titulo": "", "last": ""}
@@ -34,10 +35,11 @@ def cine_last_project():
     return os.path.dirname(found[-1]) if found else ""
 
 
-def cine_create(idea, curso="", escenas=8, estilo=""):
+def cine_create(idea, curso="", escenas=8, estilo="", vertical=False):
     """Guion + fichas + escenas → carpeta del proyecto. → (carpeta, página, guion)."""
     raw = J.ai_chat([{"role": "user", "content": cine.prompt(idea, curso, escenas, estilo)}], json_mode=True, max_tokens=6000)
     g = cine.clean(J._extract_json(raw))
+    g["vertical"] = vertical
     folder = os.path.join(cine_dir(), cine.safe_name(g["titulo"]) + time.strftime(" %Y-%m-%d %H%M"))
     page = cine.save_project(g, folder)
     cine_state["last"] = folder
@@ -52,6 +54,23 @@ def _music_in(folder):
     return ""
 
 
+def _music_hecha(g, work):
+    """12.144: sin un .mp3 tuyo, una pieza suave hecha en el equipo según el ánimo de la película."""
+    if not g.get("musica"):
+        return ""
+    import wave
+
+    import ambiente
+    x = ambiente.musica(g["musica"])
+    path = os.path.join(work, "musica.wav")
+    with wave.open(path, "wb") as f:
+        f.setnchannels(2)
+        f.setsampwidth(2)
+        f.setframerate(ambiente.SR)
+        f.writeframes((x * 32000).astype("<i2").tobytes())
+    return path
+
+
 def cine_assemble(folder, progress=None, synth=None):
     """Une los clips de «clips» en orden, con la narración de cada escena, subtítulos y música (si hay un .mp3 en la
     carpeta del proyecto). → {"mp4", "srt", "clips", "segundos", "voz"}."""
@@ -62,17 +81,17 @@ def cine_assemble(folder, progress=None, synth=None):
         g = json.load(f)
     clips_dir = os.path.join(folder, "clips")
     files = [(p, os.path.getmtime(p)) for p in glob.glob(os.path.join(clips_dir, "*")) if p.lower().endswith(cine.CLIP_EXT)]
-    clips = cine.clip_order(files, len(g["escenas"]))
+    clips = cine.clip_scenes(files, len(g["escenas"]))
     if not clips:
         raise ValueError(f"no hay clips en la carpeta «clips» del proyecto ({clips_dir})")
     synth = synth or J._synth
     work = tempfile.mkdtemp(prefix="jarvis-cine-")
     parts, subs, t, voz = [], [], 0.0, 0
     try:
-        for i, clip in enumerate(clips):
-            sc = g["escenas"][i] if i < len(g["escenas"]) else {"narracion": ""}
+        for i, (clip, num) in enumerate(clips):
+            sc = g["escenas"][num - 1] if num <= len(g["escenas"]) else {"narracion": ""}
             if progress:
-                progress(i / (len(clips) + 1), f"escena {i + 1}")
+                progress(i / (len(clips) + 1), f"escena {num}")
             narr, narr_s = None, 0.0
             if sc.get("narracion"):
                 try:
@@ -84,7 +103,7 @@ def cine_assemble(folder, progress=None, synth=None):
                     voz += 1
             secs, has_audio = cine.media_info(ffmpeg, clip)
             out = os.path.join(work, f"s{i:02d}.mp4")
-            cmd, dur = cine.scene_cmd(ffmpeg, clip, secs or 5.0, has_audio, narr, narr_s, out)
+            cmd, dur = cine.scene_cmd(ffmpeg, clip, secs or 5.0, has_audio, narr, narr_s, out, vertical=bool(g.get("vertical")))
             subprocess.run(cmd, check=True, capture_output=True, creationflags=animar._no_window(), timeout=600)
             parts.append(out)
             if sc.get("narracion"):
@@ -102,7 +121,7 @@ def cine_assemble(folder, progress=None, synth=None):
         with open(srt_path, "w", encoding="utf-8") as f:
             f.write(cine.srt(subs))
         final = os.path.join(folder, cine.safe_name(g["titulo"]) + ".mp4")
-        music = _music_in(folder)
+        music = _music_in(folder) or _music_hecha(g, work)
         cmd = [ffmpeg, "-y", "-loglevel", "error", "-i", joined]
         if music:
             cmd += ["-stream_loop", "-1", "-i", music, "-i", srt_path, "-filter_complex",
@@ -121,7 +140,7 @@ def cine_assemble(folder, progress=None, synth=None):
 _CINE_GRADES = r"(?:grado\s+)?(?:\d{1,2}\s?[a-z]?|sexto|septimo|octavo|noveno|decimo|undecimo|once|primero|segundo|tercero|cuarto|quinto)"
 _CINE_NEW = re.compile(r"^(?:jarvis\s+)?(?:haz|hazme|crea|creame|escribe|escribeme|prepara|preparame|arma|armame|produce|inventa)\s+"
                        r"(?:una|un)\s+(?:pelicula|peli|cortometraje|corto animado|corto|cortico animado)"
-                       r"(?:\s+(?:corta|animada|educativa|de (?:\d{1,2}|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|doce|quince) escenas))*"
+                       r"(?:\s+(?:corta|animada|animado|educativa|educativo|vertical|de (?:\d{1,2}|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|doce|quince) escenas))*"
                        r"\s+(?:sobre|de|acerca de|que (?:cuente|trate|explique)(?: de| sobre)?)\s+(.+?)"
                        rf"(?:\s+(?:para|en)\s+(?:el\s+|los\s+de\s+)?({_CINE_GRADES})\b.*)?$")
 _CINE_BUILD = re.compile(r"\b(?:arma|armame|monta|montame|une|uneme|junta|edita|termina|terminame|finaliza|ensambla)\s+"
@@ -149,11 +168,13 @@ def cine_voice(text, t):
         return True
     if _CINE_BUILD.search(t):
         return _cine_build_start()
+    t, flow = FL.con_flow(t)
     m = _CINE_NEW.match(t)
     if not m or re.search(r"https?://|youtu", t):
         return False
     idea = re.sub(r"\s+de (?:\d{1,2}|\w+) escenas$", "", m.group(1).strip())
     curso = ""
+    vertical = bool(re.search(r"\bvertical\b", t[:m.start(1)]))
     if m.group(2):
         curso = J._resolve_course(m.group(2)) or m.group(2)
     if cine_state["busy"]:
@@ -165,11 +186,11 @@ def cine_voice(text, t):
     n = _cine_scenes(t)
     cine_state.update(busy=True, pct=0, titulo=idea)
     J.reply(f"Escribo la película sobre «{idea}»: {n} escenas, con personajes que no cambian de una escena a otra. "
-            "Te aviso cuando estén listas para pegar en Google Flow o Meta Vibes.", "CINE")
+            "Te aviso cuando estén listas para llevarlas a Google Flow.", "CINE")
 
     def work():
         try:
-            folder, page, g = cine_create(idea, curso, n)
+            folder, page, g = cine_create(idea, curso, n, vertical=vertical)
         except J.AIError as e:
             J.notify(J.ai_error_reply(e), "CINE")
             return
@@ -179,10 +200,13 @@ def cine_voice(text, t):
         finally:
             cine_state["busy"] = False
         J.generated_files.add(page)
+        if flow:
+            J.notify(f"Lista la película «{g['titulo']}», de {len(g['escenas'])} escenas. " + J.fl144_empieza(), "CINE")
+            return
         J._open_doc(page)
         J.notify(f"Lista la película «{g['titulo']}»: {len(g['escenas'])} escenas y {len(g['personajes'])} personajes. Te abrí la "
-                 "página con un botón «Copiar» en cada escena: pégalas en Google Flow o en Meta Vibes y descarga cada clip a la "
-                 "carpeta «clips» del proyecto con su número (escena 1, escena 2…). Luego dime «arma la película».", "CINE")
+                 "página con un botón «Copiar» en cada escena: di «lleva la película a Flow» y te voy pasando una por una, "
+                 "recojo los clips que descargues y la armo. También puedes hacerlo a mano: clips en la carpeta «clips» con su número y «arma la película».", "CINE")
     J.start_job("Escribiendo la película", work, "cine")
     return True
 

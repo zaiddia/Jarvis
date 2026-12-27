@@ -1307,6 +1307,8 @@ def clear_memory():
 
 # Resumen de todo lo que Jarvis sabe hacer (para mostrarlo en Ajustes › Acerca de).
 CAPABILITIES = [
+    ("Cortometrajes con Google Flow (12.144)", ["crea un cortometraje sobre el ciclo del agua para quinto con Flow", "lleva la película a Flow", "¿cuántos créditos cuesta la película?", "(mientras tanto) repite la escena 3", "(o) copia los personajes",
+                                               "(para conectar tu proyecto) usa este proyecto de Flow y pega el enlace", "arma la película"]),
     ("Copiloto en vivo (12.143)", ["toma el control", "suelta el control", "(en la conversación en vivo) baja un poco y pulsa Nuevo"]),
     ("Tutoriales que se editan solos (12.143)", ["graba un tutorial de cómo subir notas", "termina el tutorial", "cancela el tutorial"]),
     ("Videos doblados al español (12.143)", ["dobla el video al español", "¿cómo va el doblaje?", "(o con nombre) dobla el video volcanes al español"]),
