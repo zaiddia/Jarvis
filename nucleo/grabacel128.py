@@ -46,6 +46,13 @@ def _gc_file128(uid):
     return os.path.join(J.gr128_dir(), f"celular-{uid}.m4a")
 
 
+def _gc_pesa128(p):
+    try:                                                 # 12.140: sin preguntar antes si existe: al terminar se borra en otro hilo
+        return os.path.getsize(p)
+    except OSError:
+        return 0
+
+
 def _gc_run128(uid):
     with _gc_turno128:                                  # una a la vez: el texto sale de tr_last
         _gc_uno128(uid)
@@ -84,7 +91,7 @@ def gc128_recibe(b):
         its = _gc_items128()
         x = its.get(uid)
         p = _gc_file128(uid)
-        hay = os.path.getsize(p) if os.path.exists(p) else 0
+        hay = _gc_pesa128(p)
         if b.get("accion") == "estado":
             if x is None:
                 return {"ok": True, "estado": "nueva", "bytes": 0}

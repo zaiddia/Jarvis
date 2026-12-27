@@ -573,7 +573,9 @@ def test_grabacion_del_celular_por_partes(jv, monkeypatch, avisos):
     assert espera(lambda: pasa("/api/grabacion", {"id": "g1", "accion": "estado"})["estado"] == "lista")
     e = pasa("/api/grabacion", {"id": "g1", "accion": "estado"})
     assert visto["datos"] == raw and visto["acta"] and ":" not in visto["nombre"] and e["texto"].startswith("RESUMEN") and e["archivo"] == "acta.docx"
-    assert not os.path.exists(G._gc_file128("g1"))
+    assert espera(lambda: not os.path.exists(G._gc_file128("g1")))
+    monkeypatch.setattr(os.path, "exists", lambda p, real=os.path.exists: True if str(p).endswith("celular-g1.m4a") else real(p))     # la borran justo mientras el celular pregunta
+    assert pasa("/api/grabacion", {"id": "g1", "accion": "estado"})["estado"] == "lista"
     assert not pasa("/api/grabacion", {"id": "../../x", "total": 10**10, "desde": 0})["ok"]
 
 
