@@ -372,8 +372,8 @@ def test_una_ventana_de_verdad_en_windows(jv):
         p.kill()
     try:
         b.sonidos({"nada.exe"})                                              # el mezclador contesta (o el equipo no tiene sonido)
-    except OSError:
-        pass
+    except RuntimeError as e:
+        assert "parlantes" in str(e)
 
 
 # ============================================================================ FONDO

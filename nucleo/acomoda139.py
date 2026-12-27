@@ -88,8 +88,12 @@ class Win139:
         import comtypes
         comtypes.CoInitialize()
         from pycaw.pycaw import AudioUtilities
+        try:
+            todas = AudioUtilities.GetAllSessions()
+        except comtypes.COMError as e:                     # sin parlantes ni audífonos no hay mezclador
+            raise RuntimeError("no encuentro parlantes ni audífonos conectados") from e
         out = []
-        for s in AudioUtilities.GetAllSessions():
+        for s in todas:
             try:
                 if s.Process and s.Process.name().lower() in procs:
                     out.append(s.SimpleAudioVolume)
