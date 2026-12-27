@@ -141,18 +141,23 @@ def gy133_run(pedido, adj=(), sigue=None, paso=lambda s: None):
         for it in adj:
             shutil.copyfile(it["ruta"], OR.libre(carpeta, adjuntos.safe_name(it["nombre"])))
         antes = {p: os.path.getmtime(p) for p in GR.archivos(carpeta)}
-        txt = GR.prompt(pedido, [x["nombre"] for x in adj], bool(sigue))
+        img = not adj and (GR.es_imagen(pedido) or bool(sigue) and sigue.get("imagen") is True)      # 12.141
+        t0 = time.time()
+        txt = GR.prompt_imagen(pedido, bool(sigue)) if img else GR.prompt(pedido, [x["nombre"] for x in adj], bool(sigue))
         m, code, err, abierto = J.gy134_turno(exe, ver, carpeta, txt, (sigue or {}).get("conv", ""), paso) or _gy_suelto133(exe, ver, carpeta, txt, (sigue or {}).get("conv", ""), paso)
         if abierto:
             raise ValueError("Tu Antigravity está configurado para hacer todo sin preguntar, y así no lo uso. Ábrelo, escribe /permissions y vuelve a los permisos normales")
         if gy133["stop"] or J.alto124["on"]:
             raise ValueError("Paré Antigravity. Lo que alcanzó a hacer quedó en su carpeta")
+        if img:                                         # las deja en su carpeta interna y no puede copiarlas: las traigo yo
+            for p, ext in GR.imagenes_de(os.path.expanduser("~"), m.conv, t0)[-6:]:
+                shutil.copyfile(p, OR.libre(carpeta, (adjuntos.safe_name(pedido)[:60].strip(" .") or "imagen") + ext))
         fs = GR.archivos(carpeta)
         nuevos = [f for f in fs if f not in antes or os.path.getmtime(f) != antes[f]]
         if m.conv:
             os.makedirs(J.CONFIG_DIR, exist_ok=True)
             with open(_gy_cfg133(), "w", encoding="utf-8") as f:
-                json.dump({"carpeta": carpeta, "conv": m.conv, "pedido": pedido[:200]}, f, ensure_ascii=False)
+                json.dump({"carpeta": carpeta, "conv": m.conv, "pedido": pedido[:200], "imagen": img}, f, ensure_ascii=False)
         why = GR.falla(m.res, code, " ".join(err))
         if why:
             if not fs:
@@ -167,14 +172,27 @@ def gy133_run(pedido, adj=(), sigue=None, paso=lambda s: None):
         J.generated_files.update(nuevos)
         bitacora.add(f"Antigravity: {pedido[:80]} ({len(nuevos)} archivos)", "archivo")
         J.gy134.update(cerca=4, t=time.time())          # lo que sigue puede ser «ahora ponle sonido»
-        return {"dicho": dicho, "archivos": nuevos, "carpeta": carpeta, "negado": m.negado}
+        return {"dicho": dicho, "archivos": nuevos, "carpeta": carpeta, "negado": m.negado, "imagen": img}
     finally:
         gy133.update(on=False, proc=None, paso="")
         _gy_lock133.release()
         J._emit_jobs()
 
 
+def _gy_cuenta_imagen141(r):
+    fs = [f for f in r["archivos"] if f.lower().endswith((".png", ".jpg", ".jpeg", ".webp"))]
+    if not fs:
+        return ("Antigravity terminó, pero no entregó ninguna imagen" + (f": {r['dicho'][:300].rstrip('.')}" if r["dicho"] else "") + ". Suele ser por el cupo de imágenes de tu cuenta. "
+                "Si quieres, la hago con mi propio generador: pídeme lo mismo sin nombrar a Antigravity.")
+    J.ar124.update(hits=[fs[-1]], t=time.time())
+    abierta = J._open_doc(fs[-1])
+    return (f"Listo, Antigravity creó {'la imagen' if len(fs) == 1 else f'{len(fs)} imágenes'}" + (" y te la abrí" if abierta else ". Di «ábrelo» para verla") +
+            f". Quedó en Antigravity › {os.path.basename(r['carpeta'])}. Dime qué le cambio, por ejemplo: «ponle más luz».")
+
+
 def gy133_cuenta(r):
+    if r.get("imagen"):
+        return _gy_cuenta_imagen141(r)
     ab = GR.principal(r["archivos"])
     nom = os.path.basename(r["carpeta"])
     out = r["dicho"][:900] or ("Listo." if r["archivos"] else "Antigravity terminó sin dejar archivos.")

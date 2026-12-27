@@ -157,6 +157,12 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Imágenes con Antigravity (v12.141)
+
+- **Pídelas como te salga.** «Pídele a Antigravity que cree una imagen realista de un cóndor», «solicítale a Antigravity…», «dile que me haga…», «crea con Antigravity una foto de…». También lo entiende si el micrófono escribe «antigraviti» o «pídele a antigravedad».
+- **La imagen llega.** Antigravity la guarda en una carpeta interna; Jarvis la trae a la del trabajo y la abre, sin darle permiso de ejecutar comandos. «Ponle más luz» la cambia.
+- **Cupo.** Las imágenes gastan el cupo de tu cuenta de Google. Si no entrega ninguna, Jarvis lo dice y ofrece hacerla con su propio generador.
+
 ## Documentales con fotos reales (v12.140)
 
 El oficio viene de [Documentary Collage Motion Studio](https://github.com/99phx/documentary-collage-motion), de Paul Dantas (licencia MIT); el código es propio. El recorte de fotos usa U²-Net pequeño (Apache 2.0) y funciona sin internet.

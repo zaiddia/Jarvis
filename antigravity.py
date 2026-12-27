@@ -22,9 +22,18 @@ def norm(t):
 
 # ============================================================================ QUÉ SE PIDE
 _N = r"(?:google )?anti ?gravity"
+_OIDO = re.compile(r"(?i)\b(?:h?ant[iye])[\s-]?(?:gra[vb]it[iyt]+|gra[vb]it|gra[vb][ei]d[iy]|gra[vb]ety|cra[vb]ity)\b")
+_OIDO2 = re.compile(r"(?i)\b((?:p[ií]d|ped|d[ií]l|d[ií]g|dec|solic|enc[aá]rg|us[ae])\w*(?:\s+(?:a|que))?\s+)(?:la\s+)?anti\s?gravedad\b")
+
+
+def nombre_bien(t):
+    """12.141: «antigraviti», «anti grabity» o «pídele a antigravedad»: así lo escribe a veces el micrófono."""
+    return _OIDO2.sub(r"\1Antigravity", _OIDO.sub("Antigravity", str(t or "")))
+
+
 _PRE = re.compile(rf"^(?:jarvis[\s,]+)?(?:(?:usa|abre|pidele a|dile a|encargale a|con) {_N}(?: para| que)?|{_N})\b[\s,:]*(?:que )?(?=\S)")
 _POST = re.compile(rf"[\s,]*\b(?:con|usando|en|por medio de) {_N}\s*$")
-_VERBO = re.compile(r"^(?:haz\w*|hace\w*|crea\w*|arma\w*|programa\w*|construy\w*|diseña\w*|disena\w*|escrib\w*|desarroll\w*|prepara\w*|genera\w*|mejora\w*|corrig\w*|corrij\w*|arregl\w*|cambi\w*|agreg\w*|añad\w*|anad\w*|pon\w*|quit\w*|revis\w*|explic\w*|convi\w*|sig\w*|haga\w*|cree\w*|inclu\w*|adicion\w*|sum\w*|coloc\w*|insert\w*|reempla\w*|aumenta\w*|elimin\w*|borr\w*)\b")
+_VERBO = re.compile(r"^(?:haz\w*|hace\w*|crea\w*|arma\w*|programa\w*|construy\w*|diseña\w*|disena\w*|escrib\w*|desarroll\w*|prepara\w*|genera\w*|mejora\w*|corrig\w*|corrij\w*|arregl\w*|cambi\w*|agreg\w*|añad\w*|anad\w*|pon\w*|quit\w*|revis\w*|explic\w*|convi\w*|sig\w*|haga\w*|cree\w*|inclu\w*|adicion\w*|sum\w*|coloc\w*|insert\w*|reempla\w*|aumenta\w*|elimin\w*|borr\w*|dibuj\w*|ilustr\w*|pint[ae]\w*|redact\w*|elabor\w*|realic\w*|realiza\w*|invent[ae]\w*|produ[cz]\w*|gener\w*)\b")
 _AJUSTE = re.compile(r"^(?:cambi\w*|corrig\w*|corrij\w*|arregl\w*|agreg\w*|añad\w*|anad\w*|inclu[iy]\w*|adicion\w*|sum(?:a|ale|e|ele)|coloc\w*|insert\w*|reempla\w*|aument\w*|elimin\w*|borr\w*|pon(?:le|lo|la|les)?|quit\w*|mejora(?:lo|la|le)|sig(?:ue|a)|haz(?:lo|la|le)|que (?:sea|tenga|quede|funcione|se vea))\b")
 _ESTADO = re.compile(rf"^(?:jarvis )?(?:esta (?:listo|lista|instalado|conectado) {_N}|{_N} esta (?:listo|instalado|conectado)|estas conectado (?:con|a) {_N}|tengo {_N}|como va {_N}|revisa {_N})$")
 _CUPO = re.compile(rf"^(?:jarvis )?(?:cuanto (?:me )?queda (?:de|en) {_N}|(?:que )?cupo (?:tengo |me queda )?(?:de|en) {_N}|cuanto (?:he usado|llevo usado) de {_N})$")
@@ -35,6 +44,80 @@ _OTRO = re.compile(r"^(?:super ?agente|encargate|busca|investiga|averigua|que es
 _POST_CREA = re.compile(r"^(?:haz|crea)\b")
 
 
+# 12.141: «solicítale a Antigravity que genere…», «quiero que le pidas a Antigravity…», «crea con Antigravity una imagen de…»
+_CORTES = r"^[\s¿¡]*(?:(?:jarvis|oye|hola|por favor|porfa|ahora|y|tambien|entonces|vale|bueno|listo|ok)[\s,]+)*(?:(?:quiero|necesito|quisiera|me gustaria|te pido|te solicito|puedes|podrias|puede|podria|hazme el favor|haz el favor|ayudame|ve|que(?= ))(?:\s+(?:que|de|a|y|por favor))*[\s,]+)*"
+_RELLENO = r"[\s,:]*(?:(?:que|para|por favor|si|puede|podria|y|a|te|me|nos|le|les|se|lo)[\s,]+)*"
+_PIDE = re.compile(rf"{_CORTES}(?:(?:le|me)\s+)?(?:pid[ae]\w*|pedir\w*|solicit\w+|di|dile|diga\w*|decir\w*|encarg\w+|orden[ae]\w*|mand[ae]\w*|us[ae]\w*|utili[cz]\w+)(?:\s+(?:por favor|a|al|con))*\s+{_N}\b{_RELLENO}")
+_SUJETO = re.compile(rf"{_CORTES}{_N}\b{_RELLENO}")
+_MEDIO = re.compile(rf"{_CORTES}(?P<a>(?:haz|crea|genera|dibuja|disena|diseña|arma|construye|programa|prepara|escribe|redacta|elabora|realiza|hacer|crear|generar)\w*\b.*?)[\s,]*\b(?:con|usando|utilizando|mediante|desde|en|a traves de|por medio de) {_N}\b[\s,:]*(?P<b>.*)$")
+_COSAS = re.compile(r"^(?:una?|unos|unas|otra|otro|dos|tres|cuatro|\d) \w+")
+_DE_JARVIS = re.compile(r"\b(?:recordatorios?|alarmas?|tareas?|eventos?|citas?|notas?|reunion|temporizador)\b")
+_PARE = re.compile(r"^(?:par[ae]|detenga|detente|cancele|frene)(?: (?:ya|todo|eso|el trabajo))?$")
+
+
+def _amplia(crudo, t):
+    """Las demás formas de pedirlo. crudo y t tienen las mismas posiciones. → como orden()."""
+    m = _PIDE.match(t) or _SUJETO.match(t)
+    if m:
+        p = crudo[m.end():].strip(" ,:.!¡?¿")
+        n = norm(p)
+        if _PARE.match(n):
+            return ("para",)
+        if _COSAS.match(n) and not _DE_JARVIS.search(n[:40]):
+            p, n = "crea " + p, "crea " + n
+        if not _VERBO.match(n) and not _AJUSTE.match(n):
+            return None
+    else:
+        m = _MEDIO.match(t.rstrip(" .!?"))
+        if not m or _DE_JARVIS.search(m.group("a")):
+            return None
+        p = re.sub(r"\s+", " ", crudo[m.start("a"):m.end("a")] + " " + crudo[m.start("b"):m.end("b")]).strip(" ,:.")
+    return ("ajusta" if _AJUSTE.match(norm(p)) else "haz", p) if len(p) > 8 else None
+
+
+_IMAGEN = re.compile(r"^(?:\w+ )(?:(?:me|nos|le) )?(?:(?:una?|unas|unos|otra|otro|la|el|dos|tres|cuatro|\d) )?(?:\w+ ){0,3}?(?:imagen(?:es)?|fotos?|fotografias?|ilustracion(?:es)?|dibujos?|retratos?|pinturas?|posters?|logos?|fondos? de pantalla)\b")
+
+
+def es_imagen(pedido):
+    """¿Lo que se pide es una imagen (y no un juego o una página que lleve imágenes)?"""
+    n = norm(pedido)
+    m = _IMAGEN.match(n)
+    return bool(m) and not re.search(r"\b(?:juego|pagina|programa|quiz|presentacion|con|para)\b", m.group(0)) or bool(re.match(r"^(?:dibuj|ilustr|pint)\w* ", n))
+
+
+def prompt_imagen(pedido, ajuste=False):
+    return ((f"Cambio que pide el usuario sobre la última imagen de esta conversación: «{pedido}». Edítala y entrega la nueva.\n" if ajuste else f"Imagen que pide un docente de Colombia: «{pedido}».\n") +
+            "Créala con tu herramienta de generar imágenes. No la dibujes con código, SVG ni HTML.\n"
+            "Si pide que sea realista: como una fotografía de verdad, con luz natural, texturas y proporciones correctas. Sin letras ni marcas de agua, salvo que las pida.\n"
+            "Déjala donde la guarda tu herramienta: no la copies, no la muevas y no ejecutes comandos; Jarvis la recoge.\n"
+            "Si no puedes generar imágenes, dilo con claridad y no entregues otra cosa. Al final di en una frase, en español, qué se ve en la imagen.")
+
+
+def imagenes_de(casa, conv, desde):
+    """Las imágenes que Antigravity dejó en su carpeta interna durante este trabajo (solo las de esta conversación). → [(ruta, extensión de verdad)]."""
+    if not re.fullmatch(r"[A-Za-z0-9_-]{6,80}", str(conv or "")):
+        return []
+    out = []
+    try:
+        apps = [d for d in os.listdir(os.path.join(casa, ".gemini")) if d.lower().startswith("antigravity")]
+    except OSError:
+        return []
+    for a in apps:
+        for sub_ in ("brain", "scratch"):
+            for p in archivos(os.path.join(casa, ".gemini", a, sub_, conv)):
+                try:
+                    if os.path.getmtime(p) < desde - 2 or not 4000 < os.path.getsize(p) < 60_000_000 or re.search(r"(?i)thumb|preview", os.path.basename(p)):
+                        continue
+                    with open(p, "rb") as f:
+                        c = f.read(12)
+                except OSError:
+                    continue
+                ext = ".png" if c.startswith(b"\x89PNG") else ".jpg" if c.startswith(b"\xff\xd8\xff") else ".webp" if c[:4] == b"RIFF" and c[8:12] == b"WEBP" else ""
+                if ext:
+                    out.append((os.path.getmtime(p), p, ext))
+    return [(p, e) for _, p, e in sorted(out)]
+
+
 def _sin(crudo, t):
     """La frase original sin el «al último trabajo de Antigravity» (mismas posiciones que t)."""
     m = _LUGAR_RX.search(t)
@@ -43,7 +126,7 @@ def _sin(crudo, t):
 
 def orden(texto):
     """→ ("haz"|"ajusta", pedido) · ("estado",) · ("cupo",) · ("para",) · None"""
-    crudo = re.sub(r"\s+", " ", unicodedata.normalize("NFC", str(texto or ""))).strip()
+    crudo = re.sub(r"\s+", " ", unicodedata.normalize("NFC", nombre_bien(texto))).strip()
     t = norm(crudo)
     limpio = re.sub(r"[¿?¡!.,]", "", t).strip()
     if "gravity" not in t:
@@ -67,15 +150,15 @@ def orden(texto):
         p = (crudo if igual else t)[m.end():]
         n = norm(p)
         if not _VERBO.match(n) and not _AJUSTE.match(n):
-            return None
+            return _amplia(crudo if igual else t, t)
     else:
         base = t.rstrip(" .!")
         m = _POST.search(base)
         if not m:
-            return None
+            return _amplia(crudo if igual else t, t)
         p = re.sub(r"^\s*jarvis[\s,]+", "", (crudo if igual else t)[:m.start()], flags=re.I)
         if not _VERBO.match(norm(p)):
-            return None
+            return _amplia(crudo if igual else t, t)
     p = p.strip(" ,:.")
     return ("ajusta" if _AJUSTE.match(norm(p)) else "haz", p) if len(p) > 5 else None
 
@@ -106,7 +189,7 @@ def orden_sesion(texto, fija=False, cerca=False):
     """→ "conecta" · "desconecta" · "puente" · "sin_puente" · ("ajusta", pedido) · None.
     fija: hay conexión puesta. cerca: lo último de lo que hablaron fue un trabajo de Antigravity; solo así un cambio sin nombrarlo es para él
     (12.135: aunque no hayas puesto la conexión)."""
-    crudo = re.sub(r"\s+", " ", unicodedata.normalize("NFC", str(texto or ""))).strip()
+    crudo = re.sub(r"\s+", " ", unicodedata.normalize("NFC", nombre_bien(texto))).strip()
     t = re.sub(r"[¿?¡!.,]", "", norm(crudo)).strip()
     for rx, k in ((_CON, "conecta"), (_DES, "desconecta"), (_PUENTE, "puente"), (_SIN_PUENTE, "sin_puente")):
         if rx.match(t):
@@ -246,6 +329,8 @@ class Marcha:
         n = norm(x.get("tool_name") or i.get("name"))
         p = i.get("parameters") if isinstance(i.get("parameters"), dict) else {}
         f = next((os.path.basename(str(v).replace("\\", "/")) for k, v in p.items() if isinstance(v, str) and re.search(r"(?i)path|file", k) and v), "")[:40]
+        if "image" in n:
+            return "Creando la imagen"
         if re.search(r"write|edit|replace|create|patch", n):
             return f"Escribiendo {f or 'un archivo'}"
         if re.search(r"view|read|list|grep|search|find", n):
