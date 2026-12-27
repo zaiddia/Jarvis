@@ -486,6 +486,7 @@ class Toma:
         getattr(self, "_arma_" + self.tipo)()
         if d.get("sello") and self.tipo not in ("titulo", "cifra", "idea"):
             self._arma_sello()
+        self.ia = self.etiqueta("Recreación con IA", int(min(w, h) * .4), 21, 5) if any(x.get("ia") for x in self.imgs) else None
 
     # — utilidades
     def suena(self, t, tipo, g=.5):
@@ -951,6 +952,8 @@ class Toma:
         if "sello" in self.piezas and t > self.ts:
             q = _p(t, self.ts, .14)
             pega(c, self.piezas["sello"], self.w * .56, self.util * (.36 if self.v else .4), 1.8 - .8 * cae(q), -11, alfa=min(1.0, .4 + q))
+        if self.ia is not None:                              # siempre a la vista: nadie debe tomarla por una foto real
+            pega(c, self.ia, self.ia.w / 2 + 14, self.ia.h / 2 + 10, 1, -.8)
         return c
 
 

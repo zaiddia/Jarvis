@@ -29,7 +29,7 @@ from nucleo import J
 
 CP = perezoso.lazy("collagepinta", owner=sys.modules[__name__], gname="CP")      # trae OpenCV: al usarse, no al abrir Jarvis
 
-cg140 = {"busy": False, "cancel": False, "pct": 0, "tema": "", "dir": ""}
+cg140 = {"busy": False, "cancel": False, "pct": 0, "tema": "", "dir": "", "agy": False}
 _EXT = (".jpg", ".jpeg", ".png", ".webp", ".heic", ".bmp")
 
 
@@ -94,7 +94,7 @@ def cg140_guion(o, fuente, mias):
     texto, fotos = (fuente["texto"], fuente["fotos"]) if fuente else ("", [])
 
     def pide(aviso=""):
-        raw = J.ai_chat([{"role": "user", "content": CG.prompt(o["tema"], texto, fotos, g or "", o["segundos"], o["estilo"], mias, aviso)}], json_mode=True, max_tokens=7000)
+        raw = J.ai_chat([{"role": "user", "content": CG.prompt(o["tema"], texto, fotos, g or "", o["segundos"], o["estilo"], mias, aviso, o.get("ia", ""))}], json_mode=True, max_tokens=7000)
         return CG.limpia(J._extract_json(raw), o["estilo"])
     gu = pide()
     mal = CG.sin_respaldo(gu["tomas"], texto)
@@ -265,6 +265,59 @@ def cg140_fotos(gu, fuente, mias, carpeta, solo=None):
     return miro
 
 
+def _cg_pinta_ia(pedido, formato, estado):
+    """Una imagen de Antigravity o, si no puede, del generador de Jarvis. → (RGB, quién la hizo) o (None, "")."""
+    if J.gy133_riesgos(pedido, []):
+        J.log_terminal("Documental: una escena nombraba a un estudiante y no la mandé a ninguna IA de imágenes.", "AVISO")
+        return None, ""
+    if estado["agy"] and J.gy133_exe() and not J.gy133["on"]:
+        tmp = tempfile.mkdtemp(prefix="jarvis_escena_")
+        cg140["agy"] = True
+        try:
+            r = J.gy133_run(pedido, aparte=tmp)
+            fs = [f for f in r["archivos"] if f.lower().endswith(_EXT)]
+            if fs:
+                return CP.abre(fs[-1]), "Antigravity"
+            J.log_terminal("Documental: Antigravity no entregó la imagen.", "AVISO")
+        except (ValueError, OSError) as e:
+            J.log_terminal(f"Documental: Antigravity no pudo con una imagen ({str(e)[:120]}).", "AVISO")
+        finally:
+            cg140["agy"] = False
+            shutil.rmtree(tmp, ignore_errors=True)
+        estado["agy"] = False                                # si falló una vez (casi siempre el cupo), no insistir en este video
+    _cg_corta()
+    if estado["otro"]:
+        tmp = tempfile.mkdtemp(prefix="jarvis_escena_")
+        try:
+            return CP.abre(J.make_image(pedido, folder=tmp, estilo="realista", formato="3:4" if formato == "vertical" else "16:9")), "Jarvis"
+        except (RuntimeError, OSError, ValueError) as e:
+            J.log_terminal(f"Documental: mi generador no pudo con una imagen ({str(e)[:120]}).", "AVISO")
+            estado["otro"] = False
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+    return None, ""
+
+
+def cg140_recrea(tomas, cuales, tema, formato, carpeta, que=""):
+    """12.142: pinta con IA las escenas que no tienen foto y las deja marcadas («Recreación con IA»). → cuántas hizo."""
+    from PIL import Image
+    estado, hechas = {"agy": True, "otro": True}, 0
+    os.makedirs(os.path.join(carpeta, "fotos"), exist_ok=True)
+    for i in cuales:
+        _cg_corta()
+        if not (estado["agy"] or estado["otro"]):
+            break
+        c = tomas[i]
+        im, quien = _cg_pinta_ia(CG.pedido_imagen(c, tema, formato, que), formato, estado)
+        if im is None:
+            continue
+        dst = f"fotos/toma{i + 1}_ia_{int(time.time() * 1000) % 1000000}.jpg"
+        Image.fromarray(im).save(os.path.join(carpeta, dst), quality=92)
+        c["usa"] = [{"archivo": dst, "ia": quien, "pie": ""}]
+        hechas += 1
+    return hechas
+
+
 def _cg_abre(data, lado):
     fd, r = tempfile.mkstemp(suffix=".img")
     try:
@@ -359,7 +412,7 @@ def cg140_pinta(p, carpeta, clips=None):
             if f.get("video"):
                 d["_clip"] = (clips or {}).get(i) or _cg_cuadros(r)
             else:
-                d["_imgs"].append({"rgb": CP.abre(r), "pie": f.get("pie", "")})
+                d["_imgs"].append({"rgb": CP.abre(r), "pie": f.get("pie", ""), "ia": f.get("ia", "")})
             usadas.append((i + 1, f))
         if c["tipo"] == "mapa":
             d["_mapa"] = cg140_mapa(c.get("lugares") or [])
@@ -378,7 +431,7 @@ def cg140_pinta(p, carpeta, clips=None):
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     with open(os.path.join(carpeta, "Créditos.txt"), "w", encoding="utf-8") as f:
-        f.write("\n".join(CG.creditos(p.get("fuente"), usadas)) + "\n\n" + (p.get("fuente") or {}).get("url", "") + "\n" + "\n".join(f"Toma {t}: {x.get('pagina') or x.get('url')}" for t, x in usadas if not x.get("mia")) + "\n")
+        f.write("\n".join(CG.creditos(p.get("fuente"), usadas)) + "\n\n" + (p.get("fuente") or {}).get("url", "") + "\n" + "\n".join(f"Toma {t}: {x.get('pagina') or x.get('url')}" for t, x in usadas if not x.get("mia") and not x.get("ia")) + "\n")
     p["mp4"], p["hoja"] = os.path.basename(out), os.path.basename(r["hoja"]) if r["hoja"] else ""
     _cg_guarda(p, carpeta)
     return r
@@ -404,6 +457,8 @@ def cg140_hace(o):
                 if not clips[i]:                             # no hubo película: una foto de lo mismo
                     c["tipo"] = "foto"
                     cg140_fotos(gu, fuente, mias, carpeta, solo=i)
+        if not J.is_offline():
+            cg140_recrea(gu["tomas"], CG.por_recrear(gu["tomas"], o.get("ia", "")), o["tema"], o["formato"], carpeta)
         p = {"nombre": nombre, "titulo": gu["titulo"], "tema": o["tema"], "look": gu["look"], "formato": o["formato"], "subtitulos": o["subtitulos"], "musica": o["musica"], "tomas": gu["tomas"], "miro": miro,
              "fuente": {"titulo": fuente["titulo"], "url": fuente["url"]} if fuente else None}
         r = cg140_pinta(p, carpeta, clips)
@@ -421,18 +476,21 @@ def _cg_entrega(r, p, dudas=(), cambio=False):
     J._open_doc(r["mp4"])
     m, s = divmod(int(r["segundos"]), 60)
     dura = (f"{m} min " if m else "") + f"{s} s"
-    n = sum(len(c.get("usa") or []) for c in p["tomas"])
+    ia = sum(bool(f.get("ia")) for c in p["tomas"] for f in c.get("usa") or [])
+    n = sum(len(c.get("usa") or []) for c in p["tomas"]) - ia
     if cambio:
         J.notify(f"Listo el cambio en «{p['titulo']}» ({dura}). La versión anterior sigue en la carpeta.", "DOCUMENTAL")
         return
     msg = f"Listo el documental «{p['titulo']}»: {dura}, {r['tomas'] - 1} tomas y {n} foto{'s' if n != 1 else ''} real{'es' if n != 1 else ''}" + ("" if r["voz"] else ", sin voz porque no hubo motor de voz (lleva subtítulos)") + ". "
+    if ia:
+        msg += f"{ia} escena{'s son' if ia > 1 else ' es'} de IA y lleva{'n' if ia > 1 else ''} el letrero «Recreación con IA». "
     if p.get("fuente"):
         msg += f"El guion sale del artículo «{p['fuente']['titulo']}» de Wikipedia y los créditos van al final. "
     else:
         msg += "No encontré un artículo que lo respalde: revise los datos antes de mostrarlo. "
     if dudas:
         msg += "Estas cifras no las encontré en la fuente, revíselas: " + ", ".join(dudas[:6]) + ". "
-    if n and not p.get("miro") and any(not f.get("mia") for c in p["tomas"] for f in c.get("usa") or []):
+    if n and not p.get("miro") and any(not f.get("mia") and not f.get("ia") for c in p["tomas"] for f in c.get("usa") or []):
         msg += "Sin IA con visión no pude mirar las fotos: véalo antes de proyectarlo. "
     J.notify(msg + "Puede decirme «cambia la foto de la toma 3», «quita la toma 4» o «muestra el QR del documental».", "DOCUMENTAL")
 
@@ -472,6 +530,8 @@ def collage140_voice(text, t):
         return True
     if op == "cancela":
         cg140["cancel"] = True
+        if cg140["agy"]:
+            J.gy133_stop()
         J.reply("Cancelo el documental.", "DOCUMENTAL")
         return True
     if op == "mias":
@@ -483,7 +543,7 @@ def collage140_voice(text, t):
         return _cg_nuevo(o)
     d = cg140_ultimo()
     if not d:
-        if op in ("foto", "quita", "texto") and "documental" not in t:
+        if op in ("foto", "quita", "texto", "recrea") and "documental" not in t:
             return False
         J.reply("Todavía no hay ningún documental. Dígame, por ejemplo, «hazme un documental sobre la Expedición Botánica».", "DOCUMENTAL")
         return True
@@ -526,7 +586,7 @@ def _cg_nuevo(o):
         return True
     if o["curso"]:
         o["curso"] = J._resolve_course(o["curso"]) or o["curso"]
-    J.reply(f"Hago el documental sobre «{o['tema']}»: unos {o['segundos']} segundos, en {o['formato']}, con " + ("sus fotos" if o["mias"] else "fotos reales de licencia libre") + " y mi voz. Tarda unos minutos y le aviso.", "DOCUMENTAL")
+    J.reply(f"Hago el documental sobre «{o['tema']}»: unos {o['segundos']} segundos, en {o['formato']}, con " + ("sus fotos" if o["mias"] else "fotos reales de licencia libre") + (" y escenas pintadas con IA" if o["ia"] == "si" else "") + " y mi voz. Tarda unos minutos y le aviso.", "DOCUMENTAL")
 
     def fn():
         r, p, _, dudas = cg140_hace(o)
@@ -547,14 +607,14 @@ def _cg_cambia(o, p, d):
         J.reply("La primera toma es el título; esa no la quito." if n == 1 else "Le quedan muy pocas tomas; no quito más.", "DOCUMENTAL")
         return True
     c = p["tomas"][n - 1] if n else None
-    if op == "foto":
+    if op in ("foto", "recrea"):
         if J.is_offline():
-            J.reply("Para buscar otra foto necesito internet.", "DOCUMENTAL")
+            J.reply("Para eso necesito internet.", "DOCUMENTAL")
             return True
-        if c["tipo"] in ("cifra", "mapa", "idea") and not o["que"]:
+        if op == "foto" and c["tipo"] in ("cifra", "mapa", "idea") and not o["que"]:
             J.reply(f"La toma {n} no lleva foto. Si quiere una, dígame de qué: «cambia la foto de la toma {n} por una de…».", "DOCUMENTAL")
             return True
-    di = {"foto": f"Cambio la foto de la toma {n}", "quita": f"Quito la toma {n}", "texto": f"Cambio lo que digo en la toma {n}", "estilo": f"Lo paso al estilo {o.get('estilo')}", "forma": f"Lo paso a {o.get('formato')}"}[op]
+    di = {"foto": f"Cambio la foto de la toma {n}", "recrea": f"Pido la imagen de la toma {n}, que llevará el letrero «Recreación con IA»,", "quita": f"Quito la toma {n}", "texto": f"Cambio lo que digo en la toma {n}", "estilo": f"Lo paso al estilo {o.get('estilo')}", "forma": f"Lo paso a {o.get('formato')}"}[op]
     J.reply(di + " y lo vuelvo a armar. Le aviso.", "DOCUMENTAL")
 
     def fn():
@@ -570,6 +630,12 @@ def _cg_cambia(o, p, d):
             if not c.get("usa"):
                 J.notify(f"No encontré otra foto libre de «{q}»; dejé el documental como estaba.", "DOCUMENTAL")
                 return
+        elif op == "recrea":
+            if not cg140_recrea(p["tomas"], [n - 1], p["tema"] or p["titulo"], p["formato"], d, o["que"]):
+                J.notify("Ni Antigravity ni mi generador pudieron con esa imagen; suele ser el cupo. Dejé el documental como estaba.", "DOCUMENTAL")
+                return
+            if c["tipo"] not in ("titulo", "recorte", "detras", "foto"):
+                c["tipo"] = "foto"
         elif op == "quita":
             p["tomas"].pop(n - 1)
         elif op == "texto":
@@ -585,4 +651,4 @@ def _cg_cambia(o, p, d):
     return True
 
 
-__all__ = ["cg140", "cg140_dir", "cg140_fuente", "cg140_guion", "cg140_fotos", "cg140_mapa", "cg140_pinta", "cg140_ultimo", "cg140_hace", "collage140_voice"]
+__all__ = ["cg140", "cg140_dir", "cg140_fuente", "cg140_guion", "cg140_fotos", "cg140_recrea", "cg140_mapa", "cg140_pinta", "cg140_ultimo", "cg140_hace", "collage140_voice"]

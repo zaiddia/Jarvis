@@ -6,6 +6,7 @@ vocabulario cerrado de tomas; lo que no esté en la lista no se pinta (collagepi
 import re
 import urllib.parse
 
+import antigravity
 import confianza
 from explica import _LIBRE, _plano, norm
 
@@ -25,13 +26,20 @@ _HOR = re.compile(r"\b(?:en )?(?:horizontal|apaisado)\b|\bpara (?:proyectar(?:lo
 _VER = re.compile(r"\b(?:en )?vertical\b|\bpara (?:el )?(?:celular(?:es)?|whatsapp|tiktok|instagram|reels|estados?)\b")
 _EST = re.compile(rf"\b(?:con |en )?(?:el )?estilo (?:de )?({_E})\b")
 _MIAS = re.compile(r"\bcon mis (?:propias )?fotos\b")
+_IA = re.compile(r"\b(?:con|usando) (?:las |unas )?(?:imagenes|fotos|escenas) (?:de|con|creadas (?:con|por)|generadas (?:con|por)|hechas (?:con|por)) (?:la )?(?:ia|inteligencia artificial|antigravity)\b|\b(?:con|usando) antigravity\b")
+_SINIA = re.compile(r"\b(?:sin (?:nada de )?(?:imagenes (?:de|con) )?(?:ia|inteligencia artificial|antigravity)|solo (?:con )?fotos reales)\b")
 _SINS = re.compile(r"\bsin (?:los )?subtitulos\b")
 _SINM = re.compile(r"\bsin (?:la )?musica\b")
 
 
 def orden(t):
     """→ {"op", …} o None. ops: nuevo, estado, cancela, foto, quita, texto, estilo, forma, tomas, abre, qr, mias."""
-    n = norm(t)
+    t = antigravity.nombre_bien(t)
+    n = norm(re.sub(r"[¿?¡!,;:.]+(?=\s|$)|[¿¡]", " ", t))
+    m = re.match(r"^(?:jarvis )?(?:(?:pide|dile|solicita|encarga)\w* a antigravity que (?:me |le )?|antigravity (?:que )?)?(?:genera|genere|crea|cree|haz|haga|hazme|recrea|recree)(?:me)? (?:con antigravity |con ia )?(?:la |una |otra )?(?:nueva )?"
+                 r"(?:imagen|foto|escena)? ?(?:realista )?(?:con antigravity |con ia )?(?:de|para|en) (?:el documental )?(?:la )?toma (\w+)(?: del documental)?(?: (?:con|usando|en) (?:antigravity|ia|inteligencia artificial))?(?: (?:de|con|donde se vea|que muestre|que se vea) (.+))?$", n)
+    if m and _toma(m.group(1)):
+        return {"op": "recrea", "toma": _toma(m.group(1)), "que": _tal_cual(t, m.group(2) or "")}
     if "documental" not in n and "collage" not in n and not re.search(r"\btoma \w+", n):
         return None
     m = _NUEVO.match(n)
@@ -89,7 +97,8 @@ def _tal_cual(t, q):
 
 
 def _nuevo(q, t):
-    o = {"op": "nuevo", "segundos": 60, "formato": "vertical", "estilo": "", "mias": bool(_MIAS.search(q)), "subtitulos": not _SINS.search(q), "musica": not _SINM.search(q), "curso": ""}
+    o = {"op": "nuevo", "segundos": 60, "formato": "vertical", "estilo": "", "mias": bool(_MIAS.search(q)), "subtitulos": not _SINS.search(q), "musica": not _SINM.search(q), "curso": "",
+         "ia": "no" if _SINIA.search(q) else "si" if _IA.search(q) else ""}
     m = _DUR.search(q)
     if m:
         w = m.group(1) or m.group(2)
@@ -101,7 +110,7 @@ def _nuevo(q, t):
     m = _EST.search(q)
     if m:
         o["estilo"] = ESTILOS[m.group(1)]
-    for r in (_MIAS, _SINS, _SINM, _DUR, _EST, _HOR, _VER):
+    for r in (_SINIA, _IA, _MIAS, _SINS, _SINM, _DUR, _EST, _HOR, _VER):
         q = r.sub(" ", q)
     q = re.sub(r"(?: (?:y|con|en))+$", "", re.sub(r"\s+", " ", q).strip())
     m = re.search(rf" (?:para|en) (?:el grado |el |los de |la clase de )?({_G})$", " " + q)
@@ -116,7 +125,7 @@ def _nuevo(q, t):
 
 
 # ============================================================================ GUION
-def prompt(tema, fuente="", fotos=(), grado="", segundos=60, estilo="", mias=(), aviso=""):
+def prompt(tema, fuente="", fotos=(), grado="", segundos=60, estilo="", mias=(), aviso="", ia=""):
     n = max(7, round(segundos / 4.6))
     fs = "\n".join(f"A{i}: {f['pie'][:110]}" for i, f in enumerate(fotos, 1))
     ms = "\n".join(f"M{i}: {f['pie'][:110]}" for i, f in enumerate(mias, 1))
@@ -138,7 +147,7 @@ Tipos (usa SOLO estos campos):
 - mapa: "lugares" (países, o departamentos de Colombia, en español), "texto".
 Opcional en recorte, foto y polaroids: "sello": 1 palabra que cae como un sello de caucho (RECHAZADO, INDEPENDENCIA…); máximo uno en todo el video.
 
-En "foto" pon el código de la lista si alguna sirve; si no, una búsqueda corta y concreta para Wikimedia Commons (nombre propio + qué se ve; en inglés suele encontrar más). No repitas foto.
+{_recrea_dice(ia)}En "foto" pon el código de la lista si alguna sirve; si no, una búsqueda corta y concreta para Wikimedia Commons (nombre propio + qué se ve; en inglés suele encontrar más). No repitas foto.
 """
     if ms:
         p += f"\nFotos del profesor (úsalas TODAS las que puedas, son lo principal):\n{ms}\n"
@@ -153,6 +162,39 @@ En "foto" pon el código de la lista si alguna sirve; si no, una búsqueda corta
     if aviso:
         p += "\n" + aviso + "\n"
     return p + '\nResponde SOLO JSON: {"titulo": "…", "estilo": "…", "tomas": [{"tipo": "titulo", "narracion": "…", "texto": "…", "detalle": "…", "foto": "A1"}]}'
+
+
+def _recrea_dice(ia):
+    if ia == "no":
+        return ""
+    return ("Opcional en titulo, recorte, detras y foto: \"recrea\": una frase que describa la escena para que una IA la pinte como fotografía " +
+            ("(el profesor QUIERE imágenes de IA: ponla en todas esas tomas, menos cuando la voz nombre a una persona real o muestre un documento o monumento concreto)" if ia == "si" else "(solo cuando de esa escena no pueda existir una foto: un viaje antiguo, un oficio, un ambiente de época)") +
+            ". Di lugar, época, luz, ropa y acción. Nunca el rostro de una persona real: gente anónima, manos, de espaldas o de lejos.\n")
+
+
+def pedido_imagen(c, tema, formato, que=""):
+    """Lo que se le pide a la IA que pinta la escena de una toma."""
+    q = que or c.get("recrea") or ". ".join(x for x in (c.get("detalle"), c.get("narracion")) if x)
+    solo = " Un solo protagonista completo y bien separado del fondo." if c.get("tipo") in ("recorte", "detras", "titulo") else ""
+    return (f"crea una imagen realista, como una fotografía de verdad: {q[:400].rstrip('.')}. Es para un documental escolar sobre {tema[:80]}.{solo} Formato {'vertical' if formato == 'vertical' else 'horizontal'}. "
+            "Ropa, objetos y paisaje fieles a la época y al lugar. Si la escena menciona a una persona real, que no se le vea el rostro: de espaldas, de lejos o solo las manos. Sin letras, apta para un colegio.")
+
+
+def por_recrear(tomas, ia=""):
+    """Qué tomas se le piden a la IA: las que se quedaron sin foto y, si el profesor quiso imágenes de IA, las que traen su escena. → [índice]."""
+    if ia == "no":
+        return []
+    fuera = [i for i, c in enumerate(tomas) if c["tipo"] in CON_FOTO and c["tipo"] != "polaroids"]
+    sin = [i for i in fuera if not c_usa(tomas[i])]
+    con = [i for i in fuera if ia == "si" and tomas[i].get("recrea") and i not in sin and not any(f.get("mia") for f in c_usa(tomas[i]))]
+    return (sin + con)[:MAX_IA["si" if ia == "si" else ""]]
+
+
+MAX_IA = {"": 3, "si": 6}                                    # el cupo de imágenes de una cuenta es corto
+
+
+def c_usa(c):
+    return [f for f in c.get("usa") or [] if f]
 
 
 def _t(v, n):
@@ -200,6 +242,8 @@ def limpia(d, estilo=""):
             if not fs and x.get("foto"):
                 fs = [{"q": _t(x.get("foto"), 90), "pie": ""}]
             c["fotos"] = [f for f in fs if f["q"]]
+            if tp in ("titulo", "recorte", "detras", "foto") and _t(x.get("recrea"), 300):
+                c["recrea"] = _t(x.get("recrea"), 300)
         c["texto"] = _corta(c["texto"], {"titulo": 9, "recorte": 3, "detras": 2, "foto": 8, "archivo": 8, "cifra": 10, "idea": 12, "mapa": 5}.get(tp, 8))
         if tp == "archivo":
             pelis += 1
@@ -357,12 +401,14 @@ def creditos(fuente, usadas):
     for t, f in usadas:
         if f.get("mia"):
             vistos.setdefault("Fotos propias", []).append(t)
+        elif f.get("ia"):
+            vistos.setdefault(f"Recreación con IA ({f['ia']}), no es una foto real", []).append(t)
         else:
             vistos.setdefault(f"{f['autor']} · {f['licencia']}", []).append(t)
     for k, ts in vistos.items():
         ts = sorted(set(ts))
-        ls.append(("Tomas " if len(ts) > 1 else "Toma ") + ", ".join(map(str, ts)) + ": " + k + ("" if k == "Fotos propias" else " · Wikimedia Commons"))
+        ls.append(("Tomas " if len(ts) > 1 else "Toma ") + ", ".join(map(str, ts)) + ": " + k + ("" if k == "Fotos propias" or k.startswith("Recreación con IA") else " · Wikimedia Commons"))
     return ls
 
 
-__all__ = ["orden", "prompt", "limpia", "numeros", "sin_respaldo", "url_fotos", "url_videos", "lee", "corta_busqueda", "prompt_ojo", "creditos", "ESTILOS", "TIPOS", "CON_FOTO"]
+__all__ = ["orden", "prompt", "limpia", "numeros", "sin_respaldo", "url_fotos", "url_videos", "lee", "corta_busqueda", "prompt_ojo", "creditos", "pedido_imagen", "por_recrear", "ESTILOS", "TIPOS", "CON_FOTO"]

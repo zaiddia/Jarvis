@@ -157,6 +157,12 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Escenas de IA en los documentales (v12.142)
+
+- **Solo donde falta foto.** Si una toma se queda sin una buena foto real, Jarvis le pide la escena a Antigravity (hasta 3 por video) y, si no puede, a su propio generador.
+- **Siempre marcadas.** Llevan el letrero «Recreación con IA» toda la toma y salen así en los créditos. Se pide que no muestren el rostro de personas reales.
+- **Tú decides.** «Haz un documental con imágenes de IA sobre los arrieros de Antioquia» usa más (hasta 6); «solo fotos reales» no usa ninguna. «Genera con Antigravity la imagen de la toma 3» cambia una.
+
 ## Imágenes con Antigravity (v12.141)
 
 - **Pídelas como te salga.** «Pídele a Antigravity que cree una imagen realista de un cóndor», «solicítale a Antigravity…», «dile que me haga…», «crea con Antigravity una foto de…». También lo entiende si el micrófono escribe «antigraviti» o «pídele a antigravedad».

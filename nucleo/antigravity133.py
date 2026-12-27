@@ -118,8 +118,9 @@ def _gy_suelto133(exe, ver, carpeta, txt, conv, paso):
     return m, p.returncode, err, abierto
 
 
-def gy133_run(pedido, adj=(), sigue=None, paso=lambda s: None):
-    """Hace el trabajo. → {"dicho", "archivos", "carpeta", "negado"}. Lanza ValueError con lo que pasó."""
+def gy133_run(pedido, adj=(), sigue=None, paso=lambda s: None, aparte=""):
+    """Hace el trabajo. → {"dicho", "archivos", "carpeta", "negado"}. Lanza ValueError con lo que pasó.
+    aparte: una carpeta ya hecha, para encargos de otra función (12.142: los documentales): no cuenta como «el último trabajo»."""
     exe = gy133_exe()
     if not exe:
         raise ValueError(FALTA133)
@@ -129,8 +130,8 @@ def gy133_run(pedido, adj=(), sigue=None, paso=lambda s: None):
     J._emit_jobs()
     try:
         ver = GR.version(gy133_corto([exe, "--version"])[1])
-        if sigue:
-            carpeta = sigue["carpeta"]
+        if sigue or aparte:
+            carpeta = aparte or sigue["carpeta"]
         else:
             base = os.path.join(J.settings["output_dir"], "Antigravity", datetime.datetime.now().strftime("%Y-%m-%d %H.%M ") + adjuntos.safe_name(pedido)[:45].strip(" ."))
             carpeta, n = base, 1
@@ -154,7 +155,7 @@ def gy133_run(pedido, adj=(), sigue=None, paso=lambda s: None):
                 shutil.copyfile(p, OR.libre(carpeta, (adjuntos.safe_name(pedido)[:60].strip(" .") or "imagen") + ext))
         fs = GR.archivos(carpeta)
         nuevos = [f for f in fs if f not in antes or os.path.getmtime(f) != antes[f]]
-        if m.conv:
+        if m.conv and not aparte:
             os.makedirs(J.CONFIG_DIR, exist_ok=True)
             with open(_gy_cfg133(), "w", encoding="utf-8") as f:
                 json.dump({"carpeta": carpeta, "conv": m.conv, "pedido": pedido[:200], "imagen": img}, f, ensure_ascii=False)
@@ -171,7 +172,8 @@ def gy133_run(pedido, adj=(), sigue=None, paso=lambda s: None):
             dicho = "Se acabó el tiempo y quedó a medias. " + dicho
         J.generated_files.update(nuevos)
         bitacora.add(f"Antigravity: {pedido[:80]} ({len(nuevos)} archivos)", "archivo")
-        J.gy134.update(cerca=4, t=time.time())          # lo que sigue puede ser «ahora ponle sonido»
+        if not aparte:
+            J.gy134.update(cerca=4, t=time.time())      # lo que sigue puede ser «ahora ponle sonido»
         return {"dicho": dicho, "archivos": nuevos, "carpeta": carpeta, "negado": m.negado, "imagen": img}
     finally:
         gy133.update(on=False, proc=None, paso="")
