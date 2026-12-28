@@ -282,7 +282,7 @@ _OPEN = re.compile(r"\b(?:abre|abreme|muestra|muestrame)\s+(?:el|mi)\s+drive\s+d
 def drive_docente_voice(text, t):
     if _TREE.search(t):
         if not J.gdrive_ready():
-            J.reply("Para crear las carpetas en tu Drive necesito Google conectado (Ajustes › Conexiones › Google).", "DRIVE")
+            J.reply("Para crear las carpetas en tu Drive necesito Google conectado (Ajustes › Cuentas y mensajes).", "DRIVE")
             return True
 
         def work():

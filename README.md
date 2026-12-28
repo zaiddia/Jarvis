@@ -157,6 +157,12 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Ajustes ordenados, claves de IA y servicio de video (v12.149)
+- **Claves de IA**: todas las claves en una sección, separadas en gratis, de pago y sin censura. Cada una dice si está guardada o falta, y tiene «Probar», «Borrar» y «Conseguir la clave».
+- **Imágenes y video**: escoges con qué servicio se hace «haz la película» cuando no nombras ninguno (Flow, Agnes, Meta AI, Qwen, Grok o Gemini), la calidad de siempre de Grok y Gemini, el tope de gasto del mes y el enlace de tu proyecto de Flow.
+- **Secciones nuevas**: «Casa y clima» y «Conectores». El orbe, los avisos y las habilidades quedaron en su propio grupo, y las secciones largas empiezan con un índice.
+- **Corregido**: a ratos la ventana de Ajustes abría en blanco, y guardar en ese momento podía borrar ajustes. Ahora carga siempre y no deja guardar antes de cargar.
+
 ## Películas gratis: Agnes, Meta AI y Qwen Chat (v12.148)
 
 - **«Haz la película gratis»** o «con Agnes». Jarvis genera todas las escenas con Agnes AI (720p, de 4 a 12 segundos) y arma la película solo. La clave es gratis y sin tarjeta: platform.agnes-ai.com, y se pega en *Ajustes › IA*, proveedor Agnes. También «hazme un video de 5 segundos con Agnes de un colibrí».

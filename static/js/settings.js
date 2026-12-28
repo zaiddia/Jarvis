@@ -47,7 +47,7 @@
     sel.value = selected;
   }
   function fillSwatches(themes, selected) {
-    const colors = { cyan: "#2ee6ff", ambar: "#ffb547", rojo: "#ff4d5e", verde: "#3dff9a", violeta: "#b48cff" };
+    const colors = { cyan: "#2ee6ff", ambar: "#ffb547", rojo: "#ff4d5e", verde: "#3dff9a", violeta: "#b48cff", azul: "#4f9dff", magenta: "#ff5cc8", hielo: "#a9ddff" };
     const box = $("#swatches");
     box.innerHTML = "";
     themes.forEach(([id, label]) => {
@@ -86,6 +86,25 @@
     $("#models-list").innerHTML = "";
   }
 
+  /* 12.149: «Claves de IA». Cada clave tiene un campo principal (data-key) y copias en otras secciones (data-mirror) que se escriben juntas. */
+  function renderKeys(s) {
+    if (!s) return;
+    $$("[data-kst]").forEach((c) => {
+      const k = c.dataset.kst, main = $(`[data-key="${k}"]`), nueva = main && main.value.trim();
+      const st = clears.has(k) && !nueva ? ["warn", "Se borrará al guardar"] : nueva ? ["warn", "Sin guardar"] : s[`${k}_set`] ? ["ok", "Guardada"] : ["", "Falta"];
+      c.className = "kchip " + st[0]; c.textContent = st[1];
+    });
+    const info = $("#video-service-info"), sel = $("#f-video-service");
+    if (info && sel) {
+      const pid = { agnes: "agnes", grok: "xai", gemini: "gemini" }[sel.value];
+      const falta = pid && !s[`${pid}_api_key_set`] && !$(`[data-key="${pid}_api_key"]`).value.trim();
+      info.textContent = falta ? "Le falta la clave: ponla aquí abajo." : pid ? "Tiene su clave. Jarvis te dice el precio y pregunta antes de empezar." : "No necesita clave: Jarvis te pasa cada escena, recoge los clips que descargas y arma la película.";
+      info.className = "status" + (falta ? " err" : " ok");
+    }
+    const g = $("#video-spent"), v = s.gemini_video_spent || {}, d = new Date(), mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    if (g) g.textContent = `Este mes llevas ${(v.mes === mes ? Number(v.usd) || 0 : 0).toFixed(2).replace(".", ",")} dólares, como máximo.`;
+  }
+
   function populate(s) {
     fields().forEach((f) => {
       const k = f.dataset.key;
@@ -97,7 +116,9 @@
       else f.value = s[k];
       if (f.type === "range") syncRange(f);
     });
+    $$("[data-mirror]").forEach((f) => { f.value = ""; f.placeholder = s[`${f.dataset.mirror}_set`] ? "•••••••• guardada (escribe para cambiarla)" : (f.dataset.hint || ""); });
     $$("[data-secret]").forEach((f) => {
+      f.value = "";
       f.placeholder = s[`${f.dataset.key}_set`] ? "•••••••• guardada (escribe para cambiarla)" : (f.dataset.hint || "");
     });
     showProvider(s.ai_provider);
@@ -108,6 +129,8 @@
     document.documentElement.dataset.look = s.look || "clasico";
     setDirty(false);
     clears.clear();
+    $$("[data-kmsg]").forEach((m) => { m.textContent = ""; });
+    renderKeys(s);
   }
 
   function showSttBackend(bk) {
@@ -118,7 +141,7 @@
       rs.className = "status" + (m === "off" ? "" : " ok");
       rs.textContent = m === "gemini" ? "Ahora: Gemini transcribe las frases dirigidas a Jarvis."
         : m === "whisper" ? "Ahora: Whisper (en tu equipo) transcribe las frases dirigidas a Jarvis."
-        : "Ahora: sin 2ª etapa. Para activarla, guarda tu clave de Gemini en la sección IA o instala Whisper.";
+        : "Ahora: sin 2ª etapa. Para activarla, guarda tu clave de Gemini en «Claves de IA» o instala Whisper.";
       const st = $("#whisper-status");
       st.className = "status" + (meta.whisper_installed ? " ok" : " err");
       st.textContent = meta.whisper_installed
@@ -155,7 +178,7 @@
     if (st) {
       const k = L.keys && L.keys.openai;
       st.className = "status" + (k ? " ok" : " err");
-      st.textContent = k ? "Usa tu clave de ChatGPT guardada en la sección IA." : "Falta la clave de ChatGPT: guárdala en la sección IA (proveedor ChatGPT).";
+      st.textContent = k ? "Usa tu clave de ChatGPT guardada." : "Falta la clave de ChatGPT: guárdala en «Claves de IA».";
     }
   }
 
@@ -179,7 +202,7 @@
     let text, cls;
     if (msg) { text = msg; cls = ok ? " ok" : " err"; }
     else if (L.mode === "vivo") { text = "Ahora: conversación en vivo" + (L.model ? ` (${L.model}).` : "."); cls = " ok"; }
-    else if (!L.key) { text = "Ahora: clásico. Para conversar en vivo guarda tu clave de Gemini en la sección IA."; cls = ""; }
+    else if (!L.key) { text = "Ahora: clásico. Para conversar en vivo guarda tu clave de Gemini en «Claves de IA»."; cls = ""; }
     else if (!L.ws) { text = "Ahora: clásico. Falta un componente: actualiza Jarvis o ejecuta instalar.bat."; cls = " err"; }
     else { text = "Ahora: clásico" + (L.why ? ` (${L.why}).` : "."); cls = ""; }
     st.textContent = text; st.className = "status" + cls;
@@ -228,7 +251,7 @@
       const gs = $("#gemini-tts-status");
       gs.className = "status" + (meta.gemini_key_set ? " ok" : " err");
       gs.textContent = meta.gemini_key_set ? "Usa tu clave de Gemini guardada. Pulsa «Probar voz» para escucharla."
-        : "Falta tu clave de Gemini: guárdala en la sección IA (elige Gemini como proveedor).";
+        : "Falta tu clave de Gemini: guárdala en «Claves de IA».";
       const st = $("#piper-status");
       if (meta.piper_installed) st.textContent = meta.piper_found ? `Voz lista: ${meta.piper_found}` : "Piper instalado, pero falta la voz. Ejecuta descargar_voz.py.";
       else st.textContent = "Piper no está instalado. En instalar.bat se incluye; o: pip install piper-tts.";
@@ -418,6 +441,9 @@
   // 12.17: barra lateral por secciones; el título, la sección y el enlace (#ia) cambian con la pestaña
   function sectionOf(tab) { let el = tab.previousElementSibling; while (el && !el.classList.contains("snav-sec")) el = el.previousElementSibling; return el ? el.textContent : "Ajustes"; }
   function goTab(id, anchor) {
+    id = { integraciones: "integra" }[id] || id;
+    const dest = typeof anchor === "string" ? $(anchor) : anchor;                       // 12.149: si el ajuste cambió de sección, se va a donde está
+    if (dest && dest.closest(".pane")) id = dest.closest(".pane").dataset.pane;
     const t = $(`.tab[data-tab="${id}"]`);
     if (!t) return;
     $$(".tab").forEach((x) => x.classList.toggle("active", x === t));
@@ -483,6 +509,13 @@
 
   form.addEventListener("input", (e) => {
     const f = e.target;
+    const kk = f.dataset.mirror || (f.hasAttribute("data-secret") && f.dataset.key);       // 12.149: la misma clave, igual en todas las secciones
+    if (kk) {
+      $$(`[data-key="${kk}"], [data-mirror="${kk}"]`).forEach((x) => { if (x !== f) x.value = f.value; });
+      if (f.value.trim()) clears.delete(kk);
+      setDirty(true); renderKeys(saved);
+    }
+    if (f.dataset.key === "video_service") renderKeys(saved);
     if (f.type === "range") syncRange(f);
     if (f.dataset.key === "theme") setTheme(f.value);
     if (f.dataset.key === "look") document.documentElement.dataset.look = f.value;       // 12.6: estilo en vivo
@@ -514,8 +547,10 @@
     const prov = s.ai_provider || "";
     const keyOk = prov === "ollama" || prov === "local" || !!s[`${prov}_api_key_set`] || (s.env_keys || []).some((k) => k.toLowerCase().startsWith(prov));
     const google = !!s.classroom_refresh_set;
+    const vp = { agnes: "agnes", grok: "xai", gemini: "gemini" }[s.video_service], vOk = !vp || !!s[`${vp}_api_key_set`];
     const tiles = [
       { k: "ia", t: "Inteligencia artificial", st: keyOk ? "ok" : "bad", v: keyOk ? (optText("#f-provider") || prov) : "Falta la clave", go: "ia", a: "#f-provider", imp: 1 },
+      { k: "video", t: "Películas con IA", st: vOk ? "ok" : "warn", v: (optText("#f-video-service") || "").split(":")[0] + (vOk ? "" : " · falta la clave"), go: "video", a: "#f-video-service" },
       { k: "mic", t: "Micrófono", st: s.mic_enabled ? "ok" : "warn", v: s.mic_enabled ? optText("#f-listen-mode") || "Escuchando" : "En pausa", go: "escucha", a: "#f-mic-enabled", imp: 1 },
       { k: "wake", t: "Palabra de activación", st: s.wake_word_enabled ? "ok" : "off", v: s.wake_word_enabled ? String(s.wake_words || "jarvis").split(",").slice(0, 3).join(", ") + (String(s.wake_words || "").split(",").length > 3 ? "…" : "") : "Apagada", go: "escucha", a: "#f-wake-words" },
       { k: "voz", t: "Voz", st: "ok", v: optText("#f-voice") || s.tts_voice || "—", go: "voz", a: "#f-voice" },
@@ -560,14 +595,15 @@
 
   $("#btn-save").addEventListener("click", () => {
     const btn = $("#btn-save");
+    if (!meta) { toast("Espera un momento: todavía estoy cargando tus ajustes.", "err"); return; }      // 12.149: guardar antes de cargar los borraba
     btn.disabled = true;
     socket.emit("save_settings", collect(), (res) => {
       btn.disabled = false;
       saved = res.settings;
-      if (res.ok) { toast("Ajustes guardados.", "ok"); setDirty(false); }
+      if (res.ok) { toast("Ajustes guardados.", "ok"); populate(saved); }
+      else { toast(`Algunos ajustes no se guardaron: ${(res.errors || []).join(" · ")}`, "err", 9000); renderKeys(saved); }
       setTimeout(() => { socket.emit("mobile_info", {}, renderMobile); socket.emit("mcp_info", {}, renderMcp); }, 800);
       if (meta && meta.update) { meta.update.repo = saved.update_repo; renderUpdate(meta.update); }
-      else { toast(`Algunos ajustes no se guardaron: ${res.errors.join(" · ")}`, "err", 7000); populate(res.settings); }
     });
   });
 
@@ -907,7 +943,7 @@
     status.className = "status";
     status.textContent = explicit ? "Probando una respuesta real…" : "Conectando…";
     const payload = { ai_provider: provider, test: !!explicit };
-    if (block) $$("[data-key]", block).forEach((f) => { payload[f.dataset.key] = f.value; });
+    if (block) $$("[data-key], [data-mirror]", block).forEach((f) => { payload[f.dataset.key || f.dataset.mirror] = f.value; });
     socket.emit("list_models", payload, (res) => {
       if (($("#f-provider").value || "ollama") !== provider) return;   // cambió mientras tanto
       const dl = $("#models-list");
@@ -942,10 +978,36 @@
     const k = b.dataset.clear;
     clears.add(k);
     const f = $(`[data-key="${k}"]`);
-    f.value = "";
-    f.placeholder = "La clave se borrará al guardar";
-    setDirty(true);
+    [f, ...$$(`[data-mirror="${k}"]`)].forEach((x) => { x.value = ""; x.placeholder = "La clave se borrará al guardar"; });
+    setDirty(true); renderKeys(saved);
   }));
+  /* 12.149: probar una clave sin guardarla ni cambiar de IA */
+  $$("[data-ktest]").forEach((b) => b.addEventListener("click", () => {
+    const pid = b.dataset.ktest, msg = $$(`[data-kmsg="${pid}"]`), botones = $$(`[data-ktest="${pid}"]`);
+    const di = (t, c) => msg.forEach((m) => { m.textContent = t; m.className = "status" + (c ? " " + c : ""); });
+    const clave = $(`#f-${pid}-key`).value.trim();
+    if (!clave && (!saved[`${pid}_api_key_set`] || clears.has(`${pid}_api_key`))) { di("Primero pega la clave.", "err"); return; }
+    botones.forEach((x) => { x.disabled = true; }); di("Probando con una pregunta corta…");
+    const modelo = $(`#f-${pid}-model`);
+    socket.emit("list_models", { ai_provider: pid, test: true, [`${pid}_api_key`]: clave, [`${pid}_model`]: modelo ? modelo.value : "" }, (r) => {
+      botones.forEach((x) => { x.disabled = false; });
+      const ok = r.ok && (r.test_ok || !!r.suggest);
+      di(ok ? "✓ La clave funciona." + (clave ? " Pulsa «Guardar» para que Jarvis la use." : "") : `✕ ${r.error || r.test_msg || "No respondió."}`, ok ? "ok" : "err");
+    });
+  }));
+  $$("[data-go]").forEach((b) => b.addEventListener("click", () => goTab(b.dataset.go, b.dataset.goto)));
+  $$("[data-vopen]").forEach((b) => b.addEventListener("click", () => {
+    const u = { flow: $("#f-flow-project").value.trim() || "https://flow.google.com/", meta: "https://www.meta.ai/", qwen: "https://chat.qwen.ai/" }[b.dataset.vopen];
+    socket.emit("open_url", { url: u });
+  }));
+  /* 12.149: en las secciones largas, un índice para saltar a cada grupo */
+  $$(".pane").forEach((p) => {
+    const gs = [...p.querySelectorAll(":scope > .sgroup[id]")];
+    if (gs.length < 4) return;
+    const nav = document.createElement("div"); nav.className = "pidx";
+    gs.forEach((g) => { const c = document.createElement("button"); c.type = "button"; c.textContent = $(".group", g).textContent; c.addEventListener("click", () => g.scrollIntoView({ behavior: "smooth", block: "start" })); nav.appendChild(c); });
+    $(".pane-head", p).after(nav);
+  });
   $$("[data-open]").forEach((a) => a.addEventListener("click", (e) => {
     e.preventDefault();
     socket.emit("open_url", { url: a.dataset.open });
@@ -996,7 +1058,7 @@
         const b = document.createElement("button");
         b.type = "button"; b.className = "text-btn"; b.textContent = "Ir al ajuste";
         const key = it.arreglo.split(":")[1];
-        const tab = { integraciones: "cuentas", google: "cuentas" }[key] || key;                // 12.17: secciones nuevas
+        const tab = { integraciones: "conectores", google: "cuentas" }[key] || key;                // 12.17: secciones nuevas
         b.addEventListener("click", () => goTab(tab));
         li.appendChild(b);
       } else if (it.arreglo && it.arreglo.startsWith("conectar:")) {         // 12.30: el asistente paso a paso

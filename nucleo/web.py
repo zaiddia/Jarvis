@@ -419,9 +419,27 @@ def welcome_page():
     return render_template("bienvenida.html", version=J.VERSION)
 
 
+# 12.149: «Claves de IA» e «Imágenes y video»
+_KEYS_FREE = ("gemini", "nvidia", "groq", "agnes", "zai", "iteracompute", "sensenova")
+KEY_USES = {"gemini": ["Conversar", "Imágenes", "Video de pago"], "nvidia": ["Conversar", "Imágenes", "Video corto"], "agnes": ["Video", "Conversar"], "xai": ["Conversar", "Video"],
+            "chatgpt": ["Conversar", "Imágenes"], "sensenova": ["Conversar", "Imágenes"], "openrouter": ["Conversar", "Imágenes"]}
+VIDEO_SERVICES = [("agnes", "Gratis en promoción", "Hace la película completa a 720p. La clave no pide tarjeta. Lo que envías puede usarse para entrenar su IA, y a ratos su cola se llena."),
+                  ("nvidia", "Gratis", "Videos cortos sueltos a 480p: «hazme un video de 5 segundos de un volcán». A muchas cuentas les responde con error 404; Jarvis te avisa si es tu caso."),
+                  ("xai", "De pago", "Hace la película completa con Grok Imagine Video 1.5. Necesita saldo en console.x.ai."),
+                  ("gemini", "De pago", "Hace la película completa con Omni Flash. La misma clave conversa gratis, pero el video necesita la facturación activada en Google.")]
+
+
+def key_groups():
+    """Las claves de la nube, por costo. Un proveedor nuevo cae solo en «De pago por uso»: ninguno se queda sin su casilla."""
+    nube = [p for p, s in J.PROVIDERS.items() if s["group"] == "cloud"]
+    libre = [p for p in _KEYS_FREE if p in nube]
+    aparte = [p for p in nube if J.PROVIDERS[p].get("manual") and p not in libre]
+    return [("Gratis o con una parte gratis", "g-claves-gratis", libre), ("De pago por uso", "g-claves-pago", [p for p in nube if p not in libre + aparte]), ("Sin censura: Jarvis no las usa si no las eliges", "g-claves-aparte", aparte)]
+
+
 @J.app.route("/ajustes")
 def settings_page():
-    return render_template("settings.html", version=J.VERSION, providers=J.PROVIDERS)
+    return render_template("settings.html", version=J.VERSION, providers=J.PROVIDERS, key_uses=KEY_USES, key_groups=key_groups(), video_services=VIDEO_SERVICES)
 
 
 @J.app.route("/api/ping")
@@ -647,7 +665,7 @@ def handle_get_settings():
 
 @J.socketio.on("save_settings")
 def handle_save_settings(data):
-    data = {k: v for k, v in (data or {}).items() if k not in ("phone_screen", "lock_active", "lock_pin_hash", "face_guard")}   # 12.79: el candado, solo con el PIN
+    data = {k: v for k, v in (data or {}).items() if k not in ("gemini_video_spent", "phone_screen", "lock_active", "lock_pin_hash", "face_guard")}   # 12.79: el candado, solo con el PIN
     if J.lk_locked() and set(data) & (set(J.SECRET_FIELDS) | {"lock_on_projector"}):
         return {"ok": False, "errors": ["Jarvis está bloqueado: desbloquéalo con tu PIN para cambiar eso."], "settings": J.public_settings()}
     errors = J.apply_settings(data)
@@ -675,7 +693,8 @@ def handle_list_models(data):
 def handle_open_url(data):
     """Abre en el navegador la página para crear la clave (solo las de los proveedores)."""
     url = str((data or {}).get("url", ""))
-    if url in {p.get("key_url") for p in J.PROVIDERS.values()}:
+    import flowcine
+    if url in {p.get("key_url") for p in J.PROVIDERS.values()} | {s[1] for s in flowcine.SITIOS.values()} or flowcine.enlace(url):
         webbrowser.open(url)
 
 

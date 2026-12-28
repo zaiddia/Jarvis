@@ -326,10 +326,9 @@ def _puede145(usd, ia="gemini"):
     """El motivo por el que no se puede, o ""."""
     if not _cfg145(ia):
         if ia == "agnes":
-            return ("Falta la clave de Agnes. Créala gratis en platform.agnes-ai.com, sin tarjeta, y pégala en Ajustes, sección Inteligencia artificial, proveedor Agnes. "
-                    "Después vuelve a escoger tu IA de siempre.")
-        return "Falta la clave de Gemini en Ajustes, sección Inteligencia artificial." if ia == "gemini" else \
-            "Falta la clave de Grok. Créala en console.x.ai, agrégale saldo y pégala en Ajustes, sección Inteligencia artificial, proveedor Grok. Después puedes volver a tu IA de siempre."
+            return ("Falta la clave de Agnes. Créala gratis en platform.agnes-ai.com, sin tarjeta, y pégala en Ajustes, sección Claves de IA.")
+        return "Falta la clave de Gemini en Ajustes, sección Claves de IA." if ia == "gemini" else \
+            "Falta la clave de Grok. Créala en console.x.ai, agrégale saldo y pégala en Ajustes, sección Claves de IA."
     if not animar.ffmpeg_exe():
         return "Me falta el componente de video. Actualiza Jarvis o ejecuta instalar.bat."
     if J.is_offline():
@@ -421,11 +420,22 @@ def _clip145(o, tema):
     _pide145(f"Un video de {o['seg']} segundos de «{tema[:60]}»", usd, o["cal"], "", lambda: J.start_job(f"Generando el video con {CG.NOMBRE[ia]}", work, "video-gemini"), ia, o["seg"])
 
 
+def _cal149(ia, cal, t):
+    """La calidad que dijo o, si no dijo ninguna, la de Ajustes."""
+    return cal if CG.dijo_calidad(t) or ia == "agnes" else J.settings.get("video_" + ia, cal)
+
+
 def cinegemini145_voice(text, t):
+    if CG.sin_servicio(t):                                   # 12.149: con el servicio escogido en Ajustes
+        s = J.settings.get("video_service", "flow")
+        if s in FL.SITIOS:
+            return J.flow144_voice("", f"lleva la pelicula a {FL.SITIOS[s][0]}")
+        t = f"haz la pelicula con {s}"
     o = CG.orden(t)
     if not o:
         return False
     q, ia = o["q"], o["ia"]
+    o["cal"] = _cal149(ia, o["cal"], t)
     if q == "para":
         J.reply("Paro después de la escena que está en curso, porque ya empezó." if cg145_stop() else "No estoy generando ninguna película.", _O145)
     elif q == "gasto":

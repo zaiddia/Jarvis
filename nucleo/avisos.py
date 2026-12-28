@@ -70,7 +70,7 @@ def weather_text(city="", day=0):
     city = (city or J.settings["weather_city"]).strip()
     if not city:
         return ("Para darte el clima dime de qué ciudad, por ejemplo «clima en Medellín», o escribe tu ciudad "
-                "en Ajustes, sección Integraciones.")
+                "en Ajustes, sección Casa y clima.")
     if J.is_offline():
         return "Ahora no hay internet, así que no puedo consultar el clima."
     try:

@@ -65,6 +65,18 @@ def orden(t):
     return None
 
 
+_SOLA = re.compile(rf"^(?:jarvis )?(?:haz|hazme|genera|graba|anima|sigue|continua|retoma)(?: con)? {_PELI}$")
+
+
+def sin_servicio(t):
+    """«haz la película», sin decir con quién: se usa el servicio de Ajustes."""
+    return bool(_SOLA.match(norm(t)))
+
+
+def dijo_calidad(t):
+    return bool(re.search(r" (?:en|a) (?:calidad )?(?:360p?|480p?|720p?|baja|alta|borrador|la barata)\b", " " + norm(t)))
+
+
 def con_ia(t):
     """«… con Gemini» o «… con Grok» al final de «crea una película…». → (orden sin eso, servicio o "", calidad)."""
     t = _gratis(t)
@@ -170,4 +182,4 @@ def gastado(reg, mes):
     return float(reg.get("usd") or 0) if isinstance(reg, dict) and reg.get("mes") == mes else 0.0
 
 
-__all__ = ["orden", "con_ia", "calidad", "modelo", "dice_cal", "cuerpo_grok", "cuerpo_agnes", "AGNES", "LISTA_AGNES", "costo_real", "saca_grok", "GROK", "NOMBRE", "CUENTA", "costo", "dolares", "cuerpo", "texto_escena", "saca", "modelo_nuevo", "gastado", "MODELO", "PRECIO", "TOPE"]
+__all__ = ["orden", "con_ia", "sin_servicio", "dijo_calidad", "calidad", "modelo", "dice_cal", "cuerpo_grok", "cuerpo_agnes", "AGNES", "LISTA_AGNES", "costo_real", "saca_grok", "GROK", "NOMBRE", "CUENTA", "costo", "dolares", "cuerpo", "texto_escena", "saca", "modelo_nuevo", "gastado", "MODELO", "PRECIO", "TOPE"]

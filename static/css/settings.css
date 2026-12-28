@@ -278,3 +278,14 @@ kbd { font-family: var(--mono); font-size: 11px; padding: 2px 7px; border: 1px s
 #dirty { white-space: nowrap; flex: none; }
 .page-foot { max-width: calc(100% - 24px); white-space: nowrap; }
 @media (max-width: 560px) { #dirty { display: none; } }
+
+/* ---------- 12.149: claves, video e índice de cada sección ---------- */
+.khead { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; } .khead label { font-size: 13.5px; font-weight: 700; color: var(--text); }
+.kchip { padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line-strong); font-size: 11px; color: var(--muted); } .kchip.ok { color: var(--ok); border-color: currentColor; } .kchip.warn { color: var(--warn); border-color: currentColor; }
+.kuse { font-size: 11.5px; color: #b6c7d6; } .kuse + .kuse::before { content: "·"; margin-right: 10px; color: var(--muted); }
+.kget { margin-left: auto; font-size: 11.8px; color: var(--a); }
+.krow .status:empty { display: none; } .kp, .kinfo { font-size: 11.8px; line-height: 1.55; color: var(--muted); max-width: 74ch; } .kinfo summary { cursor: pointer; } .kinfo p { margin-top: 4px; }
+.kopt { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; } .kopt label { font-size: 12.5px; color: var(--text); } .kopt .inp { max-width: 440px; }
+.pidx { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; } .pidx button { padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: #b6c7d6; font: 11.5px var(--mono); cursor: pointer; }
+.pidx button:hover, .pidx button:focus-visible { color: var(--text); border-color: var(--a); outline: none; }
+.content.searching .pidx { display: none; }

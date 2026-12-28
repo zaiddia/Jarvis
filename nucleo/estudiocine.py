@@ -36,6 +36,11 @@ def cine_last_project():
     return os.path.dirname(found[-1]) if found else ""
 
 
+def nombre_servicio():
+    s = J.settings.get("video_service", "flow")
+    return FL.SITIOS[s][0] if s in FL.SITIOS else CG.NOMBRE.get(s, s)
+
+
 def cine_create(idea, curso="", escenas=8, estilo="", vertical=False):
     """Guion + fichas + escenas → carpeta del proyecto. → (carpeta, página, guion)."""
     raw = J.ai_chat([{"role": "user", "content": cine.prompt(idea, curso, escenas, estilo)}], json_mode=True, max_tokens=6000)
@@ -170,7 +175,9 @@ def cine_voice(text, t):
     if _CINE_BUILD.search(t):
         return _cine_build_start()
     t, pag = FL.con_sitio(t)
+    dijo = CG.dijo_calidad(t)
     t, ia, cal = CG.con_ia(t)
+    cal = cal if dijo or ia in ("", "agnes") else J.settings.get("video_" + ia, cal)
     m = _CINE_NEW.match(t)
     if not m or re.search(r"https?://|youtu", t):
         return False
@@ -211,8 +218,8 @@ def cine_voice(text, t):
             return
         J._open_doc(page)
         J.notify(f"Lista la película «{g['titulo']}»: {len(g['escenas'])} escenas y {len(g['personajes'])} personajes. Te abrí la "
-                 "página con un botón «Copiar» en cada escena: di «lleva la película a Flow» y te voy pasando una por una, "
-                 "recojo los clips que descargues y la armo. También puedes hacerlo a mano: clips en la carpeta «clips» con su número y «arma la película».", "CINE")
+                 "página con un botón «Copiar» en cada escena: di «haz la película» y la hago con el servicio que tengas en Ajustes, Imágenes y video "
+                 f"({nombre_servicio()}). También puedes hacerlo a mano: clips en la carpeta «clips» con su número y «arma la película».", "CINE")
     J.start_job("Escribiendo la película", work, "cine")
     return True
 

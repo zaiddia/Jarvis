@@ -122,7 +122,7 @@ def vi63_make(tema, seconds=5, aspect="16:9", image_path="", folder=None):
     """Crea el video y devuelve la ruta del MP4. Lanza RuntimeError con un mensaje claro."""
     key = J._vi63_key()
     if not key:
-        raise RuntimeError("para crear videos con IA gratis necesito la clave de NVIDIA (Ajustes › Inteligencia artificial "
+        raise RuntimeError("para crear videos con IA gratis necesito la clave de NVIDIA (Ajustes › Claves de IA "
                            "› NVIDIA; se saca gratis en build.nvidia.com)")
     b64 = base64.b64encode(J._png_bytes(image_path, 1280)).decode() if image_path else ""
     body = vi63_body(J.vi63_prompt(tema or "gentle camera movement, natural motion"), seconds, aspect, b64)
@@ -199,8 +199,8 @@ def videoia63_voice(text, t):
         J.reply(f"Ya estoy haciendo el video de «{vi63_job['tema']}». Te aviso al terminar.", "VIDEO IA")
         return True
     if not J._vi63_key():
-        J.reply("Para crear videos con IA gratis uso NVIDIA: pon tu clave de NVIDIA en Ajustes, sección Inteligencia "
-                "artificial (se saca gratis en build.nvidia.com).", "VIDEO IA")
+        J.reply("Para crear videos con IA gratis uso NVIDIA: pon tu clave de NVIDIA en Ajustes, sección Claves "
+                "de IA (se saca gratis en build.nvidia.com).", "VIDEO IA")
         return True
     aspect = imagenes.detect_aspect(text) or "16:9"
     aspect = "9:16" if aspect == "3:4" else aspect

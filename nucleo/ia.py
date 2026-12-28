@@ -1417,7 +1417,7 @@ CAPABILITIES = [
     ("Habilidades", ["busca la fotosíntesis en wikipedia", "cómo se dice buenos días en inglés", "modo concentración",
                      "dame un dato curioso de los volcanes", "¿qué habilidades tengo?"]),
     ("Leer el tablero", ["lee lo que hay en el tablero", "pasa esta hoja a Word", "haz un quiz con lo que hay en el tablero"]),
-    ("Conectores (MCP)", ["lo que ofrezcan los conectores que añadas en Ajustes › Windows y celular"]),
+    ("Conectores (MCP)", ["lo que ofrezcan los conectores que añadas en Ajustes › Conectores"]),
     ("Lo que sabe de ti", ["mi hermana se llama Ana", "me gusta el vallenato", "¿cómo se llama mi hermana?",
                            "¿qué sabes de mí?", "olvida que me gusta el vallenato"]),
     ("Calendario", ["¿qué tengo hoy?", "¿cuál es mi próxima clase?", "¿qué sigue?", "¿qué tengo esta semana?",

@@ -4,7 +4,7 @@
   · El generador integrado en tu PC: stable-diffusion.cpp + SD-Turbo (2 GB). Sin internet y sin que nada salga del
     equipo; calidad sencilla. «Jarvis, instala el generador de imágenes».
   · El orden lo decide Jarvis según el pedido: con letras (cartel, título…) primero Gemini o ChatGPT; una foto tuya en
-    «fotos privadas» (Ajustes › Imágenes) o sin internet, solo el de tu PC; el que falló hace poco pasa al final por un rato, para
+    «fotos privadas» (Ajustes › Imágenes y video) o sin internet, solo el de tu PC; el que falló hace poco pasa al final por un rato, para
     no esperar por él. Si uno no puede, sigue el siguiente: nunca se queda parado.
 
 La lógica pura está en imagenlocal.py. Los nombres globales de Jarvis se usan como J.<nombre>.

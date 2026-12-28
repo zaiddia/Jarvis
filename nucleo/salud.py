@@ -171,7 +171,7 @@ def extra_checks():
         pass
     if secrets_lost:
         add(G, "fallo", "No pude abrir estas claves (¿copiaste Jarvis de otro equipo?): " + ", ".join(secrets_lost) +
-            ". Vuelve a escribirlas en Ajustes.", "ajustes:ia")
+            ". Vuelve a escribirlas en Ajustes.", "ajustes:claves")
 
     G = "Conexiones"
     if s["whatsapp_phone"] or s["whatsapp_apikey"]:
@@ -199,7 +199,7 @@ def extra_checks():
         okf = os.path.isdir(s["sync_folder"].strip())
         add(G, "ok" if okf and not J.sync_state["error"] else "fallo",
             "Sincronización entre equipos activa." if okf and not J.sync_state["error"] else
-            (J.sync_state["error"] or f"No encuentro la carpeta {s['sync_folder']}."), "" if okf else "ajustes:agente")
+            (J.sync_state["error"] or f"No encuentro la carpeta {s['sync_folder']}."), "" if okf else "ajustes:datos")
     if J._gemini_for_stt() or J._ai_cfg({"ai_provider": "chatgpt"}).get("key"):
         prov, msg = None, ""
         try:

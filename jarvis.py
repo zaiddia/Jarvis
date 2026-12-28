@@ -65,7 +65,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.148"
+VERSION = "12.149"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1086,6 +1086,9 @@ DEFAULT_SETTINGS = {
     "battery_alerts": True,        # 12.9: avisar con la batería baja
     "battery_low": 20,
     "gemini_video_cap": 5,                      # 12.145: dólares al mes, como máximo, en videos con las API de Gemini y Grok
+    "video_service": "flow",                    # 12.149: con quién se hace «haz la película» si no lo dices
+    "video_grok": "720p",                       # 12.149: calidad de siempre de cada servicio de pago
+    "video_gemini": "720p",
     "gemini_video_spent": {},                   # 12.145: lo gastado este mes (estimado hacia arriba)
     "flow_project": "",                         # 12.144: tu proyecto de Google Flow (solo el enlace)
     "phone_screen": False,                      # 12.143: ver y manejar este PC desde la app del celular (con PIN)
@@ -1155,6 +1158,7 @@ AI_SETTING_KEYS = ({"ai_provider", "ollama_host", "ollama_model", "openai_base_u
 LEGACY_DEFAULT_MODELS = {"gemini_model": ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash")}
 
 RANGES = {
+    "gemini_video_cap": (0, 300),
     "tts_rate": (-50, 50), "tts_volume": (-50, 50), "tts_pitch": (-50, 50),
     "wake_window": (3, 30), "followup_listen": (0, 20), "live_idle": (5, 120), "live_barge_level": (5, 80), "history_turns": (0, 30), "ai_temperature": (0.0, 2.0),
     "mic_device": (-1, 999), "hud_opacity": (30, 100), "hud_hide_secs": (2, 60), "orb_size": (0.6, 1.8),
@@ -1237,6 +1241,12 @@ def _validate(key, value):
         if not 2 <= len(nums) <= 6 or sum(nums) != 100:
             raise ValueError("escribe el peso de cada periodo y que sumen 100, por ejemplo 34,33,33")
         v = ",".join(map(str, nums))
+    if key == "flow_project" and v:                                             # 12.149: solo un proyecto de Flow, porque Jarvis lo abre
+        import flowcine
+        u = flowcine.enlace(v)
+        if not u:
+            raise ValueError("pega el enlace de tu proyecto de Flow, como https://flow.google.com/project/…")
+        v = u
     if key == "ha_url" and v and not re.match(r"^https?://[\w.\-]+(?::\d+)?/?$", v):  # 12.9
         raise ValueError("la dirección de Home Assistant es como http://192.168.1.20:8123")
     if key == "cloud_pass" and 0 < len(v) < 8:                                   # 12.8
@@ -1260,6 +1270,7 @@ def _validate(key, value):
                "live_provider": ("gemini", "openai", "deepgram"), "live_version": ("estable", "nueva"),
                "consejo_modo": ("varias", "misma"),
                "image_provider": ("auto", "gemini", "chatgpt", "sensenova", "nvidia", "local", "qwen", "qwenor"),
+               "video_service": ("flow", "agnes", "meta", "qwen", "grok", "gemini"), "video_grok": ("480p", "720p", "alta"), "video_gemini": ("360p", "720p"),   # 12.149
                "img_local_backend": ("gpu", "cpu"),
                "ai_lite": ("auto", "on", "off"),
                "hud_text_size": ("normal", "grande", "proyector"),
@@ -1437,6 +1448,8 @@ app = Flask(__name__,
             static_folder=get_resource_path("static"))
 app.config["SECRET_KEY"] = os.urandom(24).hex()
 # Solo las páginas del propio Jarvis pueden conectarse (ninguna web externa puede darle órdenes).
+from engineio.payload import Payload as _Payload
+_Payload.max_decode_packets = 256           # 12.149: con 16, una página que pide mucho al abrirse (Ajustes) se quedaba en blanco a ratos
 socketio = SocketIO(app, async_mode="threading", max_http_buffer_size=25 * 1024 * 1024,
                     cors_allowed_origins=[URL, f"http://localhost:{PORT}"])
 

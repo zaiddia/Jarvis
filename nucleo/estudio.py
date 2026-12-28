@@ -31,20 +31,20 @@ def image_backend(allow_cn=True):
     sn = J._ai_cfg({"ai_provider": "sensenova"})
     sn = sn if sn.get("key") else None
     if pref == "sensenova":                                # 12.61: gratis en su beta
-        return ("sensenova", sn) if sn else (None, "para crear imágenes con SenseNova necesito su clave (Ajustes › Inteligencia artificial)")
+        return ("sensenova", sn) if sn else (None, "para crear imágenes con SenseNova necesito su clave (Ajustes › Claves de IA)")
     if pref == "gemini":
-        return ("gemini", g) if g else (None, "para crear imágenes con Gemini necesito su clave (Ajustes › Inteligencia artificial)")
+        return ("gemini", g) if g else (None, "para crear imágenes con Gemini necesito su clave (Ajustes › Claves de IA)")
     if pref == "chatgpt":
-        return ("chatgpt", o) if o else (None, "para crear imágenes con ChatGPT necesito su clave (Ajustes › Inteligencia artificial)")
+        return ("chatgpt", o) if o else (None, "para crear imágenes con ChatGPT necesito su clave (Ajustes › Claves de IA)")
     nv = J._ai_cfg({"ai_provider": "nvidia"})
     nv = nv if nv.get("key") else None
     local = {"label": "PC"} if J.im73_ready() else None
     if pref == "nvidia":                                   # 12.74: FLUX en NVIDIA Build (gratis con la clave de NVIDIA)
-        return ("nvidia", nv) if nv else (None, "para crear imágenes con FLUX necesito la clave de NVIDIA (Ajustes › Inteligencia artificial)")
+        return ("nvidia", nv) if nv else (None, "para crear imágenes con FLUX necesito la clave de NVIDIA (Ajustes › Claves de IA)")
     if pref in ("qwen", "qwenor"):                         # 12.102: Qwen Image (en tu PC o por OpenRouter)
         c = J.im73_cfgs().get(pref)
         return (pref, c) if c else (None, "Qwen Image no está listo: di «instala el generador bueno» o pon una clave de OpenRouter "
-                                          "(Ajustes › Inteligencia artificial)")
+                                          "(Ajustes › Claves de IA)")
     if pref == "local":                                    # 12.74: el generador de tu PC
         return ("local", local) if local else (None, "el generador de imágenes de tu PC no está instalado (di «instala el generador de imágenes»)")
     if J.qi102_ready() and (J.net.get("offline") or (J.settings.get("img_private") and not allow_cn)):
@@ -73,11 +73,11 @@ def image_backend(allow_cn=True):
         return "local", local                              # 12.74: el de tu PC, de último
     if sn:
         return None, ("para editar una foto tuya en automático no uso SenseNova (sus servidores están en China); escógela "
-                      "en Ajustes › Imágenes si quieres, o pon una clave de Gemini o ChatGPT")
+                      "en Ajustes › Imágenes y video si quieres, o pon una clave de Gemini o ChatGPT")
     if g:
-        return None, "tu cuenta de Gemini no tiene un modelo de imágenes disponible; pon una clave de ChatGPT en Ajustes › Inteligencia artificial o revisa tu cuenta de Gemini"
+        return None, "tu cuenta de Gemini no tiene un modelo de imágenes disponible; pon una clave de ChatGPT en Ajustes › Claves de IA o revisa tu cuenta de Gemini"
     return None, ("para crear imágenes necesito tu clave de Gemini, de ChatGPT o de SenseNova (gratis), en Ajustes › "
-                  "Inteligencia artificial")
+                  "Claves de IA")
 
 
 IMG_NAMES = dict(imagenlocal.NAMES)       # 12.74: + FLUX (NVIDIA) y el generador de tu PC

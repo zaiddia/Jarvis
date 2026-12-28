@@ -35,7 +35,7 @@ def kit_export(say=True):
     J.generated_files.add(path)
     if say:
         J.reply(kit.summary(k) + " Lo guardé en Documentos, Jarvis, Kit para colegas: compártelo por correo o WhatsApp. "
-                "No lleva nada de tus estudiantes. Tu colega lo importa en Ajustes › Agente › Kit para colegas.", "KIT")
+                "No lleva nada de tus estudiantes. Tu colega lo importa en Ajustes › Aula y colegio › Kit para colegas.", "KIT")
     return path, k
 
 
@@ -118,7 +118,7 @@ _KIT_IMP = re.compile(r"\b(?:importa|importar|instala|instalar|cargar|carga)\s+(
 
 def kit_voice(text, t):
     if _KIT_IMP.search(t):
-        J.reply("Para importar el kit de un colega: Ajustes › Agente › Kit para colegas › «Importar un kit», y eliges el archivo. "
+        J.reply("Para importar el kit de un colega: Ajustes › Aula y colegio › Kit para colegas › «Importar un kit», y eliges el archivo. "
                 "Te muestro qué trae antes de sumarlo.", "KIT")
         return True
     if not _KIT_EXP.search(t):

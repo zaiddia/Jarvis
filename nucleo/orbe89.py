@@ -479,7 +479,7 @@ def orbe89_voice(text, t):
             if not J.settings.get("orb_float"):
                 J.reply("Primero dígame «muéstrame el orbe» y luego se lo muestro ahí.")
             else:
-                J.reply("Eso lo hace el orbe con transparencia real; actívelo en Ajustes, sección del orbe.")
+                J.reply("Eso lo hace el orbe con transparencia real; actívelo en Ajustes, Apariencia, sección del orbe.")
             return True
         if cmd[1] == "hora":
             txt = J.on116_show_time()

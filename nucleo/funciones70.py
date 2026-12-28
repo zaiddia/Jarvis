@@ -358,7 +358,7 @@ def skill_voice(text, t):
     if re.search(r"\b(?:que|cuales) habilidades\b|\bmis habilidades\b|\bhabilidades instaladas\b", t):
         hs = habilidades.skills
         if not hs:
-            J.reply("No tienes habilidades instaladas. Se instalan en Ajustes, sección Rutinas.", "HABILIDAD")
+            J.reply("No tienes habilidades instaladas. Se instalan en Ajustes, sección Control del PC.", "HABILIDAD")
         else:
             J.reply(f"Tienes {len(hs)} habilidades: " + "; ".join(f"{h['nombre']} («{h['frases'][0]}»)" for h in hs[:8]) + ".", "HABILIDAD")
         return True
