@@ -40,4 +40,4 @@ def test_por_voz(jv, ask, monkeypatch, frase, look):
 
 def test_que_estilos_hay(jv, ask):
     who, msg = ask("¿qué estilos hay?")
-    assert "Stark" in msg and "Aurora" in msg
+    assert "Cristal" in msg and "Aurora" in msg

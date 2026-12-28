@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="cyan" data-look="{{ look|default('clasico') }}">
+<html lang="es" data-theme="cyan" data-look="{{ look|default('clasico') }}" data-win="aplicaciones">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -105,9 +105,9 @@
     <button class="btn btn-ghost" type="button" id="btn-group">Nuevo grupo</button>
   </div>
 
-  <div class="sec" id="sec-groups" hidden>GRUPOS</div>
+  <div class="sec" id="sec-groups" hidden>Grupos</div>
   <div class="grid" id="groups"></div>
-  <div class="sec">TARJETAS</div>
+  <div class="sec">Tarjetas</div>
   <div class="grid" id="cards"></div>
 </div>
 <button class="fab" type="button" id="fab" title="Agregar una aplicación">+</button>
@@ -332,5 +332,6 @@
   socket.emit("get_settings", (r) => { if (r && r.settings && r.settings.theme) document.documentElement.dataset.theme = r.settings.theme; });
 })();
 </script>
+{% if not en_movil %}<script src="{{ url_for('static', filename='js/vidrio.js', v=asset_v) }}"></script>{% endif %}
 </body>
 </html>

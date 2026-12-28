@@ -199,4 +199,4 @@ def test_tablero(jv, prj, ask, monkeypatch):
     monkeypatch.setattr(jv, "_open_page", lambda path, title, holder: opened.append(path))
     assert ask("abre el tablero de proyectos")[0] == "PROYECTO" and opened == ["/proyectos"]
     html = jv.app.test_client().get("/proyectos").get_data(as_text=True)
-    assert "PROYECTOS" in html and 'socket.on("project_update"' in html and "Rehacer" in html
+    assert "Proyectos" in html and 'socket.on("project_update"' in html and "Rehacer" in html

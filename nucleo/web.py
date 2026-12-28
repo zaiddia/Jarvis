@@ -620,7 +620,7 @@ def handle_update_rollback(data=None):
 
 
 @J.socketio.on("get_settings")
-def handle_get_settings():
+def handle_get_settings(*_):                         # 12.151: la página del rostro manda un dato de más y fallaba
     return {
         "settings": J.public_settings(),
         "voices": J.SPANISH_VOICES,

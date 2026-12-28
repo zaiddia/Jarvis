@@ -157,6 +157,13 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Todas las ventanas con el estilo «Cristal» (v12.151)
+- **Vidrio con luces de color** en todas las ventanas (Ajustes, Aula, documentos, Mi día, aplicaciones, salud, celular…), no solo en el HUD. Los ocho temas de color ahora cambian también el cristal.
+- **Ajustes**: cada sección tiene su color, el fondo cambia de luz al pasar de una a otra, el índice de grupos acompaña al bajar y las tarjetas del resumen llevan icono. Una luz sigue al ratón sobre las láminas.
+- **Menú del HUD**: un color por opción.
+- La graficadora, los mapas, los subtítulos y lo que se imprime no cambian: necesitan fondo blanco o contraste.
+- Al actualizar se activa una sola vez. Para volver: «pon el estilo clásico» o Ajustes › Apariencia › Estilo.
+
 ## Píldora más fina y sin borde (v12.151)
 - El HUD escondido mide ahora **10 × 72** píxeles (antes 22 × 104) y no tiene borde: solo la línea de luz y el punto. Los avisos pendientes la ponen ámbar. Se abre igual, llevando el ratón al borde de la pantalla.
 

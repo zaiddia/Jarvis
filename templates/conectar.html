@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="cyan" data-look="{{ look|default('clasico') }}">
+<html lang="es" data-theme="cyan" data-look="{{ look|default('clasico') }}" data-win="conectar">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -45,7 +45,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>CONECTAR EN 3 PASOS</h1>
+    <h1>Conectar en 3 pasos</h1>
     <p>Sin buscar en Ajustes: sigue los pasos en orden y al final pulsa «Guardar y probar».</p>
   </header>
   <div class="tabs">
@@ -153,5 +153,6 @@
   });
   socket.emit("get_settings", (r) => { if (r && r.settings && r.settings.theme) document.documentElement.dataset.theme = r.settings.theme; });
 </script>
+{% if not en_movil %}<script src="{{ url_for('static', filename='js/vidrio.js', v=asset_v) }}"></script>{% endif %}
 </body>
 </html>

@@ -233,11 +233,12 @@ def _on_hud_closing():
 
 
 HUD_LOADER = """<!doctype html><html><head><meta charset="utf-8"><style>
-html,body{margin:0;height:100%;background:__BG__;overflow:hidden;font:12px Consolas,monospace;color:#9fd8e6}
+html,body{margin:0;height:100%;background:__BG__;overflow:hidden;font:13px "Segoe UI Variable Text","Segoe UI",sans-serif;color:#c3cee9}
 .box{position:fixed;inset:6px;display:flex;align-items:center;gap:14px;padding:0 16px;
-background:rgba(4,10,18,.94);border:1px solid rgba(46,230,255,.32);border-radius:14px}
+background:radial-gradient(60% 120% at 0 0,rgba(34,225,255,.28),transparent 70%),radial-gradient(60% 120% at 100% 100%,rgba(139,108,255,.36),transparent 70%),#0a0f26;
+border:1px solid rgba(255,255,255,.18);border-radius:18px}
 .ring{width:34px;height:34px;flex:none;border-radius:50%;border:3px solid rgba(46,230,255,.18);
-border-top-color:#2ee6ff;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+border-top-color:#22e1ff;border-right-color:#8b6cff;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
 b{display:block;color:#2ee6ff;letter-spacing:.2em;font-size:11px;margin-bottom:3px}
 </style></head><body><div class="box"><div class="ring"></div><div><b>JARVIS</b>
 <span id="t">Iniciando sistemas…</span></div></div><script>

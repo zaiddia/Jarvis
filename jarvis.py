@@ -745,7 +745,8 @@ VOICE_RULE = (
 DEFAULT_SETTINGS = {
     # General / HUD
     "theme": "cyan",
-    "look": "clasico",             # 12.6: estilo de toda la interfaz: "clasico" (visor futurista) o "aurora" (azul noche, tarjetas redondeadas)
+    "look": "stark",               # 12.151: «Cristal» en todas las ventanas (antes "clasico", el visor futurista); también "aurora"
+    "look_12151": False,           # 12.151: ya se pasó al estilo nuevo (una sola vez; si luego eliges otro, se respeta)
     "look_chosen": False,          # 12.7: True cuando tú escoges el estilo en Ajustes (si no, se usa el clásico)
     "hud_start_size": "compacto",
     "hud_position": "inf-der",
@@ -1395,6 +1396,8 @@ def load_settings():
                 pass
     if settings.get("look") == "aurora" and not settings.get("look_chosen"):
         settings["look"] = "clasico"                # 12.7: la 12.6 puso Aurora sin preguntar; vuelve el clásico (Aurora queda en Ajustes)
+    if not settings["look_12151"]:                   # 12.151: lo pidió el profesor: todas las ventanas modernas; se vuelve con «pon el estilo clásico»
+        settings.update(look="stark", look_12151=True)
     if not settings["live_version_126"]:             # 12.126: una sola vez; si luego eliges la estable, se respeta
         settings.update(live_version="nueva", live_version_126=True)
     for k, old in LEGACY_DEFAULT_MODELS.items():

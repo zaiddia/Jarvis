@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="cyan" data-look="{{ look|default('clasico') }}">
+<html lang="es" data-theme="cyan" data-look="{{ look|default('clasico') }}" data-win="pc">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -38,7 +38,7 @@
 </head>
 <body class="page">
 <div class="wrap">
-  <header><span class="brand">MÉDICO DEL PC</span><span class="sub">v{{ version }}</span><span class="sp"></span>
+  <header><span class="brand">Médico del PC</span><span class="sub">v{{ version }}</span><span class="sp"></span>
     <button class="btn btn-ghost" type="button" id="btn-r">Revisar otra vez</button></header>
   <section class="hero">
     <div class="score" id="score"><b id="num">—</b><small>DE 100</small></div>
@@ -98,5 +98,6 @@
   socket.emit("get_settings", (r) => { if (r && r.settings && r.settings.theme) document.documentElement.dataset.theme = r.settings.theme; });
 })();
 </script>
+{% if not en_movil %}<script src="{{ url_for('static', filename='js/vidrio.js', v=asset_v) }}"></script>{% endif %}
 </body>
 </html>

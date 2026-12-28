@@ -94,8 +94,9 @@ def test_estilo_aurora_en_todas_las_paginas(jv):
         assert '{% include "_aurora.css" %}' in src and "data-look=" in src, name
         env.get_template(name)                                                   # compila (el include del estilo también)
     css = open(os.path.join(here, "templates", "_aurora.css"), encoding="utf-8").read()
+    css = css.replace('{% include "_cristal.css" %}', open(os.path.join(here, "templates", "_cristal.css"), encoding="utf-8").read())
     assert "{{" not in css and "{%" not in css and "{#" not in css               # no confunde a Jinja
     with jv.app.test_request_context("/"):
         from flask import render_template
-        assert 'data-look="clasico"' in render_template("bienvenida.html")
+        assert f'data-look="{jv.settings["look"]}" data-win="bienvenida"' in render_template("bienvenida.html")
     assert jv._validate("look", "clasico") == "clasico"

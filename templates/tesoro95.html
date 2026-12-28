@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-look="{{ look|default('clasico') }}">
+<html lang="es" data-look="{{ look|default('clasico') }}" data-win="tesoro">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -45,5 +45,6 @@
   if (typeof io === "function") io().on("tq95", render);
 })();
 </script>
+{% if not en_movil %}<script src="{{ url_for('static', filename='js/vidrio.js', v=asset_v) }}"></script>{% endif %}
 </body>
 </html>

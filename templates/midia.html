@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="cyan" data-look="{{ look|default('clasico') }}">
+<html lang="es" data-theme="cyan" data-look="{{ look|default('clasico') }}" data-win="midia">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -53,7 +53,7 @@
 <body class="page">
 <div class="wrap">
   <header>
-    <h1>MI DÍA</h1>
+    <h1>Mi día</h1>
     <span class="sub">Vencimientos, medicamentos, citas, cumpleaños, presupuesto, menú y viajes. Jarvis te avisa a tiempo.</span>
     <button class="btn btn-ghost" type="button" id="btn-recibo">📷 Subir recibo</button>
     <button class="btn btn-ghost" type="button" id="btn-audio">🎧 Documento a audio</button>
@@ -273,5 +273,6 @@
   socket.emit("get_settings", (r) => { if (r && r.settings && r.settings.theme) document.documentElement.dataset.theme = r.settings.theme; });
 })();
 </script>
+{% if not en_movil %}<script src="{{ url_for('static', filename='js/vidrio.js', v=asset_v) }}"></script>{% endif %}
 </body>
 </html>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="cyan" data-look="{{ look|default('clasico') }}">
+<html lang="es" data-theme="cyan" data-look="{{ look|default('clasico') }}" data-win="proyectos">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -49,7 +49,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>PROYECTOS</h1>
+    <h1>Proyectos</h1>
     <p>Cada paso, con qué modelo va, lo que encontró y el informe final. Se actualiza solo.</p>
   </header>
   <div id="list"><p class="empty">Cargando…</p></div>
@@ -105,5 +105,6 @@
   setInterval(() => { if (board.some(LIVE)) draw(); }, 5000);     // los tiempos avanzan
   socket.emit("get_settings", (r) => { if (r && r.settings && r.settings.theme) document.documentElement.dataset.theme = r.settings.theme; });
 </script>
+{% if not en_movil %}<script src="{{ url_for('static', filename='js/vidrio.js', v=asset_v) }}"></script>{% endif %}
 </body>
 </html>

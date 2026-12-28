@@ -47,14 +47,16 @@
     sel.value = selected;
   }
   function fillSwatches(themes, selected) {
-    const colors = { cyan: "#2ee6ff", ambar: "#ffb547", rojo: "#ff4d5e", verde: "#3dff9a", violeta: "#b48cff", azul: "#4f9dff", magenta: "#ff5cc8", hielo: "#a9ddff" };
+    const g = (a, b, c) => `linear-gradient(120deg, ${a}, ${b} 62%, ${c})`;
+    const colors = { cyan: g("#22e1ff", "#8b6cff", "#ff4fc8"), ambar: g("#ffbe46", "#ff7a5c", "#ff4fa0"), rojo: g("#ff5c6e", "#ff9650", "#c85aff"), verde: g("#34f0a5", "#28beff", "#b4f04a"),
+      violeta: g("#b08cff", "#5aaaff", "#ff5ad2"), azul: g("#5aa0ff", "#8a6eff", "#3ce6ff"), magenta: g("#ff64cd", "#966eff", "#ffaa50"), hielo: g("#bee6ff", "#82aaff", "#c8aaff") };
     const box = $("#swatches");
     box.innerHTML = "";
     themes.forEach(([id, label]) => {
       const lab = document.createElement("label");
       lab.className = "swatch";
       lab.innerHTML = `<input type="radio" name="theme" value="${id}" data-key="theme"><b></b><span></span>`;
-      $("b", lab).style.background = `linear-gradient(135deg, ${colors[id] || "#888"}, #03060c 140%)`;
+      $("b", lab).style.background = colors[id] || "#888";
       $("span", lab).textContent = label;
       $("input", lab).checked = id === selected;
       box.appendChild(lab);
@@ -126,9 +128,10 @@
     setTimeout(() => renderOverview(s), 0);                                              // 12.17: el panel Resumen
     showSttBackend(s.stt_backend);
     setTheme(s.theme);
-    document.documentElement.dataset.look = s.look || "clasico";
+    document.documentElement.dataset.look = s.look || "stark";
     setDirty(false);
     clears.clear();
+    if (window.vidrioBarras) window.vidrioBarras();
     $$("[data-kmsg]").forEach((m) => { m.textContent = ""; });
     renderKeys(s);
   }
@@ -440,6 +443,8 @@
   /* ---------------- Interacción ---------------- */
   // 12.17: barra lateral por secciones; el título, la sección y el enlace (#ia) cambian con la pestaña
   function sectionOf(tab) { let el = tab.previousElementSibling; while (el && !el.classList.contains("snav-sec")) el = el.previousElementSibling; return el ? el.textContent : "Ajustes"; }
+  const SEC = { voz: "voz", escucha: "voz", ia: "ia", claves: "ia", video: "ia", asistente: "ia", agente: "ia", aula: "trabajo", memoria: "trabajo", rutinas: "trabajo",
+    cuentas: "conexion", integra: "conexion", casa: "conexion", conectores: "conexion", pc: "sistema", datos: "sistema", acerca: "sistema" };
   function goTab(id, anchor) {
     id = { integraciones: "integra" }[id] || id;
     const dest = typeof anchor === "string" ? $(anchor) : anchor;                       // 12.149: si el ajuste cambió de sección, se va a donde está
@@ -448,10 +453,11 @@
     if (!t) return;
     $$(".tab").forEach((x) => x.classList.toggle("active", x === t));
     $$(".pane").forEach((p) => p.classList.toggle("active", p.dataset.pane === id));
+    document.documentElement.dataset.sec = SEC[id] || "";                               // 12.151: el color y las luces de la sección
     $("#page-title").textContent = t.textContent.trim();
     $("#crumb").textContent = sectionOf(t);
     try { history.replaceState(null, "", "#" + id); } catch (e) { /* sin historial */ }
-    form.scrollTop = 0;
+    form.scrollTop = 0; form.dispatchEvent(new Event("scroll"));
     if (anchor) {
       const el = typeof anchor === "string" ? $(anchor) : anchor;
       const box = el && (el.closest(".field") || el.closest(".sgroup") || el);
@@ -564,8 +570,9 @@
     const grid = $("#ov-grid"); if (!grid) return;
     grid.innerHTML = "";
     tiles.forEach((x) => {
-      const b = document.createElement("button"); b.type = "button"; b.className = `tile ${x.st}`;
-      b.innerHTML = `<span class="tdot"></span><small></small><b></b><em>${x.st === "ok" ? "Ver" : "Configurar"} →</em>`;
+      const b = document.createElement("button"); b.type = "button"; b.className = `tile ${x.st}`; b.dataset.tono = SEC[x.go] || "";
+      const ic = $(`.tab[data-tab="${x.go}"] .ti`);
+      b.innerHTML = `<svg class="tic" viewBox="0 0 24 24" aria-hidden="true">${ic ? ic.innerHTML : ""}</svg><span class="tdot"></span><small></small><b></b><em>${x.st === "ok" ? "Ver" : "Configurar"} →</em>`;
       b.querySelector("small").textContent = x.t; b.querySelector("b").textContent = x.v;
       b.addEventListener("click", () => goTab(x.go, x.a));
       grid.appendChild(b);
@@ -610,7 +617,7 @@
   function closeWindow() {
     if (dirty && !confirm("Hay cambios sin guardar. ¿Cerrar de todos modos?")) return;
     setTheme(saved.theme);
-    document.documentElement.dataset.look = saved.look || "clasico";
+    document.documentElement.dataset.look = saved.look || "stark";
     socket.emit("close_settings");
     setTimeout(() => window.close(), 150);
   }
@@ -1007,6 +1014,14 @@
     const nav = document.createElement("div"); nav.className = "pidx";
     gs.forEach((g) => { const c = document.createElement("button"); c.type = "button"; c.textContent = $(".group", g).textContent; c.addEventListener("click", () => g.scrollIntoView({ behavior: "smooth", block: "start" })); nav.appendChild(c); });
     $(".pane-head", p).after(nav);
+    /* 12.151: el índice acompaña al bajar y marca el grupo que se está viendo */
+    let espera = 0;
+    const marca = () => { espera = 0; if (!p.classList.contains("active") || form.classList.contains("searching")) return;
+      const y = form.getBoundingClientRect().top + nav.offsetHeight + 60, fin = form.scrollTop + form.clientHeight >= form.scrollHeight - 4;
+      let k = 0; gs.forEach((g, i) => { if (g.getBoundingClientRect().top <= y) k = i; });
+      if (fin && form.scrollTop > 0) k = gs.length - 1;
+      [...nav.children].forEach((c, i) => c.classList.toggle("on", i === k)); };
+    form.addEventListener("scroll", () => { if (!espera) espera = requestAnimationFrame(marca); }, { passive: true }); marca();
   });
   $$("[data-open]").forEach((a) => a.addEventListener("click", (e) => {
     e.preventDefault();

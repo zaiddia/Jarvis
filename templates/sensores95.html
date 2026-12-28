@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-look="{{ look|default('clasico') }}">
+<html lang="es" data-look="{{ look|default('clasico') }}" data-win="sensores">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -104,5 +104,6 @@
   document.querySelectorAll("[data-c]").forEach((b) => b.onclick = () => navigator.clipboard && navigator.clipboard.writeText($(b.dataset.c).textContent).then(() => b.textContent = "¡Copiado!"));
 })();
 </script>
+{% if not en_movil %}<script src="{{ url_for('static', filename='js/vidrio.js', v=asset_v) }}"></script>{% endif %}
 </body>
 </html>

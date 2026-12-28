@@ -278,7 +278,7 @@ def test_panel_de_salud(jv, monkeypatch):
     assert _hp_score([{"estado": "ok"}, {"estado": "fallo"}, {"estado": "info"}]) == 50
     client = jv.app.test_client()
     html = client.get("/salud").get_data(as_text=True)
-    assert "SALUD" in html and "health_snapshot" in html
+    assert "Salud de Jarvis" in html and "health_snapshot" in html
 
 
 def test_orden_del_panel(jv, monkeypatch):

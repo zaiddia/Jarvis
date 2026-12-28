@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="cyan" data-look="{{ look|default('clasico') }}">
+<html lang="es" data-theme="cyan" data-look="{{ look|default('clasico') }}" data-win="guia">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -41,7 +41,7 @@
 </head>
 <body class="page">
 <div class="wrap">
-  <header><h1>LO QUE SÉ HACER</h1><p id="sub">Busca, mira un ejemplo y pulsa «Probar» para que Jarvis lo haga. También puedes decirlo con tus palabras.</p></header>
+  <header><h1>Lo que sé hacer</h1><p id="sub">Busca, mira un ejemplo y pulsa «Probar» para que Jarvis lo haga. También puedes decirlo con tus palabras.</p></header>
   <div class="search"><input class="inp" id="q" placeholder="Busca: presupuesto, medicamentos, ventanas, notas, QR…" autofocus></div>
   <div class="cats" id="cats"></div>
   <div id="list"></div>
@@ -102,5 +102,6 @@
   socket.emit("get_settings", (r) => { if (r && r.settings && r.settings.theme) document.documentElement.dataset.theme = r.settings.theme; });
 })();
 </script>
+{% if not en_movil %}<script src="{{ url_for('static', filename='js/vidrio.js', v=asset_v) }}"></script>{% endif %}
 </body>
 </html>

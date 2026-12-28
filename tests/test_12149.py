@@ -18,7 +18,7 @@ def test_cada_clave_de_la_nube_tiene_una_sola_casilla(jv, html):
             assert html.count(f'data-key="{pid}_api_key"') == 1, pid
             assert f'data-ktest="{pid}"' in html and f'data-clear="{pid}_api_key"' in html
     keys = [k for k in re.findall(r'data-key="([^"]+)"', html)]
-    pane = html[html.index('data-pane="video"'):html.index('data-pane="asistente"')]
+    pane = html[html.index('class="pane" data-pane="video"'):html.index('class="pane" data-pane="asistente"')]
     for k in ("video_service", "video_grok", "video_gemini", "gemini_video_cap", "flow_project", "image_provider"):
         assert keys.count(k) == 1 and f'data-key="{k}"' in pane, k
     ids = re.findall(r'\bid="([^"]+)"', html)

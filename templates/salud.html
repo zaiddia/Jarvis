@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="cyan" data-look="{{ look|default('clasico') }}">
+<html lang="es" data-theme="cyan" data-look="{{ look|default('clasico') }}" data-win="salud">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -59,7 +59,7 @@
 </head>
 <body class="page">
 <header>
-  <span class="brand">SALUD · JARVIS</span>
+  <span class="brand">Salud de Jarvis</span>
   <span class="sub" id="ver">v{{ version }}</span>
   <span class="sp"></span>
   <span class="sub" id="at">—</span>
@@ -165,5 +165,6 @@
   setInterval(load, 15000);
 })();
 </script>
+{% if not en_movil %}<script src="{{ url_for('static', filename='js/vidrio.js', v=asset_v) }}"></script>{% endif %}
 </body>
 </html>

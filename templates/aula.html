@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es" data-look="{{ look|default('clasico') }}">
+<html lang="es" data-look="{{ look|default('clasico') }}" data-win="aula">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -196,5 +196,6 @@
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <script src="/static/vendor/socket.io.min.js?v={{ asset_v }}"></script>
 <script src="/static/js/aula.js?v={{ asset_v }}"></script>
+{% if not en_movil %}<script src="{{ url_for('static', filename='js/vidrio.js', v=asset_v) }}"></script>{% endif %}
 </body>
 </html>

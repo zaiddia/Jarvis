@@ -2,13 +2,14 @@
 import motorlocal
 
 
-def test_estilo_clasico_por_defecto(jv, monkeypatch):
-    assert jv.DEFAULT_SETTINGS["look"] == "clasico"
+def test_estilo_por_defecto_y_el_que_escoges(jv, monkeypatch):
+    assert jv.DEFAULT_SETTINGS["look"] == "stark"                    # 12.151: el profesor pidió modernizar todas las ventanas
     monkeypatch.setitem(jv.settings, "look", "aurora")
     monkeypatch.setitem(jv.settings, "look_chosen", False)
     applied = {}
     monkeypatch.setattr(jv, "save_settings_file", lambda: None)
-    # la 12.6 lo puso sin preguntar: al cargar vuelve el clásico
+    # al cargar por primera vez la 12.151 se pasa a «Cristal», una sola vez
+    monkeypatch.setitem(jv.settings, "look_12151", False)
     import json
     import os
     cfg = json.load(open(jv.CONFIG_PATH, encoding="utf-8")) if os.path.exists(jv.CONFIG_PATH) else {}
@@ -23,7 +24,7 @@ def test_estilo_clasico_por_defecto(jv, monkeypatch):
     monkeypatch.setattr("builtins.open", fake_open)
     jv.load_settings()
     monkeypatch.setattr("builtins.open", real_open)
-    assert jv.settings["look"] == "clasico"
+    assert jv.settings["look"] == "stark" and jv.settings["look_12151"] is True
     # si lo escoges tú en Ajustes, se respeta
     jv.apply_settings({"look": "aurora"})
     assert jv.settings["look"] == "aurora" and jv.settings["look_chosen"] is True

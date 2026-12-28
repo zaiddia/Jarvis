@@ -106,11 +106,12 @@ def lk_before():
 
 
 _LK_PAGE = """<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Candado de Jarvis</title>
-<style>body{margin:0;background:#0e1116;color:#e6ebf2;font:16px system-ui;display:flex;align-items:center;justify-content:center;min-height:100vh}
-.c{background:#161b23;border:1px solid #263040;border-radius:16px;padding:26px;width:320px;text-align:center}
-input{width:100%;box-sizing:border-box;font-size:26px;letter-spacing:8px;text-align:center;padding:10px;margin:8px 0;border-radius:10px;border:1px solid #263040;background:#0b0f14;color:#fff}
-button{width:100%;padding:11px;border:0;border-radius:10px;background:#4fc3f7;color:#06202c;font-weight:700;font-size:16px;cursor:pointer}
-p{color:#93a0b4;font-size:14px}#m{min-height:1.4em;color:#ffb74d}input::placeholder{font-size:15px;letter-spacing:normal}</style></head><body><div class="c">
+<style>body{margin:0;background:radial-gradient(50vw 50vh at 0 0,#8b6cff66,transparent 72%),radial-gradient(50vw 60vh at 100% 100%,#22e1ff4d,transparent 72%),#080c1f;color:#eef3ff;font:16px "Segoe UI Variable Text","Segoe UI",system-ui;display:flex;align-items:center;justify-content:center;min-height:100vh}
+.c{background:linear-gradient(165deg,#ffffff24,#ffffff0b 45%,#ffffff12);border:1px solid #ffffff2b;box-shadow:0 30px 80px #02031699,inset 0 1px 0 #ffffff40;border-radius:26px;padding:28px;width:330px;text-align:center}
+input{width:100%;box-sizing:border-box;font-size:26px;letter-spacing:8px;text-align:center;padding:11px;margin:8px 0;border-radius:14px;border:1px solid #ffffff2b;background:#05081c80;color:#fff}
+input:focus{outline:0;border-color:#22e1ff;box-shadow:0 0 0 3px #22e1ff38}
+button{width:100%;padding:12px;margin-top:6px;border:1px solid #ffffff66;border-radius:14px;background:linear-gradient(180deg,#ffffff57,#fff0 56%),linear-gradient(120deg,#22e1ff,#6fa4ff);color:#07102a;font:inherit;font-weight:650;cursor:pointer;box-shadow:0 8px 26px #22e1ff52}button:hover{filter:brightness(1.1)}button:active{transform:scale(.97)}
+p{color:#a3b1d2;font-size:14px}#m{min-height:1.4em;color:#ffc24b}input::placeholder{font-size:15px;letter-spacing:normal}</style></head><body><div class="c">
 <h2>🔒 Candado de Jarvis</h2><p>{{ msg }}</p>
 <form id="f">{% if modo == "nuevo" and tiene %}<input id="old" type="password" inputmode="numeric" placeholder="PIN actual" autocomplete="off">{% endif %}
 <input id="pin" type="password" inputmode="numeric" placeholder="{{ 'PIN nuevo (4 a 8 números)' if modo == 'nuevo' else 'PIN' }}" autocomplete="off" autofocus>

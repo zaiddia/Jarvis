@@ -175,7 +175,7 @@ def test_catalogo_por_voz_pagina_y_excel(jv, ask, quiet, monkeypatch, tmp_path):
     wb = load_workbook(path)
     assert wb["Todas"].max_row == len(C.H) + 1 and "Evaluación y notas" in wb.sheetnames
     html = jv.app.test_client().get("/docente").get_data(as_text=True)
-    assert "HABILIDADES DOCENTES" in html and 'socket.emit("teacher_try"' in html
+    assert "Habilidades docentes" in html and 'socket.emit("teacher_try"' in html
     r = jv.handle_teacher_catalog({"q": "asistencia"})
     assert r["total"] == len(C.H) and any(h["id"] == "asistencia" for c in r["categorias"] for h in c["habilidades"])
     sent = []

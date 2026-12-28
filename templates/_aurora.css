@@ -179,3 +179,5 @@ html[data-look="aurora"] body.page .msg.user { background: var(--grad-soft); bor
 html[data-look="aurora"] body.page .msg.jarvis { background: var(--panel); border: 1px solid var(--border-2); border-radius: 20px 20px 20px 8px; border-left: 3px solid var(--a); }
 html[data-look="aurora"] body.page form button[type=submit], html[data-look="aurora"] body.page .primary, html[data-look="aurora"] body.page button.ok {
   background: var(--grad); color: #061021; border: none; }
+
+{% include "_cristal.css" %}
