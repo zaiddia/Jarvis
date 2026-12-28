@@ -53,7 +53,7 @@ def hud(jv, monkeypatch):
 def test_se_esconde_en_el_borde_derecho_y_vuelve_a_su_altura(hud):
     jv, win, emitted = hud
     assert jv.hud_dock(True) and jv.pill_docked()
-    assert win.calls[:2] == [("resize", pildora.PILL_W, pildora.PILL_H), ("move", 1366 - pildora.PILL_W, 579)]
+    assert win.calls[:2] == [("resize", pildora.PILL_W, pildora.PILL_H), ("move", 1366 - pildora.PILL_W, 556 + 75 - pildora.PILL_H // 2)]
     assert ("hud_pill", {"on": True}) in emitted
     assert not jv.hud_dock(True)                               # ya estaba escondido
     win.calls.clear()

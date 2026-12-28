@@ -157,6 +157,9 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Píldora más fina y sin borde (v12.151)
+- El HUD escondido mide ahora **10 × 72** píxeles (antes 22 × 104) y no tiene borde: solo la línea de luz y el punto. Los avisos pendientes la ponen ámbar. Se abre igual, llevando el ratón al borde de la pantalla.
+
 ## Si la IA no contesta, responde otra (v12.150)
 - Si la IA de internet no empieza a contestar en **10 segundos**, Jarvis pregunta a tu IA de respaldo (o a otro modelo de la misma cuenta). Antes podía esperar hasta 3 minutos. Las siguientes preguntas van directo a la que sí responde durante un rato.
 - Si no hay otra IA lista, vuelve a preguntarle a la tuya con más paciencia. Las que piensan a fondo y los trabajos largos no se cortan.

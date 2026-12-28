@@ -14,7 +14,7 @@ import time
 
 from nucleo import J
 
-PILL_W, PILL_H = 22, 104          # píxeles lógicos
+PILL_W, PILL_H = 10, 72           # píxeles lógicos (12.151: antes 22 × 104, se veía ancha y gruesa)
 _EDGE_GAP = 8                     # separación del HUD abierto con el borde derecho
 pill = {"docked": False, "lock": threading.Lock(), "cy": None, "queue": queue.Queue(), "thread": None, "sync": False, "strip": False, "wh": None}
 
@@ -68,6 +68,16 @@ def cursor_over_hud():
         return False
 
 
+def _dwm_line(hwnd, on):
+    """12.151: Windows 11 dibuja una línea fina alrededor de las ventanas; en la píldora se quita (en Windows 10 no existe)."""
+    try:
+        import ctypes
+        v = ctypes.c_uint(0xFFFFFFFF if on else 0xFFFFFFFE)    # DWMWA_BORDER_COLOR = 34: la de siempre / ninguna
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(ctypes.c_void_p(hwnd), 34, ctypes.byref(v), ctypes.sizeof(v))
+    except Exception:
+        pass
+
+
 def _shape():
     """En Windows recorta la ventana con forma de píldora (con fondo sólido se vería un rectángulo).
     Mira el estado al aplicarse, así un abrir/cerrar rápido no deja el HUD recortado."""
@@ -80,6 +90,7 @@ def _shape():
             hwnd, l, t, r, b = rect
             gdi, user32 = ctypes.windll.gdi32, ctypes.windll.user32
             w, h = r - l, b - t
+            _dwm_line(hwnd, not pill["docked"])
             if pill["docked"] and w < 80:
                 rgn = gdi.CreateRoundRectRgn(0, 0, w + 1, h + 1, w, w)
                 user32.SetWindowRgn(hwnd, rgn, True)       # Windows se queda con la región
@@ -136,6 +147,7 @@ def _strip_dock(win, on):
         pill.update(docked=True, strip=True, cy=y + h / 2, wh=(w, h))
         J.hud.update(x=x, y=y, ignore_moves_until=time.time() + 2.0)
         J.socketio.emit("hud_pill", {"on": True, "strip": True})
+        _dwm_line(hwnd, False)
         _set_region(hwnd, (0, top, pw, top + ph, pw))          # primero el recorte: no se ve el HUD deslizándose
         win.move(x, y)
     else:
@@ -148,6 +160,7 @@ def _strip_dock(win, on):
             win.resize(w, h)
         win.move(x, y)
         _set_region(hwnd, None)
+        _dwm_line(hwnd, True)
         J.hud_round(0)                                         # 12.111: la forma del HUD
         J.socketio.emit("hud_pill", {"on": False})
     return True

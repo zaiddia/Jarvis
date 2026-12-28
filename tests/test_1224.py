@@ -52,8 +52,8 @@ def hud(jv, monkeypatch):
 def test_la_pildora_no_cambia_el_tamano_de_la_ventana(hud):
     jv, win, emitted, regions = hud
     assert jv.hud_dock(True) and jv.pill_docked()
-    assert win.calls == [("move", 1366 - 22, 50)]                       # solo se desliza: queda a la vista una franja de 22
-    assert regions == [(0, 322, 28, 452, 28)]                           # recorte: franja de 22×104 (al 125 %), centrada en la altura
+    assert win.calls == [("move", 1366 - pildora.PILL_W, 50)]           # solo se desliza: queda a la vista la franja de la píldora
+    assert regions == [(0, 342, 12, 432, 12)]                           # recorte: franja de 10×72 (al 125 %), centrada en la altura
     assert ("hud_pill", {"on": True, "strip": True}) in emitted
     win.calls.clear()
     assert jv.hud_dock(False) and not jv.pill_docked()

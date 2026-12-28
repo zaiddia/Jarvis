@@ -14,7 +14,7 @@ def test_pildora_con_los_colores_del_hud(jv):
     pill = re.search(r"\n\.pill \{(.*?)\}", css, re.S).group(1)
     assert "rgba(var(--a-rgb)" in pill and "rgba(var(--a2-rgb)" in pill        # toma el color del tema del HUD
     assert "#0d2a3a" not in pill                                               # ya no el azul fijo de antes
-    assert ".pill::before" in css and "pillFlow" in css and ".pill::after" in css
+    assert ".pill::before" in css and "pillFlow" in css
     assert 'html[data-look="stark"] .pill' in _read(jv, "static", "css", "hud3.css")
 
 
