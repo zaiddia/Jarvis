@@ -105,6 +105,11 @@ def _modo_docente(request, monkeypatch):
         monkeypatch.setitem(jarvis.settings, "assistant_mode", "docente")
         # 12.114: en las pruebas (también en Windows) el orbe flotante no crea ventanas de verdad
         monkeypatch.setitem(jarvis.settings, "orb_native", False)
+        # 12.150: si las pruebas corren a la hora de una clase del horario de ejemplo (lunes a las 7), los avisos se callaban
+        # y fallaban pruebas ajenas. Las del «no molestar» sí lo dejan encendido.
+        import inspect
+        if "dnd" not in inspect.getsource(request.module):
+            monkeypatch.setitem(jarvis.settings, "dnd_auto", False)
         # 12.40: una práctica de idioma o una lección abierta en una prueba no se cuela en la siguiente
         monkeypatch.setitem(jarvis._st, "convo", "")
         # 12.126: lo aprendido de los avisos y las IA en descanso tampoco pasan de una prueba a otra
