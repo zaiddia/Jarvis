@@ -157,6 +157,12 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Películas gratis: Agnes, Meta AI y Qwen Chat (v12.148)
+
+- **«Haz la película gratis»** o «con Agnes». Jarvis genera todas las escenas con Agnes AI (720p, de 4 a 12 segundos) y arma la película solo. La clave es gratis y sin tarjeta: platform.agnes-ai.com, y se pega en *Ajustes › IA*, proveedor Agnes. También «hazme un video de 5 segundos con Agnes de un colibrí».
+- **Letra pequeña de Agnes.** Es gratis por una promoción sin fecha de cierre anunciada. Atiende un video por minuto y su cola se llena: Jarvis espera hasta 20 minutos por escena. Lo que envías puede usarse para entrenar su IA, por eso Jarvis quita los nombres completos de tus listas y pregunta antes. Los personajes se guían solo por su descripción. Las películas verticales salen en 3:4, con bordes.
+- **«Lleva la película a Meta AI»** (o «a Vibes») y **«lleva la película a Qwen».** Esas páginas no tienen conexión gratis para programas, así que van como Flow: Jarvis copia cada escena, tú la generas y la descargas, y él recoge los clips y arma la película. Meta no publica su límite diario; Qwen alcanzaba para un video al día.
+
 ## Videos y películas con Grok (v12.147)
 
 - **«Haz la película con Grok»**, «crea un cortometraje sobre el ciclo del agua para quinto con Grok», «hazme un video de 6 segundos con Grok de un colibrí», «repite la escena 3 con Grok». Funciona igual que con Gemini: dice el precio, espera tu «sí» y arma la película solo.
@@ -3175,6 +3181,7 @@ En *Ajustes › IA › Proveedor de IA* eliges con qué IA habla Jarvis. Cada pr
 | **DeepSeek** | platform.deepseek.com | `deepseek-flash` | No |
 | **Kimi** (Moonshot AI) | platform.moonshot.ai | `kimi-k3` | No |
 | **Grok** (xAI) | console.x.ai | se elige solo | No |
+| **Agnes AI** | platform.agnes-ai.com | `agnes-3.0-flash` | No |
 | **Mistral AI** | console.mistral.ai | `mistral-small-latest` | No |
 | **Groq** | console.groq.com | se elige solo | No |
 | **OpenRouter** | openrouter.ai/keys | `openrouter/auto` | No |

@@ -15,18 +15,22 @@ _URL = re.compile(r"https://(?:flow\.google\.com|labs\.google)/(?:[\w-]+/){0,5}p
 _PELI = r"(?:(?:la |el |mi )?(?:pelicula|peli|cortometraje|corto)|las escenas(?: de la pelicula)?)"
 _NUM = {"uno": 1, "una": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8, "nueve": 9, "diez": 10, "once": 11, "doce": 12, "trece": 13, "catorce": 14, "quince": 15}
 _N = r"(\d{1,2}|" + "|".join(_NUM) + ")"
+# 12.148: las páginas donde generas tú, y cómo las puede escribir el micrófono
+SITIOS = {"flow": ("Flow", "https://flow.google.com/", r"(?:google )?flow"), "meta": ("Meta AI", "https://www.meta.ai/", r"(?:meta(?: ai| ia)?(?: vibes)?|vibes(?: ai)?)"),
+          "qwen": ("Qwen Chat", "https://chat.qwen.ai/", r"(?:qwen|kwen|quen|cuen)(?: chat| studio)?")}
+_S = "(?:" + "|".join(v[2] for v in SITIOS.values()) + ")"
 _R = [(k, re.compile(r"^(?:jarvis )?" + p + "$")) for k, p in (
-    ("abre", r"(?:abre|abreme|muestrame) (?:el |mi )?(?:proyecto (?:de|en) )?(?:google )?flow"),
-    ("lleva", rf"(?:lleva|manda|pasa|haz|graba|sigue|continua|crea|genera|anima|empieza|retoma)(?: con)? {_PELI} (?:a|en|con) (?:google )?flow"),
+    ("abre", r"(?:abre|abreme|muestrame) (?:el |mi )?(?:proyecto (?:de|en) )?(?:google )?flow|(?:abre|abreme) (?:meta (?:ai|ia)(?: vibes)?|(?:meta )?vibes|qwen(?: chat| studio)?)"),
+    ("lleva", rf"(?:lleva|manda|pasa|haz|graba|sigue|continua|crea|genera|anima|empieza|retoma)(?: con)? {_PELI} (?:a|en|con) {_S}"),
     ("copia", rf"copia(?:me)? (?:la |el )?(?:texto de la |instruccion de la )?escena {_N}"),
     ("otra", r"copia(?:me)?(?:la|lo)? (?:otra vez|de nuevo)(?: la escena)?"),
     ("fichas", r"copia(?:me)? (?:las fichas|los personajes|el personaje|la ficha)(?: de (?:la pelicula|los personajes))?"),
-    ("repite", rf"(?:repite|rehaz|cambia|vuelve a hacer) la escena {_N}(?: (?:de la pelicula|en flow))?"),
+    ("repite", rf"(?:repite|rehaz|cambia|vuelve a hacer) la escena {_N}(?: (?:de la pelicula|en {_S}))?"),
     ("salta", r"(?:salta|omite|pasa)(?:te)? (?:esta|la|esa) escena"),
     ("era", rf"(?:ese|este|el ultimo) (?:clip|video) (?:es|era) (?:de |para )?la escena {_N}"),
-    ("va", rf"como va {_PELI} (?:en|con) (?:google )?flow|que escena(?:s)? (?:falta|faltan|sigue)(?: en flow)?"),
-    ("costo", rf"cuantos creditos (?:cuesta|gasta|necesita|pide) {_PELI}(?: en (?:google )?flow)?"),
-    ("para", r"(?:para|cierra|termina|deten) (?:con )?(?:google )?flow|deja de esperar (?:los clips|las descargas)"))]
+    ("va", rf"como va {_PELI} (?:en|con) {_S}|que escena(?:s)? (?:falta|faltan|sigue)(?: en {_S})?"),
+    ("costo", rf"cuantos creditos (?:cuesta|gasta|necesita|pide) {_PELI}(?: en {_S})?"),
+    ("para", rf"(?:para|cierra|termina|deten) (?:con )?{_S}|deja de esperar (?:los clips|las descargas)"))]
 
 
 def enlace(text):
@@ -46,10 +50,25 @@ def orden(t):
     return None
 
 
-def con_flow(t):
-    """«… con Flow» al final de «crea una película…». → (orden sin eso, ¿lo pidió?)."""
-    s = re.sub(r"\s+(?:con|en|usando)\s+(?:google\s+)?flow$", "", t)
-    return s, s != t
+def sitio(t):
+    """Cuál de las páginas nombra, o ""."""
+    n = norm(t)
+    return next((k for k, v in SITIOS.items() if re.search(rf"\b{v[2]}\b", n)), "")
+
+
+def con_sitio(t):
+    """«… con Flow», «… con Meta AI» o «… con Qwen» al final de «crea una película…». → (orden sin eso, página o "")."""
+    m = re.search(rf"\s+(?:con|en|usando)\s+({_S})$", t)
+    return (t[:m.start()], sitio(m.group(1))) if m else (t, "")
+
+
+def aviso(donde, faltan, vertical=False):
+    """Lo que conviene saber de esa página antes de empezar."""
+    if donde == "meta":
+        return "Meta puede darte primero una imagen: escoge una y toca Animar. Es gratis hasta un límite diario que no publica."
+    if donde == "qwen":
+        return "Escoge crear video" + (" en 9:16" if vertical else " en 16:9") + ". Qwen da 40 créditos al día y cada video gastaba 25, así que alcanza para uno diario: mañana di «sigue la película en Qwen»."
+    return f"Formato {'9:16' if vertical else '16:9'}. Son {cuenta(faltan)}. Sin suscripción, Flow da {GRATIS} al día; mira el costo allá antes de generar."
 
 
 def hechas(folder):
@@ -88,4 +107,4 @@ def nuevos(antes, ahora):
     return sorted((p for p, v in ahora.items() if p.lower().endswith(cine.CLIP_EXT) and v[0] > 20000 and antes.get(p) == v), key=lambda p: ahora[p][1])
 
 
-__all__ = ["enlace", "orden", "con_flow", "hechas", "sigue", "creditos", "cuenta", "fichas", "nuevos", "GRATIS"]
+__all__ = ["enlace", "orden", "con_sitio", "sitio", "aviso", "SITIOS", "hechas", "sigue", "creditos", "cuenta", "fichas", "nuevos", "GRATIS"]

@@ -24,7 +24,7 @@ def test_enlace_y_creditos():
     assert FL.enlace(f"usa este {URL} por favor") == URL and not FL.enlace("https://flow.google.com.malo.co/project/00000000-1111") and not FL.enlace("https://otro.com/?u=flow.google.com/project/1234567890")
     e = [{"segundos": 6}] * 8
     assert FL.creditos(e) == {"360": 48, "720": 144, "veo": 80} and "u 80 en Veo" in FL.cuenta(e)
-    assert FL.con_flow("crea una pelicula sobre el agua con flow") == ("crea una pelicula sobre el agua", True)
+    assert FL.con_sitio("crea una pelicula sobre el agua con flow") == ("crea una pelicula sobre el agua", "flow")
 
 
 def test_la_narracion_va_con_su_escena_aunque_falte_una():

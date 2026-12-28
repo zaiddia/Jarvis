@@ -1,7 +1,7 @@
 """12.144: «lleva la película a Flow»: Jarvis abre tu proyecto, copia la instrucción de cada escena, recoge los clips que descargas y arma la película.
 
 Tú pegas, generas y descargas con tu cuenta; Jarvis no entra a ella ni pulsa nada en la página. La lógica está en flowcine.py.
-Los nombres globales de Jarvis se usan como J.<nombre>.
+Desde la 12.148 hace lo mismo con Meta AI (Vibes) y Qwen Chat. Los nombres globales de Jarvis se usan como J.<nombre>.
 """
 import json
 import os
@@ -15,7 +15,7 @@ import flowcine as FL
 import skills
 from nucleo import J
 
-fl144 = {"on": False, "folder": "", "g": None, "n": 0, "salta": set(), "ult": None, "t": 0.0, "id": 0}
+fl144 = {"on": False, "folder": "", "g": None, "n": 0, "salta": set(), "ult": None, "sitio": "flow", "t": 0.0, "id": 0}
 _O144 = "FLOW"
 _ESPERA144 = 60 * 60
 _lock144 = threading.RLock()
@@ -46,11 +46,18 @@ def _mira144():
     return out
 
 
-def _abre144():
-    J.webbrowser.open(J.settings.get("flow_project") or "https://flow.google.com/")
+def _nom144():
+    return FL.SITIOS[fl144["sitio"]][0]
+
+
+def _abre144(donde=""):
+    donde = donde or fl144["sitio"]
+    J.webbrowser.open(donde == "flow" and J.settings.get("flow_project") or FL.SITIOS[donde][1])
 
 
 def _copia144(txt):
+    if not txt:
+        return False
     try:
         skills.pyperclip.copy(txt)
         return True
@@ -59,12 +66,17 @@ def _copia144(txt):
         return False
 
 
+def _texto144(g, sc):
+    """La instrucción, sin nombres de tus estudiantes: va a una página de otros."""
+    return J.lv146_limpio(cine.anim_prompt(g, sc))
+
+
 def _toca144(n):
     """Deja lista la escena n en el portapapeles. → lo que se le dice a la persona."""
     fl144.update(n=n, t=time.time())
     sc = fl144["g"]["escenas"][n - 1]
-    return (f"Copié la escena {n}, «{sc['titulo']}»: pégala en Flow con Ctrl+V, genera {sc['segundos']} segundos y descárgala."
-            if _copia144(cine.anim_prompt(fl144["g"], sc)) else f"Toca la escena {n}, pero no pude copiarla: usa el botón Copiar de la página de escenas.")
+    return (f"Copié la escena {n}, «{sc['titulo']}»: pégala en {_nom144()} con Ctrl+V, genera {str(sc['segundos']) + ' segundos' if fl144['sitio'] == 'flow' else 'el video'} y descárgala."
+            if _copia144(_texto144(fl144["g"], sc)) else f"Toca la escena {n}, pero no pude copiarla: usa el botón Copiar de la página de escenas.")
 
 
 def _carga144():
@@ -125,7 +137,7 @@ def _vigila144(yo, antes):
             return
         if time.time() - fl144["t"] > _ESPERA144:
             fl144_stop()
-            J.notify("Pasó una hora sin clips nuevos, así que dejo de esperar. Cuando quieras seguir, di «sigue la película en Flow».", _O144)
+            J.notify("Pasó una hora sin clips nuevos, así que dejo de esperar. Cuando quieras seguir, di «sigue la película en " + _nom144() + "».", _O144)
             return
         ahora = _mira144()
         for p in FL.nuevos(previo, ahora):
@@ -152,14 +164,15 @@ def fl144_stop():
 def fl144_jobs():
     if not fl144["on"]:
         return []
-    return [{"t": f"Película en Flow: espero la escena {fl144['n']} de {len(fl144['g']['escenas'])}", "s": -1, "paso": "Pega, genera y descarga. Di «para Flow» para terminar"}]
+    return [{"t": f"Película en {_nom144()}: espero la escena {fl144['n']} de {len(fl144['g']['escenas'])}", "s": -1, "paso": f"Pega, genera y descarga. Di «para {_nom144()}» para terminar"}]
 
 
-def fl144_empieza(abre=True):
+def fl144_empieza(abre=True, donde="flow"):
     """Desde la primera escena sin clip. → lo que se dice."""
     p = _carga144()
     if not p:
         return "Todavía no hay ninguna película. Dime «crea un cortometraje sobre el ciclo del agua para quinto con Flow»."
+    fl144["sitio"] = donde
     folder, g = p
     listas = FL.hechas(folder)
     n = FL.sigue(len(g["escenas"]), listas)
@@ -175,8 +188,7 @@ def fl144_empieza(abre=True):
         threading.Thread(target=_vigila144, args=(fl144["id"], antes), daemon=True, name="flow").start()
     if abre:
         _abre144()
-    return (f"Abrí Flow. {dice} Formato {'9:16' if g.get('vertical') else '16:9'}. Yo recojo cada descarga y te paso la siguiente." +
-            f" {'Faltan' if len(faltan) > 1 else 'Falta'} {len(faltan)}: {FL.cuenta(faltan)}. Sin suscripción, Flow da {FL.GRATIS} al día; mira el costo allá antes de generar.")
+    return (f"Abrí {_nom144()}. {dice} Yo recojo cada descarga y te paso la siguiente. {'Faltan' if len(faltan) > 1 else 'Falta'} {len(faltan)}. " + FL.aviso(donde, faltan, bool(g.get("vertical"))))
 
 
 def flow144_voice(text, t):
@@ -185,12 +197,13 @@ def flow144_voice(text, t):
     if not o:
         return False
     q, n = o
+    donde = FL.sitio(t)
     if q in ("copia", "otra", "repite", "salta", "era", "fichas") and not fl144["on"] and not (q in ("copia", "fichas", "repite") and _carga144()):
         return False
     if q == "para" and not fl144["on"]:
         return False
     if getattr(J._tl, "remote", False) and q not in ("va", "costo", "para"):
-        J.reply("Eso lo hacemos frente al computador, porque tienes que pegar y generar en Flow.", _O144)
+        J.reply("Eso lo hacemos frente al computador, porque tienes que pegar y generar en la página.", _O144)
         return True
     if q == "conecta":
         J.settings["flow_project"] = url
@@ -198,18 +211,18 @@ def flow144_voice(text, t):
         J.reply("Guardé tu proyecto de Flow en este equipo. Di «crea un cortometraje sobre el ciclo del agua para quinto con Flow», o «lleva la película a Flow» si ya tienes una.", _O144)
         return True
     if q == "abre":
-        _abre144()
-        J.reply("Abrí Flow." if J.settings.get("flow_project") else "Abrí Flow. Si me pegas el enlace de tu proyecto, abro ese directo.", _O144)
+        _abre144(donde or "flow")
+        J.reply(f"Abrí {FL.SITIOS[donde][0]}." if donde in ("meta", "qwen") else "Abrí Flow." if J.settings.get("flow_project") else "Abrí Flow. Si me pegas el enlace de tu proyecto, abro ese directo.", _O144)
         return True
     if q == "para":
         fl144_stop()
-        J.reply("Listo, dejo de esperar clips. Lo que ya llegó queda guardado; «sigue la película en Flow» retoma.", _O144)
+        J.reply("Listo, dejo de esperar clips. Lo que ya llegó queda guardado; «sigue la película en " + _nom144() + "» retoma.", _O144)
         return True
     if q == "lleva":
         if J.cine_state["busy"]:
             J.reply(f"Estoy trabajando en «{J.cine_state['titulo']}». Apenas termine, repítemelo.", _O144)
             return True
-        J.reply(fl144_empieza(), _O144)
+        J.reply(fl144_empieza(donde=donde or "flow"), _O144)
         return True
     p = (fl144["folder"], fl144["g"]) if fl144["on"] else _carga144()
     if not p:
@@ -220,13 +233,15 @@ def flow144_voice(text, t):
     if n and n > tot or q in ("copia", "repite", "era") and n < 1:
         J.reply(f"«{g['titulo']}» tiene {tot} escenas.", _O144)
         return True
-    if q == "costo":
+    if q == "costo" and donde in ("meta", "qwen"):
+        J.reply(FL.aviso(donde, g["escenas"], bool(g.get("vertical"))), _O144)
+    elif q == "costo":
         J.reply(f"«{g['titulo']}» completa pide {FL.cuenta(g['escenas'])}. Sin suscripción, Flow da {FL.GRATIS} al día. Google puede cambiar esos costos: confírmalos en Flow.", _O144)
     elif q == "va":
         fa = [k for k in range(1, tot + 1) if k not in listas]
-        J.reply(f"«{g['titulo']}»: {len(listas)} de {tot} escenas." + (f" Faltan: {', '.join(map(str, fa))}." + ("" if fl144["on"] else " Di «sigue la película en Flow».") if fa else " Di «arma la película»."), _O144)
+        J.reply(f"«{g['titulo']}»: {len(listas)} de {tot} escenas." + (f" Faltan: {', '.join(map(str, fa))}." + ("" if fl144["on"] else f" Di «sigue la película en {_nom144()}».") if fa else " Di «arma la película»."), _O144)
     elif q == "fichas":
-        J.reply("Copié las fichas de los personajes. Créalos primero en Flow y úsalos como referencia en cada escena: así no cambian de cara." if g["personajes"] and _copia144(FL.fichas(g)) else "No pude copiar fichas de personajes.", _O144)
+        J.reply("Copié las fichas de los personajes. Créalos primero en la página y úsalos como referencia en cada escena: así no cambian de cara." if g["personajes"] and _copia144(J.lv146_limpio(FL.fichas(g))) else "No pude copiar fichas de personajes.", _O144)
     elif q == "era":
         if not fl144["ult"]:
             J.reply("Todavía no ha llegado ningún clip.", _O144)
@@ -251,6 +266,7 @@ def flow144_voice(text, t):
         J.reply(_toca144(n) + (" Cuando la descargues, reemplaza la anterior." if n in listas else ""), _O144)
     elif q == "repite":
         with _lock144:
+            fl144["sitio"] = donde or fl144["sitio"]
             fl144.update(folder=folder, g=g, salta={k for k in range(1, tot + 1) if k != n}, ult=None, id=fl144["id"] + 1, on=True)
             antes = _mira144()
             dice = _toca144(n)
@@ -258,7 +274,7 @@ def flow144_voice(text, t):
         _abre144()
         J.reply(dice + " Cuando la descargues, reemplaza la anterior y vuelvo a armar la película.", _O144)
     else:
-        J.reply(f"Copié la escena {n}." if _copia144(cine.anim_prompt(g, g["escenas"][n - 1])) else "No pude copiarla.", _O144)
+        J.reply(f"Copié la escena {n}." if _copia144(_texto144(g, g["escenas"][n - 1])) else "No pude copiarla.", _O144)
     return True
 
 

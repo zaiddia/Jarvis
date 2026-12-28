@@ -169,7 +169,7 @@ def cine_voice(text, t):
         return True
     if _CINE_BUILD.search(t):
         return _cine_build_start()
-    t, flow = FL.con_flow(t)
+    t, pag = FL.con_sitio(t)
     t, ia, cal = CG.con_ia(t)
     m = _CINE_NEW.match(t)
     if not m or re.search(r"https?://|youtu", t):
@@ -188,7 +188,7 @@ def cine_voice(text, t):
     n = _cine_scenes(t)
     cine_state.update(busy=True, pct=0, titulo=idea)
     J.reply(f"Escribo la película sobre «{idea}»: {n} escenas, con personajes que no cambian de una escena a otra. "
-            + (f"Luego te digo cuánto cuesta generarla con {CG.NOMBRE[ia]} y espero tu permiso." if ia else "Te aviso cuando estén listas para llevarlas a Google Flow."), "CINE")
+            + (f"Luego te digo cuánto cuesta generarla con {CG.NOMBRE[ia]} y espero tu permiso." if ia else f"Te aviso cuando estén listas para llevarlas a {FL.SITIOS[pag or 'flow'][0]}."), "CINE")
 
     def work():
         try:
@@ -202,8 +202,8 @@ def cine_voice(text, t):
         finally:
             cine_state["busy"] = False
         J.generated_files.add(page)
-        if flow:
-            J.notify(f"Lista la película «{g['titulo']}», de {len(g['escenas'])} escenas. " + J.fl144_empieza(), "CINE")
+        if pag:
+            J.notify(f"Lista la película «{g['titulo']}», de {len(g['escenas'])} escenas. " + J.fl144_empieza(donde=pag), "CINE")
             return
         if ia:
             J.notify(f"Listo el guion de «{g['titulo']}», de {len(g['escenas'])} escenas.", "CINE")

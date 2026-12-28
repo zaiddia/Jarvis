@@ -110,7 +110,7 @@ def project_text(g):
     for sc in g["escenas"]:
         out += [f"ESCENA {sc['n']}: {sc['titulo']} ({sc['segundos']} s)", f"Narración: {sc['narracion']}",
                 f"Imagen: {image_prompt(g, sc)}", f"Animación: {anim_prompt(g, sc)}", ""]
-    out += ["CÓMO TERMINARLA", "Lo más fácil: dile a Jarvis «lleva la película a Flow». Él te copia cada escena, recoge los clips y la arma. Si prefieres hacerlo a mano:", "1. Pega cada «Animación» en Google Flow (o la «Imagen» y luego anímala) o en Meta Vibes.",
+    out += ["CÓMO TERMINARLA", "Lo más fácil: dile a Jarvis «lleva la película a Flow» (o a Meta AI, o a Qwen). Él te copia cada escena, recoge los clips y la arma. Si prefieres hacerlo a mano:", "1. Pega cada «Animación» en Google Flow (o la «Imagen» y luego anímala) o en Meta Vibes.",
             "2. Descarga cada clip a la carpeta «clips» de este proyecto con su número: escena 1, escena 2…",
             "3. Dile a Jarvis «arma la película» y la une con narración y subtítulos."]
     return "\n".join(out)

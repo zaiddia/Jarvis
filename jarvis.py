@@ -65,7 +65,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.147"
+VERSION = "12.148"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -687,6 +687,13 @@ PROVIDERS = {
     "xai": dict(label="Grok (xAI)", short="Grok", kind="openai", group="cloud",
                 base="https://api.grok.com/v1", model="", prefer=[r"^grok.*fast", r"^grok"],
                 key_url="https://console.x.ai", key_hint="xai-…", note="Pago por uso."),
+    "agnes": dict(label="Agnes AI (video gratis en promoción)", short="Agnes", kind="openai", group="cloud",   # 12.148: sobre todo para «haz la película con Agnes»
+                  base="https://apihub.agnes-ai.com/v1", model="agnes-3.0-flash", manual=True,
+                  prefer=[r"^agnes-3\.0-flash$", r"^agnes-[\d.]+-flash$"],
+                  key_url="https://platform.agnes-ai.com", key_hint="sk-…",
+                  note="Su IA de video y la de texto son gratis mientras dure la promoción, sin tarjeta. Empresa de Singapur: lo que envías gratis "
+                       "puede usarse para entrenar sus modelos, así que no la uses para datos de estudiantes. Hay que ser mayor de 18 años. "
+                       "Jarvis solo la usa si tú la eliges."),
     "mistral": dict(label="Mistral AI", short="Mistral", kind="openai", group="cloud",
                     base="https://api.mistral.ai/v1", model="mistral-small-latest",
                     prefer=[r"^mistral-small-latest$", r"-small-latest$", r"-latest$"],
@@ -723,7 +730,7 @@ PROVIDERS = {
                         "Jarvis solo lo usa si tú lo eliges."),
 }
 # Modelos de la lista que no sirven para conversar (imagen, audio, embeddings...)
-MODEL_EXCLUDE = re.compile(r"embed|whisper|tts|audio|realtime|transcri|image|imagen|imagine|dall-e|"
+MODEL_EXCLUDE = re.compile(r"embed|whisper|tts|video|audio|realtime|transcri|image|imagen|imagine|dall-e|"
                            r"moderation|search|guard|rerank|ocr|computer-use|live|robotics|"
                            r"nano-banana|omni|veo|lyria|orpheus|playai|codex", re.I)
 
@@ -1324,7 +1331,7 @@ ENV_ALIASES = {
     "CHATGPT_API_KEY": "chatgpt_api_key", "DEEPSEEK_API_KEY": "deepseek_api_key",
     "MOONSHOT_API_KEY": "kimi_api_key", "KIMI_API_KEY": "kimi_api_key",
     "XAI_API_KEY": "xai_api_key", "MISTRAL_API_KEY": "mistral_api_key",
-    "GROQ_API_KEY": "groq_api_key", "NVIDIA_API_KEY": "nvidia_api_key", "NVAPI_KEY": "nvidia_api_key", "ITERACOMPUTE_API_KEY": "iteracompute_api_key", "SENSENOVA_API_KEY": "sensenova_api_key", "ZAI_API_KEY": "zai_api_key", "ZHIPUAI_API_KEY": "zai_api_key", "FISH_API_KEY": "fish_api_key", "OPENROUTER_API_KEY": "openrouter_api_key", "INFRON_API_KEY": "infron_api_key", "INFERWAY_API_KEY": "inferway_api_key",
+    "GROQ_API_KEY": "groq_api_key", "NVIDIA_API_KEY": "nvidia_api_key", "NVAPI_KEY": "nvidia_api_key", "ITERACOMPUTE_API_KEY": "iteracompute_api_key", "SENSENOVA_API_KEY": "sensenova_api_key", "ZAI_API_KEY": "zai_api_key", "ZHIPUAI_API_KEY": "zai_api_key", "FISH_API_KEY": "fish_api_key", "OPENROUTER_API_KEY": "openrouter_api_key", "INFRON_API_KEY": "infron_api_key", "INFERWAY_API_KEY": "inferway_api_key", "AGNES_API_KEY": "agnes_api_key",
 }
 env_overrides = {}
 _file_values = {}

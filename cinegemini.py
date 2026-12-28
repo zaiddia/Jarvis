@@ -1,5 +1,5 @@
 """12.145 (lógica pura): las escenas de la película hechas por la API de Gemini (Omni Flash) o, desde la 12.147, por la de Grok (Imagine Video 1.5).
-Las dos son de pago y comparten el tope del mes.
+Las dos son de pago y comparten el tope del mes. La de Agnes (12.148) no cobra mientras dure su promoción.
 
 Qué se manda, qué vuelve, cuánto cuesta como máximo y el tope del mes. Sin red ni claves.
 """
@@ -17,10 +17,12 @@ PRECIO = {"720p": .10, "360p": .035}
 # 12.147: Grok, precios de su documentación (diciembre de 2026). «alta» es el modelo completo, el único que admite imágenes de referencia
 GROK = {"720p": ("grok-imagine-video-1.5-lite", "720p", .03), "480p": ("grok-imagine-video-1.5-lite", "480p", .02), "alta": ("grok-imagine-video-1.5", "720p", .14)}
 REF_GROK = .01                                               # cada imagen de referencia
-NOMBRE = {"gemini": "Gemini", "grok": "Grok"}
-CUENTA = {"gemini": "Google", "grok": "xAI"}
+NOMBRE = {"gemini": "Gemini", "grok": "Grok", "agnes": "Agnes"}
+CUENTA = {"gemini": "Google", "grok": "xAI", "agnes": "Agnes"}
+AGNES = "agnes-video-2.5-flash"
+LISTA_AGNES = .025                                           # por segundo, cuando se acabe la promoción
 TOPE = 5.0
-_CON = r"(?:con|en|usando) (?:la (?:api|ia) de )?(?P<ia>gemini|grok)(?: imagine)?(?: video)?(?: 1[. ]5)?"
+_CON = r"(?:con|en|usando) (?:la (?:api|ia) de )?(?P<ia>gemini|grok|agnes)(?: ai| ia)?(?: imagine)?(?: video)?(?: 1[. ]5)?"
 _CON2 = _CON.replace("?P<ia>", "?P<ia2>")
 _CAL = r"(?: (?:en|a) (?:calidad )?(?P<cal>360p?|480p?|720p?|baja|alta|borrador|la barata))?"
 _R = [(k, re.compile(r"^(?:jarvis )?" + p + "$")) for k, p in (
@@ -29,12 +31,20 @@ _R = [(k, re.compile(r"^(?:jarvis )?" + p + "$")) for k, p in (
     ("clip", rf"(?:haz|hazme|genera|generame|crea|creame) (?:un )?(?:video|clip) (?P<v>vertical )?(?:de (?P<s>\d{{1,2}}) segundos )?{_CON}{_CAL} (?:de|sobre|donde|en el que) (?P<x>.+)"),
     ("costo", rf"cuanto (?:cuesta|vale|costaria) {_PELI} {_CON}"),
     ("gasto", rf"cuanto (?:llevo gastado|he gastado|llevo|gaste) en videos?(?: {_CON})?(?: este mes)?"),
-    ("tope", r"(?:pon|cambia|sube|baja) (?:el |un |mi )?tope de videos?(?: con (?:gemini|grok))? (?:en|a|de) (?P<d>\d{1,3})(?: dolares)?"),
+    ("tope", r"(?:pon|cambia|sube|baja) (?:el |un |mi )?tope de videos?(?: con (?:gemini|grok|agnes))? (?:en|a|de) (?P<d>\d{1,3})(?: dolares)?"),
     ("para", rf"(?:cancela|para|deten) {_PELI} {_CON}|(?:cancela|para|deten) (?:el|los) videos? {_CON2}"))]
+
+
+def _gratis(s):
+    """«haz la película gratis» es con Agnes, si no nombró otro sitio. También como la puede escribir el micrófono."""
+    s = re.sub(r"\b(con|en|usando) (?:agnis|acnes|agnez)\b", r"\1 agnes", s)
+    return s if re.search(r"\b(?:con|en|usando) (?:la |el )?(?:gemini|grok|agnes|google|flow|meta|vibes|qwen)\b", s) else re.sub(r" gratis$", " con agnes", s)
 
 
 def calidad(ia, c):
     """Lo que dijo la persona, en una calidad que ese servicio tenga."""
+    if ia == "agnes":
+        return "720p"
     baja = c.startswith(("36", "48", "baja", "borr", "la b"))
     if ia == "grok":
         return "480p" if baja else "alta" if c == "alta" else "720p"
@@ -43,7 +53,7 @@ def calidad(ia, c):
 
 def orden(t):
     """→ {"q", "ia", "n", "cal", "seg", "tema", "vertical", "usd"} o None."""
-    s = norm(t)
+    s = _gratis(norm(t))
     for k, r in _R:
         m = r.match(s)
         if m:
@@ -57,6 +67,7 @@ def orden(t):
 
 def con_ia(t):
     """«… con Gemini» o «… con Grok» al final de «crea una película…». → (orden sin eso, servicio o "", calidad)."""
+    t = _gratis(t)
     m = re.search(rf"\s+{_CON}{_CAL}$", t)
     if not m:
         return t, "", ""
@@ -65,13 +76,15 @@ def con_ia(t):
 
 def costo(segs, cal, ia="gemini", escenas=1):
     """Lo máximo que puede costar."""
+    if ia == "agnes":
+        return 0.0
     if ia == "grok":
         return round(segs * GROK[cal][2] + (REF_GROK * escenas if cal == "alta" else 0), 2)
     return round(segs * PRECIO[cal], 2)
 
 
 def modelo(ia, cal):
-    return GROK[cal][0] if ia == "grok" else MODELO
+    return GROK[cal][0] if ia == "grok" else AGNES if ia == "agnes" else MODELO
 
 
 def dice_cal(ia, cal):
@@ -99,6 +112,11 @@ def cuerpo_grok(txt, seg, vertical=False, cal="720p", ref=None):
                         "pero no empieces con esa imagen ni copies su encuadre.")
         d["reference_images"] = [{"url": "data:image/jpeg;base64," + base64.b64encode(ref).decode()}]
     return d
+
+
+def cuerpo_agnes(txt, seg, vertical=False):
+    """Vertical va en 3:4: su 9:16 sale girado (falla conocida de ellos en diciembre de 2026)."""
+    return {"model": AGNES, "prompt": txt, "mode": "text", "seconds": str(max(4, min(12, int(seg)))), "size": "720P", "aspect_ratio": "3:4" if vertical else "16:9"}
 
 
 def costo_real(d):
@@ -152,4 +170,4 @@ def gastado(reg, mes):
     return float(reg.get("usd") or 0) if isinstance(reg, dict) and reg.get("mes") == mes else 0.0
 
 
-__all__ = ["orden", "con_ia", "calidad", "modelo", "dice_cal", "cuerpo_grok", "costo_real", "saca_grok", "GROK", "NOMBRE", "CUENTA", "costo", "dolares", "cuerpo", "texto_escena", "saca", "modelo_nuevo", "gastado", "MODELO", "PRECIO", "TOPE"]
+__all__ = ["orden", "con_ia", "calidad", "modelo", "dice_cal", "cuerpo_grok", "cuerpo_agnes", "AGNES", "LISTA_AGNES", "costo_real", "saca_grok", "GROK", "NOMBRE", "CUENTA", "costo", "dolares", "cuerpo", "texto_escena", "saca", "modelo_nuevo", "gastado", "MODELO", "PRECIO", "TOPE"]
