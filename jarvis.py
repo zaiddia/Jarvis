@@ -65,7 +65,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.145"
+VERSION = "12.146"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1919,6 +1919,8 @@ def process_command(text):
             return
         if acomoda139_voice(text, t):                 # 12.139: ventanas y volumen por el nombre del programa
             return
+        if lovable146_voice(text, t):                 # 12.146: «crea en Lovable una aplicación para…»
+            return
         if copiloto143_voice(text, t) or pcremoto143_voice(text, t) or tutorial143_voice(text, t) or doblaje143_voice(text, t) or clasepagina143_voice(text, t) or ambiente143_voice(text, t):   # 12.143
             return
         if cinegemini145_voice(text, t):              # 12.145: «haz la película con Gemini» (de pago, pregunta antes)
@@ -3052,6 +3054,7 @@ from nucleo.clasepagina143 import *  # noqa: F401,F403,E402
 from nucleo.ambiente143 import *  # noqa: F401,F403,E402
 from nucleo.flow144 import *  # noqa: F401,F403,E402
 from nucleo.cinegemini145 import *  # noqa: F401,F403,E402
+from nucleo.lovable146 import *  # noqa: F401,F403,E402
 from nucleo.guiado137 import *  # noqa: F401,F403,E402
 from nucleo.atento137 import *  # noqa: F401,F403,E402
 from nucleo.laminas137 import *  # noqa: F401,F403,E402

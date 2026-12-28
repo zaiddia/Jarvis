@@ -157,6 +157,12 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Aplicaciones con Lovable (v12.146)
+
+- **«Crea en Lovable una aplicación para practicar fracciones».** Jarvis convierte la idea en una instrucción completa (pantallas, reglas, ejemplos y aspecto) y abre Lovable con el texto ya escrito. Tú la revisas y pulsas enviar con tu cuenta; ahí empieza a construir y gasta créditos. No necesita clave.
+- **Sin datos de estudiantes.** Quita los nombres completos que estén en tus listas y siempre pide datos inventados, sin inicio de sesión ni base de datos si no los pediste. Un nombre de pila suelto no lo reconoce: lee la instrucción antes de enviarla. No subas a esas aplicaciones notas, fotos ni documentos de menores.
+- «Repite la instrucción de Lovable» la vuelve a abrir. Una copia queda en Documentos › Jarvis › Lovable. Para una página de clase sencilla sigue siendo mejor «hazme una página sobre…»: es gratis y funciona sin internet.
+
 ## Cortometrajes automáticos con la API de Gemini (v12.145)
 
 - **«Crea un cortometraje sobre el ciclo del agua para quinto con Gemini».** Jarvis escribe el guion, genera cada escena con tu clave de Gemini (modelo Omni Flash) y arma la película con narración, subtítulos y música. No tienes que pegar ni descargar nada.
