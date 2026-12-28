@@ -65,7 +65,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.146"
+VERSION = "12.147"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -685,7 +685,7 @@ PROVIDERS = {
                      "y necesita saldo. La versión gratis atiende pocas peticiones a la vez: si se llena, Jarvis pasa "
                      "a otro modelo gratis. Empresa china (antes Zhipu AI): no la uses para datos de estudiantes."),
     "xai": dict(label="Grok (xAI)", short="Grok", kind="openai", group="cloud",
-                base="https://api.x.ai/v1", model="", prefer=[r"^grok.*fast", r"^grok"],
+                base="https://api.grok.com/v1", model="", prefer=[r"^grok.*fast", r"^grok"],
                 key_url="https://console.x.ai", key_hint="xai-…", note="Pago por uso."),
     "mistral": dict(label="Mistral AI", short="Mistral", kind="openai", group="cloud",
                     base="https://api.mistral.ai/v1", model="mistral-small-latest",
@@ -723,7 +723,7 @@ PROVIDERS = {
                         "Jarvis solo lo usa si tú lo eliges."),
 }
 # Modelos de la lista que no sirven para conversar (imagen, audio, embeddings...)
-MODEL_EXCLUDE = re.compile(r"embed|whisper|tts|audio|realtime|transcri|image|imagen|dall-e|"
+MODEL_EXCLUDE = re.compile(r"embed|whisper|tts|audio|realtime|transcri|image|imagen|imagine|dall-e|"
                            r"moderation|search|guard|rerank|ocr|computer-use|live|robotics|"
                            r"nano-banana|omni|veo|lyria|orpheus|playai|codex", re.I)
 
@@ -1078,7 +1078,7 @@ DEFAULT_SETTINGS = {
     "school_wifi": "",             # 12.9: el Wi-Fi del colegio (con él, modo docente); varios separados por coma
     "battery_alerts": True,        # 12.9: avisar con la batería baja
     "battery_low": 20,
-    "gemini_video_cap": 5,                      # 12.145: dólares al mes, como máximo, en videos con la API de Gemini
+    "gemini_video_cap": 5,                      # 12.145: dólares al mes, como máximo, en videos con las API de Gemini y Grok
     "gemini_video_spent": {},                   # 12.145: lo gastado este mes (estimado hacia arriba)
     "flow_project": "",                         # 12.144: tu proyecto de Google Flow (solo el enlace)
     "phone_screen": False,                      # 12.143: ver y manejar este PC desde la app del celular (con PIN)

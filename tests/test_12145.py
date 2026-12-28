@@ -128,6 +128,7 @@ def test_repetir_una_y_clip_suelto(jv, gem, ask):
     ask("repite la escena 1 con Gemini")
     gem.si()
     assert gem.fin("Lista la escena. Gasto") and FL.hechas(f)[1].endswith("escena 1.mp4") and len(gem.pide) == 1 and not os.path.exists(os.path.join(f, "clips", "escena 1.mov"))
+    assert gem.fin(".mp4")                                     # que no siga armando cuando empiece otra prueba
     ask("hazme un video de 8 segundos con Gemini de un colibrí en la selva")
     gem.si()
     assert gem.fin("Listo el video de «un colibrí en la selva»") and gem.pide[-1]["response_format"]["duration"] == "8s"

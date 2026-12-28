@@ -1,10 +1,11 @@
 """12.145: «haz la película con Gemini»: Jarvis genera todas las escenas con tu clave de Gemini y arma la película solo.
 
 Es de pago: antes de empezar dice cuánto cuesta como máximo y espera tu «sí»; hay un tope al mes. Una petición que ya salió no se repite sola,
-para no cobrarte dos veces. La lógica está en cinegemini.py. Los nombres globales de Jarvis se usan como J.<nombre>.
+para no cobrarte dos veces. Desde la 12.147 también «con Grok», con el mismo permiso y el mismo tope. La lógica está en cinegemini.py. Los nombres globales de Jarvis se usan como J.<nombre>.
 """
 import json
 import os
+import re
 import subprocess
 import threading
 import time
@@ -17,7 +18,7 @@ import cinegemini as CG
 import flowcine as FL
 from nucleo import J
 
-cg145 = {"busy": False, "stop": False, "n": 0, "de": 0, "titulo": "", "modelo": "", "aid": "", "abre": None}
+cg145 = {"busy": False, "stop": False, "n": 0, "de": 0, "titulo": "", "modelo": "", "ia": "gemini", "aid": "", "abre": None, "pausa": 4}
 _O145 = "CINE"
 _lock145 = threading.Lock()
 
@@ -43,32 +44,104 @@ def _tope145():
         return CG.TOPE
 
 
-def _red145(method, url, payload=None, timeout=60):
+def _cfg145(ia):
+    """La clave de ese servicio, o None."""
+    if ia == "gemini":
+        return J._gemini_for_stt()
+    c = J._ai_cfg({"ai_provider": "xai"})
+    return c if c["key"] else None
+
+
+def _red145(method, url, payload=None, timeout=60, ia="gemini"):
     """Una sola petición, sin reintentos: repetir una generación la cobraría otra vez. → bytes."""
     try:
         J.env_note(method, url, payload)
     except Exception:                                        # noqa: BLE001
         pass
+    c = _cfg145(ia) if ia else None                          # ia="": la descarga del video va sin clave
+    cab = {} if not ia else J._gemini_headers(c) if ia == "gemini" else J._oa_headers(c)
     req = urllib.request.Request(url, method=method, data=json.dumps(payload).encode() if payload is not None else None,
-                                 headers={"Content-Type": "application/json", "User-Agent": f"Jarvis/{J.VERSION}", **J._gemini_headers(J._gemini_for_stt())})
+                                 headers={"Content-Type": "application/json", "User-Agent": f"Jarvis/{J.VERSION}", **cab})
     try:
         with (cg145["abre"] or urllib.request.urlopen)(req, timeout=timeout) as r:
             return r.read()
     except urllib.error.HTTPError as e:
         body = e.read().decode("utf-8", "replace")
         kind, why, msg = J._classify(e.code, body)
-        if e.code == 429 or "billing" in body.lower() or "free tier" in body.lower():
+        if ia != "gemini":
+            if e.code in (402, 403, 429) and re.search(r"credit|spending|billing|balance", body, re.I):
+                why = "tu cuenta de xAI no tiene saldo para videos. Agrégalo en console.x.ai"
+        elif e.code == 429 or "billing" in body.lower() or "free tier" in body.lower():
             why = "Google no aceptó el video: esta API no tiene nivel gratis. Activa la facturación de tu clave en aistudio.google.com, o espera un minuto si ya la tienes"
         raise J.AIError(f"{why}. (HTTP {e.code}: {msg})", code=e.code, raw=body[:800], kind=kind, why=why)
     except (OSError, ValueError) as e:
-        raise J.AIError(f"Se cortó la conexión con Google: {str(e)[:100]}", code=0, kind="net", why="se cortó la conexión con Google")
+        raise J.AIError(f"Se cortó la conexión: {str(e)[:100]}", code=0, kind="net", why=f"se cortó la conexión con {CG.CUENTA.get(ia, 'el servidor del video')}")
 
 
-def cg145_clip(txt, seg, vertical, cal, dst, ref=None):
+def _guarda145(v, dst):
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    tmp = dst[:-4] + ".parte.mp4"
+    with open(tmp, "wb") as f:
+        f.write(v)
+    if cine.media_info(animar.ffmpeg_exe(), tmp)[0] < .5:
+        os.remove(tmp)
+        raise ValueError("el video llegó dañado")
+    os.replace(tmp, dst)
+    return dst
+
+
+def _grok147(txt, seg, vertical, cal, ref, cobro):
+    """El video hecho por Grok. → bytes. Se pide una vez y luego se pregunta si ya está; preguntar no cuesta."""
+    base = J.PROVIDERS["xai"]["base"]
+    for _ in range(2):
+        try:
+            d = json.loads(_red145("POST", f"{base}/videos/generations", CG.cuerpo_grok(txt, seg, vertical, cal, ref), 90, "grok"))
+            break
+        except J.AIError as e:
+            if e.code == 400 and ref:
+                ref = None                                   # no quiso la imagen de referencia: se intenta con la ficha escrita
+                continue
+            if e.kind == "net" or (e.code or 0) >= 500:      # pudo alcanzar a empezar: se cuenta, y no se repite
+                _anota145(cobro)
+            raise
+    _anota145(cobro)
+    rid = str(d.get("request_id") or "")
+    if not re.fullmatch(r"[\w-]{6,100}", rid):
+        raise ValueError("Grok no aceptó la escena")
+    fin, mal = time.time() + 900, 0
+    while True:
+        if J.alto124["on"]:
+            raise ValueError("lo paraste")
+        try:
+            d = json.loads(_red145("GET", f"{base}/videos/{rid}", timeout=40, ia="grok"))
+            mal = 0
+        except (J.AIError, ValueError):
+            mal += 1
+            if mal > 8:
+                raise
+            d = {}
+        st = str(d.get("status") or "pending")
+        if st in ("done", "failed", "expired"):
+            break
+        if time.time() > fin:
+            raise ValueError("Grok tardó más de 15 minutos")
+        time.sleep(cg145["pausa"])
+    real = CG.costo_real(d)
+    if real is not None:
+        _anota145(real - cobro)                              # Grok sí dice cuánto cobró: queda la cifra exacta
+    if st != "done":
+        e = d.get("error") if isinstance(d.get("error"), dict) else {}
+        raise ValueError(f"Grok no pudo hacerla ({str(e.get('message') or e.get('code') or st)[:100]})")
+    return _red145("GET", CG.saca_grok(d), timeout=300, ia="")
+
+
+def cg145_clip(txt, seg, vertical, cal, dst, ref=None, ia="gemini"):
     """Un clip a dst. Anota el gasto. AIError o ValueError si no salió."""
-    base, cobro = J.GEMINI_BASE, CG.costo(seg, cal)
+    base, cobro = J.GEMINI_BASE, CG.costo(seg, cal, ia)
     if _gasto145() + cobro > _tope145() + 1e-6:
         raise ValueError(f"llegaste al tope de video de este mes, {CG.dolares(_tope145())}")
+    if ia == "grok":
+        return _guarda145(_grok147(txt, seg, vertical, cal, ref, cobro), dst)
     mod = cg145["modelo"] or CG.MODELO
     for _ in range(3):                                       # solo se repite lo que Google rechazó sin generar nada
         try:
@@ -104,15 +177,7 @@ def cg145_clip(txt, seg, vertical, cal, dst, ref=None):
                 raise ValueError("Google no pudo entregar el video")
             time.sleep(3)
         v = _red145("GET", f"{base}/files/{v}:download?alt=media", timeout=300)
-    os.makedirs(os.path.dirname(dst), exist_ok=True)
-    tmp = dst[:-4] + ".parte.mp4"
-    with open(tmp, "wb") as f:
-        f.write(v)
-    if cine.media_info(animar.ffmpeg_exe(), tmp)[0] < .5:
-        os.remove(tmp)
-        raise ValueError("el video llegó dañado")
-    os.replace(tmp, dst)
-    return dst
+    return _guarda145(v, dst)
 
 
 def _cuadro145(clip):
@@ -138,12 +203,13 @@ def cg145_stop():
 
 
 def cg145_jobs():
-    return [{"t": f"Gemini genera la escena {cg145['n']} ({cg145['de']} en total) de «{cg145['titulo']}»", "s": -1, "paso": "Di «cancela la película con Gemini» para parar"}] if cg145["busy"] and cg145["de"] else []
+    return [{"t": f"{CG.NOMBRE[cg145['ia']]} genera la escena {cg145['n']} ({cg145['de']} en total) de «{cg145['titulo']}»", "s": -1, "paso": f"Di «cancela la película con {CG.NOMBRE[cg145['ia']]}» para parar"}] if cg145["busy"] and cg145["de"] else []
 
 
-def _hace145(folder, g, cuales, cal):
+def _hace145(folder, g, cuales, cal, ia="gemini"):
     from nucleo import flow144
-    cg145.update(busy=True, stop=False, de=len(cuales), titulo=g["titulo"])
+    yo = CG.NOMBRE[ia]
+    cg145.update(ia=ia, busy=True, stop=False, de=len(cuales), titulo=g["titulo"])
     antes, bien, mal = _gasto145(), 0, []
     try:
         for n in cuales:
@@ -152,7 +218,7 @@ def _hace145(folder, g, cuales, cal):
             cg145["n"], sc = n, g["escenas"][n - 1]
             listas = FL.hechas(folder)
             try:
-                nue = cg145_clip(CG.texto_escena(g, sc), sc["segundos"], bool(g.get("vertical")), cal, os.path.join(folder, "clips", f"nueva{n}", "x.mp4"), _referencia145(g, sc, listas))
+                nue = cg145_clip(CG.texto_escena(g, sc), sc["segundos"], bool(g.get("vertical")), cal, os.path.join(folder, "clips", f"nueva{n}", "x.mp4"), _referencia145(g, sc, listas) if ia == "gemini" or cal == "alta" else None, ia)
                 if listas.get(n):
                     os.remove(listas[n])
                 os.replace(nue, os.path.join(folder, "clips", f"escena {n}.mp4"))
@@ -173,10 +239,10 @@ def _hace145(folder, g, cuales, cal):
     gasto = f"Gasto estimado, como máximo: {CG.dolares(_gasto145() - antes)}."
     fa = [k for k in range(1, len(g["escenas"]) + 1) if k not in FL.hechas(folder)]
     if cg145["stop"] or J.alto124["on"]:
-        J.notify(f"Paré la película. Alcancé a generar {bien} escena(s). {gasto} «Sigue la película con Gemini» hace las que faltan.", _O145)
+        J.notify(f"Paré la película. Alcancé a generar {bien} escena(s). {gasto} «Sigue la película con {yo}» hace las que faltan.", _O145)
         return
     if mal or fa:
-        J.notify(f"Generé {bien} de {len(cuales)} escena(s). " + "".join(f"La {n} no salió: {w}. " for n, w in mal[:3]) + f"{gasto} Con «sigue la película con Gemini» hago las que faltan, o di «arma la película» con lo que hay.", _O145)
+        J.notify(f"Generé {bien} de {len(cuales)} escena(s). " + "".join(f"La {n} no salió: {w}. " for n, w in mal[:3]) + f"{gasto} Con «sigue la película con {yo}» hago las que faltan, o di «arma la película» con lo que hay.", _O145)
         return
     J.notify(f"{'Lista la escena' if bien == 1 else f'Listas las {bien} escenas'}. {gasto} Armo la película.", _O145)
     J.cine_state["last"] = folder
@@ -188,10 +254,11 @@ def _no145():
     J.reply("Listo, no genero nada y no se cobra.", _O145)
 
 
-def _puede145(usd):
+def _puede145(usd, ia="gemini"):
     """El motivo por el que no se puede, o ""."""
-    if not J._gemini_for_stt():
-        return "Falta la clave de Gemini en Ajustes, sección Inteligencia artificial."
+    if not _cfg145(ia):
+        return "Falta la clave de Gemini en Ajustes, sección Inteligencia artificial." if ia == "gemini" else \
+            "Falta la clave de Grok. Créala en console.x.ai, agrégale saldo y pégala en Ajustes, sección Inteligencia artificial, proveedor Grok. Después puedes volver a tu IA de siempre."
     if not animar.ffmpeg_exe():
         return "Me falta el componente de video. Actualiza Jarvis o ejecuta instalar.bat."
     if J.is_offline():
@@ -200,18 +267,18 @@ def _puede145(usd):
         return f"Ya estoy generando «{cg145['titulo']}». Te aviso al terminar."
     if _gasto145() + usd > _tope145() + 1e-6:
         return (f"Eso puede costar hasta {CG.dolares(usd)} y tu tope de video es de {CG.dolares(_tope145())} al mes (llevas {CG.dolares(_gasto145())}). "
-                "Súbelo con «pon el tope de video en 10 dólares», pídela «en 360p» o haz menos escenas.")
+                "Súbelo con «pon el tope de video en 10 dólares», pídela «en calidad baja» o haz menos escenas.")
     return ""
 
 
-def _pide145(titulo, usd, cal, detalle, fn):
+def _pide145(titulo, usd, cal, detalle, fn, ia="gemini"):
     """El permiso, con el precio. Uno pendiente a la vez."""
     if cg145["aid"]:
         J.resolve_approval(cg145["aid"], False, "reemplazada")
 
     def si():
         cg145["aid"] = ""
-        no = _puede145(usd)
+        no = _puede145(usd, ia)
         if no:
             J.notify(no, _O145)
             return
@@ -222,16 +289,16 @@ def _pide145(titulo, usd, cal, detalle, fn):
             cg145["aid"] = ""
             _no145()
     it = J.request_approval("gasto", titulo, detalle, si, nega, 900,
-                            say=f"{titulo}. Con tu clave de Gemini, en {cal}, cuesta hasta {CG.dolares(usd)} de tu cuenta de Google. ¿La genero? Di «sí» o «no».")
+                            say=f"{titulo}. Con tu clave de {CG.NOMBRE[ia]}, en {CG.dice_cal(ia, cal)}, cuesta hasta {CG.dolares(usd)} de tu cuenta de {CG.CUENTA[ia]}. ¿La genero? Di «sí» o «no».")
     cg145["aid"] = it["id"]
 
 
-def cg145_pide(cal="720p", solo=0):
+def cg145_pide(cal="720p", solo=0, ia="gemini"):
     """Pide permiso para las escenas que faltan (o una sola)."""
     from nucleo import flow144
-    p = flow144._carga144()
+    p, yo = flow144._carga144(), CG.NOMBRE[ia]
     if not p:
-        J.reply("Todavía no hay ninguna película. Dime «crea un cortometraje sobre el ciclo del agua para quinto con Gemini».", _O145)
+        J.reply(f"Todavía no hay ninguna película. Dime «crea un cortometraje sobre el ciclo del agua para quinto con {yo}».", _O145)
         return
     folder, g = p
     if solo > len(g["escenas"]):
@@ -240,31 +307,32 @@ def cg145_pide(cal="720p", solo=0):
     listas = FL.hechas(folder)
     cuales = [solo] if solo else [x["n"] for x in g["escenas"] if x["n"] not in listas]
     if not cuales:
-        J.reply(f"«{g['titulo']}» ya tiene todas las escenas. Di «arma la película» o «repite la escena 3 con Gemini».", _O145)
+        J.reply(f"«{g['titulo']}» ya tiene todas las escenas. Di «arma la película» o «repite la escena 3 con {yo}».", _O145)
         return
     segs = sum(g["escenas"][n - 1]["segundos"] for n in cuales)
-    usd = CG.costo(segs, cal)
-    no = _puede145(usd)
+    usd = CG.costo(segs, cal, ia, len(cuales))
+    no = _puede145(usd, ia)
     if no:
         J.reply(no, _O145)
         return
     que = f"La escena {solo} de «{g['titulo']}»" if solo else f"«{g['titulo']}», {len(cuales)} {'escena' if len(cuales) == 1 else 'escenas'} y {segs} segundos"
-    _pide145(que, usd, cal, f"Modelo {cg145['modelo'] or CG.MODELO}. Este mes llevas {CG.dolares(_gasto145())} de {CG.dolares(_tope145())}.",
-             lambda: J.start_job("Generando la película con Gemini", lambda: _hace145(folder, g, cuales, cal), "cine-gemini"))
+    _pide145(que, usd, cal, f"Modelo {ia == 'gemini' and cg145['modelo'] or CG.modelo(ia, cal)}. Este mes llevas {CG.dolares(_gasto145())} de {CG.dolares(_tope145())}.",
+             lambda: J.start_job(f"Generando la película con {yo}", lambda: _hace145(folder, g, cuales, cal, ia), "cine-gemini"), ia)
 
 
 def _clip145(o, tema):
-    usd = CG.costo(o["seg"], o["cal"])
-    no = _puede145(usd)
+    ia = o["ia"]
+    usd = CG.costo(o["seg"], o["cal"], ia)
+    no = _puede145(usd, ia)
     if no:
         J.reply(no, _O145)
         return
 
     def work():
-        cg145.update(busy=True, stop=False, n=1, de=1, titulo=tema[:50])
+        cg145.update(ia=ia, busy=True, stop=False, n=1, de=1, titulo=tema[:50])
         try:
             out = os.path.join(J.settings["output_dir"], "Videos", "IA", animar.safe_name(tema)[:50] + time.strftime(" %Y-%m-%d %H%M%S") + ".mp4")
-            cg145_clip(f"{tema}. Sin texto ni letreros en la imagen.", o["seg"], o["vertical"], o["cal"], out)
+            cg145_clip(f"{tema}. Sin texto ni letreros en la imagen.", o["seg"], o["vertical"], o["cal"], out, ia=ia)
         except J.AIError as e:
             J.notify(f"No pude hacer el video: {e.why}.", _O145)
             return
@@ -277,22 +345,22 @@ def _clip145(o, tema):
         J.ar124.update(hits=[out], t=time.time())
         J._open_doc(out)
         J.notify(f"Listo el video de «{tema[:60]}», con sonido. Gasto estimado, como máximo: {CG.dolares(usd)}. Quedó en Videos, IA.", _O145)
-    _pide145(f"Un video de {o['seg']} segundos de «{tema[:60]}»", usd, o["cal"], "", lambda: J.start_job("Generando el video con Gemini", work, "video-gemini"))
+    _pide145(f"Un video de {o['seg']} segundos de «{tema[:60]}»", usd, o["cal"], "", lambda: J.start_job(f"Generando el video con {CG.NOMBRE[ia]}", work, "video-gemini"), ia)
 
 
 def cinegemini145_voice(text, t):
     o = CG.orden(t)
     if not o:
         return False
-    q = o["q"]
+    q, ia = o["q"], o["ia"]
     if q == "para":
-        J.reply("Paro después de la escena que está en curso, porque Google ya la empezó." if cg145_stop() else "No estoy generando ninguna película con Gemini.", _O145)
+        J.reply("Paro después de la escena que está en curso, porque ya empezó y se cobra." if cg145_stop() else "No estoy generando ninguna película.", _O145)
     elif q == "gasto":
-        J.reply(f"Este mes llevas, como máximo, {CG.dolares(_gasto145())} en videos con Gemini, de un tope de {CG.dolares(_tope145())}. Es mi cuenta; la factura exacta está en aistudio.google.com.", _O145)
+        J.reply(f"Este mes llevas, como máximo, {CG.dolares(_gasto145())} en videos con Gemini y Grok, de un tope de {CG.dolares(_tope145())}. Es mi cuenta; la factura exacta está en aistudio.google.com y console.x.ai.", _O145)
     elif q == "tope":
         J.settings["gemini_video_cap"] = o["usd"]
         J.save_settings_file()
-        J.reply(f"El tope de video con Gemini queda en {o['usd']} dólares al mes.", _O145)
+        J.reply(f"El tope de video, entre Gemini y Grok, queda en {o['usd']} dólares al mes.", _O145)
     elif q == "costo":
         from nucleo import flow144
         p = flow144._carga144()
@@ -300,6 +368,11 @@ def cinegemini145_voice(text, t):
             J.reply("Todavía no hay ninguna película.", _O145)
             return True
         s = sum(x["segundos"] for x in p[1]["escenas"])
+        if ia == "grok":
+            k = len(p[1]["escenas"])
+            J.reply(f"«{p[1]['titulo']}» completa, {s} segundos: {CG.dolares(CG.costo(s, '480p', ia))} en 480p, {CG.dolares(CG.costo(s, '720p', ia))} en 720p o {CG.dolares(CG.costo(s, 'alta', ia, k))} en calidad alta, "
+                    "que además mantiene mejor los personajes.", _O145)
+            return True
         J.reply(f"«{p[1]['titulo']}» completa, {s} segundos: hasta {CG.dolares(CG.costo(s, '720p'))} en 720p o {CG.dolares(CG.costo(s, '360p'))} en 360p. Con Flow puedes hacerla con tus créditos gratis.", _O145)
     elif q == "clip":
         from collage import _tal_cual
@@ -307,7 +380,7 @@ def cinegemini145_voice(text, t):
     elif J.cine_state["busy"]:
         J.reply(f"Estoy trabajando en «{J.cine_state['titulo']}». Apenas termine, repítemelo.", _O145)
     else:
-        cg145_pide(o["cal"], o["n"])
+        cg145_pide(o["cal"], o["n"], ia)
     return True
 
 

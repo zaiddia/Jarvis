@@ -157,6 +157,13 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Videos y películas con Grok (v12.147)
+
+- **«Haz la película con Grok»**, «crea un cortometraje sobre el ciclo del agua para quinto con Grok», «hazme un video de 6 segundos con Grok de un colibrí», «repite la escena 3 con Grok». Funciona igual que con Gemini: dice el precio, espera tu «sí» y arma la película solo.
+- **Precios de xAI en diciembre de 2026, por segundo.** Normal (Grok Imagine Video 1.5 Lite, 720p): 0,03 dólares. «En calidad baja» (480p): 0,02. «En calidad alta» (el 1.5 completo, 720p): 0,14, y mantiene mejor los personajes, porque cada escena recibe un cuadro de una anterior; el Lite solo lee su descripción.
+- **La clave.** Se crea en console.x.ai, necesita saldo y se pega en *Ajustes › IA*, proveedor Grok. El tope mensual es uno solo para Gemini y Grok.
+- Grok cambió la dirección de su servicio a `api.grok.com`; Jarvis ya usa la nueva, también para conversar.
+
 ## Aplicaciones con Lovable (v12.146)
 
 - **«Crea en Lovable una aplicación para practicar fracciones».** Jarvis convierte la idea en una instrucción completa (pantallas, reglas, ejemplos y aspecto) y abre Lovable con el texto ya escrito. Tú la revisas y pulsas enviar con tu cuenta; ahí empieza a construir y gasta créditos. No necesita clave.

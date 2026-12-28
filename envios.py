@@ -11,7 +11,7 @@ SERVICES = [
     (r"generativelanguage\.googleapis|aiplatform\.googleapis", "Gemini (Google)"),
     (r"api\.openai\.com", "ChatGPT (OpenAI)"), (r"api\.anthropic\.com", "Claude (Anthropic)"),
     (r"integrate\.api\.nvidia|ai\.api\.nvidia", "NVIDIA"), (r"api\.deepseek", "DeepSeek"), (r"api\.moonshot", "Kimi"),
-    (r"api\.mistral", "Mistral"), (r"api\.groq", "Groq"), (r"openrouter\.ai", "OpenRouter"), (r"api\.x\.ai", "Grok (xAI)"),
+    (r"api\.mistral", "Mistral"), (r"api\.groq", "Groq"), (r"openrouter\.ai", "OpenRouter"), (r"api\.x\.ai|\.grok\.com|vidgen\.x\.ai", "Grok (xAI)"),
     (r"api\.z\.ai|bigmodel\.cn", "Z.ai (GLM)"), (r"sensenova", "SenseNova"), (r"iteracompute", "IteraCompute"), (r"onerouter\.pro|infron\.ai", "Infron"), (r"inferway\.ai", "Inferway"),
     (r"api\.fish\.audio", "Fish Audio (voz)"), (r"api\.telegram\.org", "Telegram"), (r"googleapis\.com", "Google"),
     (r"arasaac", "ARASAAC"), (r"huggingface", "Hugging Face (descargas)"), (r"github", "GitHub (descargas)"),

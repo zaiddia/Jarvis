@@ -1307,6 +1307,7 @@ def clear_memory():
 
 # Resumen de todo lo que Jarvis sabe hacer (para mostrarlo en Ajustes › Acerca de).
 CAPABILITIES = [
+    ("Cortometrajes solos con Grok, de pago (12.147)", ["¿cuánto cuesta la película con Grok?", "haz la película con Grok", "crea un cortometraje sobre el ciclo del agua para quinto con Grok", "(mejor calidad) haz la película con Grok en calidad alta"]),
     ("Aplicaciones con Lovable (12.146)", ["crea en Lovable una aplicación para practicar fracciones", "abre Lovable", "repite la instrucción de Lovable"]),
     ("Cortometrajes solos con la API de Gemini, de pago (12.145)", ["¿cuánto cuesta la película con Gemini?", "haz la película con Gemini en 360p", "crea un cortometraje sobre el ciclo del agua para quinto con Gemini", "(una sola) repite la escena 3 con Gemini",
                                                                    "¿cuánto llevo gastado en videos?", "pon el tope de video en 5 dólares"]),
