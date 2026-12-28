@@ -76,14 +76,14 @@ _DIARY_RE = re.compile(r"\b(?:que hice|que hicimos|que he hecho|resum\w* (?:de )
 
 
 _SPEED_RE = re.compile(r"\b(?:(?:que tan|cuan) (?:rapido|lento)(?!\s+(?:esta|va|anda|es|funciona)\s+(?:el |mi |la )?(?:internet|wifi|red|conexion|pc|computador|equipo|portatil))|cuanto tardas|cuanto te demoras|"
-                       r"por que tardas|por que te demoras|por que eres tan lento|tiempo de respuesta|"
+                       r"por que (?:estas |te )?(?:tardas|tardando|tardaste|demoras|demorando|demoraste)|por que (?:eres|estas) tan lent[oa]|tiempo de respuesta|"
                        r"velocidad de respuesta|eres lento)\b")
 
 
 def speed_voice(text, t):
     if not J._SPEED_RE.search(t):
         return False
-    J.reply(rapidez.spoken(rapidez.summary()), "TIEMPOS")
+    J.reply(rapidez.answer(), "TIEMPOS")
     return True
 
 

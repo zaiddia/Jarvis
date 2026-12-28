@@ -62,6 +62,22 @@ def ai_note(what, cfg, secs, messages=None):
 
 
 last_ai = []
+_stuck = deque(maxlen=30)
+
+
+def stuck(name, secs):
+    """12.150: esa IA se quedó sin contestar y hubo que pasar a otra."""
+    _stuck.append((time.time(), name, secs))
+
+
+def stuck_text(now=None):
+    """Lo de las últimas 3 horas: «Gemini se quedó sin contestar 2 veces y respondí con otra»."""
+    now = now or time.time()
+    c = {}
+    for t, n, _ in _stuck:
+        if now - t < 3 * 3600:
+            c[n] = c.get(n, 0) + 1
+    return " ".join(f"{n} se quedó sin contestar {k} {'vez' if k == 1 else 'veces'} en las últimas 3 horas; cuando pasa, pruebo con otra." for n, k in c.items())
 
 
 def finish_without_voice():
@@ -129,6 +145,12 @@ TIPS = {
 }
 
 
+def answer():
+    """12.150: lo de siempre o, si solo has escrito, al menos lo que tardó la IA."""
+    s = summary()
+    return spoken(s) if s else " ".join(x for x in (ai_detail(last_ai[-1:]), stuck_text()) if x) or spoken(s)
+
+
 def spoken(s):
     if not s:
         return "Aún no he medido ninguna respuesta. Pregúntame algo y vuelve a preguntarme."
@@ -140,4 +162,6 @@ def spoken(s):
         txt += " " + ai_detail(s["ia"])
     if s["total"] > SLOW_TOTAL and s.get("lenta") in TIPS:
         txt += " Para ir más rápido: " + TIPS[s["lenta"]] + "."
+    if stuck_text():
+        txt += " " + stuck_text()
     return txt

@@ -90,6 +90,16 @@ def _host(url):
     return urllib.parse.urlsplit(url).netloc or url
 
 
+# 12.150: cuánto se espera a que una IA de internet empiece a contestar antes de preguntarle a otra. Antes eran 3 minutos.
+WAIT_TALK, WAIT_ORDER, WAIT_LAST = 10, 20, 60
+
+
+def _lenta(url):
+    e = J.AIError(f"{J._host(url)} tardó demasiado en responder.", code=0, kind="net", why="el servicio tardó demasiado en responder")
+    e.lenta = True
+    return e
+
+
 def _http(method, url, headers=None, payload=None, timeout=120, stream=False):
     """Petición HTTP con errores traducidos. Nunca incluye la URL completa en los mensajes
     (podría llevar una clave)."""
@@ -112,11 +122,12 @@ def _http(method, url, headers=None, payload=None, timeout=120, stream=False):
         kind, why, msg = J._classify(e.code, body)
         raise J.AIError(f"{why}. (HTTP {e.code}: {msg})", code=e.code, raw=body[:800], kind=kind, why=why)
     except urllib.error.URLError as e:
+        if isinstance(e.reason, TimeoutError):
+            raise _lenta(url)
         raise J.AIError(f"Sin conexión con {J._host(url)}: {e.reason}. Revisa tu internet.",
                       code=0, kind="net", why=f"no hay conexión con {J._host(url)}. Revisa tu internet")
     except (TimeoutError, socket.timeout):
-        raise J.AIError(f"{J._host(url)} tardó demasiado en responder.", code=0, kind="net",
-                      why="el servicio tardó demasiado en responder")
+        raise _lenta(url)
     if stream:
         return r
     with r:
@@ -153,6 +164,7 @@ def _post(url, headers, payload, optional=(), timeout=180, stream=False):
     modo JSON, «pensamiento»...), lo quita y reintenta una vez. 12.49: y lo recuerda, para no
     perder una petición en cada respuesta."""
     key = (J._host(url), str((payload or {}).get("model", "")) if isinstance(payload, dict) else "")
+    timeout = min(timeout, getattr(J._tl, "wait150", 0) or timeout)      # 12.150
     for p in _rejected.get(key, ()):
         payload = J._drop_path(payload, p)
     try:
@@ -178,6 +190,7 @@ def _post(url, headers, payload, optional=(), timeout=180, stream=False):
 
 def _sse_lines(resp):
     """Recorre las líneas «data: ...» de una respuesta en streaming (SSE)."""
+    J._tl.resp150 = resp
     with resp:
         for raw in resp:
             line = raw.decode("utf-8", "replace").strip()
@@ -635,6 +648,61 @@ def _ensure_model(cfg):
     return J._switch_model(cfg, best, "no había ninguno elegido")
 
 
+def _primera(it):
+    """Espera la primera palabra (el servicio puede abrir la conexión y quedarse callado). → el mismo flujo, completo."""
+    try:
+        first = next(it)
+    except StopIteration:
+        return iter(())
+    except (TimeoutError, socket.timeout):
+        raise _lenta("https://" + "la IA")
+    try:                                               # ya empezó: una pausa a mitad de la respuesta no la corta
+        J._tl.resp150.fp.raw._sock.settimeout(WAIT_LAST)
+    except AttributeError:
+        pass
+
+    def todo():
+        yield first
+        yield from it
+    return todo()
+
+
+def _sin_colgarse(cfg, fn, wait):
+    """12.150: si la IA no empieza a contestar en «wait» segundos, contesta otra (tu respaldo, u otro modelo de la misma
+    cuenta). Si no hay otra que pueda, se le vuelve a preguntar a la tuya con más paciencia."""
+    if J._is_local_ai(cfg) or cfg.get("heavy") or cfg.get("code") or cfg["spec"].get("thinks") or getattr(J._tl, "think", "") == "high":
+        return J._with_fallback(cfg, fn)               # las que piensan a fondo sí tardan: es normal
+    antes = getattr(J._tl, "wait150", 0)
+    J._tl.wait150 = wait
+    t0 = time.time()
+    try:
+        return J._with_fallback(cfg, fn)
+    except J.AIError as e:
+        if not getattr(e, "lenta", False):
+            raise
+        J.rapidez.stuck(cfg["label"], time.time() - t0)
+        J.c73_mark(cfg, "server")                      # las siguientes van directo a la que responde
+        for bk in J.c73_backups(cfg):
+            if J._is_local_ai(bk):
+                J._tl.wait150 = 0
+            J.log_terminal(f"{cfg['label']} lleva {time.time() - t0:.0f} s sin contestar; respondo con {bk['label']}.", "IA")
+            try:
+                return fn(J._ensure_model(bk))
+            except J.AIError as e2:
+                J.c73_mark(bk, "server" if getattr(e2, "lenta", False) else e2.kind)
+            finally:
+                J._tl.wait150 = wait
+        try:
+            return J._try_other_models(cfg, fn, e, tries=1)
+        except J.AIError:
+            pass
+        J.log_terminal(f"{cfg['label']} no contesta y no hay otra IA lista; espero un poco más.", "IA")
+        J._tl.wait150 = WAIT_LAST
+        return fn(J._ensure_model(cfg))
+    finally:
+        J._tl.wait150 = antes
+
+
 def _with_fallback(cfg, fn):
     """Ejecuta fn(cfg). Si el modelo no existe o la cuenta no tiene acceso (p. ej. Gemini 2.5
     con claves nuevas), cambia solo al mejor modelo disponible y reintenta."""
@@ -900,7 +968,9 @@ def ai_chat(messages, json_mode=False, max_tokens=None):
         J._need_key(cfg)
         try:
             t0 = time.time()
-            out = J._with_fallback(cfg, lambda c: J._cloud_chat(c, messages, json_mode, max_tokens=max_tokens))
+            pide = lambda c: J._cloud_chat(c, messages, json_mode, max_tokens=max_tokens)      # noqa: E731
+            corta = json_mode and (max_tokens or 1024) <= 1024       # 12.150: entender una orden; lo largo sí puede tardar
+            out = _sin_colgarse(cfg, pide, WAIT_ORDER) if corta else J._with_fallback(cfg, pide)
             J.rapidez.ai_note("entender la orden" if json_mode and (max_tokens or 999) <= 300 else
                               "trabajo largo" if cfg.get("heavy") else "responder", cfg, time.time() - t0, messages)
             J.usage_add(cfg, messages, out)
@@ -1581,7 +1651,7 @@ def _stream_chunks(cfg, msgs):
     if cfg["kind"] != "ollama":
         J._need_key(cfg)
         t0 = time.time()
-        it = J._with_fallback(cfg, lambda c: J._cloud_stream(c, msgs))
+        it = _sin_colgarse(cfg, lambda c: _primera(J._cloud_stream(c, msgs)), WAIT_TALK)
 
         def timed():                                   # 12.49: cuánto tardó en llegar la primera palabra
             first = True

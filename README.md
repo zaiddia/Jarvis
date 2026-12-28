@@ -157,6 +157,11 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Si la IA no contesta, responde otra (v12.150)
+- Si la IA de internet no empieza a contestar en **10 segundos**, Jarvis pregunta a tu IA de respaldo (o a otro modelo de la misma cuenta). Antes podía esperar hasta 3 minutos. Las siguientes preguntas van directo a la que sí responde durante un rato.
+- Si no hay otra IA lista, vuelve a preguntarle a la tuya con más paciencia. Las que piensan a fondo y los trabajos largos no se cortan.
+- «¿Por qué estás tardando tanto?» dice cuánto tardó, con qué IA, y si alguna se quedó sin contestar. Ahora también sirve si solo has escrito.
+
 ## Ajustes ordenados, claves de IA y servicio de video (v12.149)
 - **Claves de IA**: todas las claves en una sección, separadas en gratis, de pago y sin censura. Cada una dice si está guardada o falta, y tiene «Probar», «Borrar» y «Conseguir la clave».
 - **Imágenes y video**: escoges con qué servicio se hace «haz la película» cuando no nombras ninguno (Flow, Agnes, Meta AI, Qwen, Grok o Gemini), la calidad de siempre de Grok y Gemini, el tope de gasto del mes y el enlace de tu proyecto de Flow.
