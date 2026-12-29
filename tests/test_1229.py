@@ -65,7 +65,8 @@ def test_una_sola_pasada_por_frase(nl, ask):
     assert len(calls) == 1                                                # la de antes no se repite al final
 
 
-def test_segundo_intento(nl, jv, ask):
+def test_segundo_intento(nl, jv, ask, monkeypatch):
+    monkeypatch.setattr(jv, "cotidiano154", lambda *a, **k: False)            # 12.154: esa frase ya va directo; aquí se prueba el camino de la IA
     calls, answers, _ = nl
     answers.extend([{"tipo": "orden", "orden": "registra un gasto mercado 85000", "seguro": True},
                     {"tipo": "orden", "orden": "gasté 85 mil en mercado", "seguro": True}])

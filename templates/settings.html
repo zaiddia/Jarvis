@@ -822,6 +822,33 @@
         <textarea class="inp" id="f-copilot-ctx" rows="2" data-key="copilot_context"></textarea>
       </div>
     </div>
+    <div class="sgroup" id="g-escribir-y-recordar">
+      <div class="group">Autocompletar y memoria de pantalla</div>
+      <div class="field">
+        <div class="ft"><label for="f-suggest">Autocompletar en cualquier programa</label><p>Cuando paras de escribir, te muestra cómo sigue la frase y <b>Tab</b> la acepta. Lee solo lo que está antes del cursor; si no se parece a algo que ya escribiste, ese trozo va a tu IA. No aparece en claves, bancos, Excel ni programación. Por voz: «activa el autocompletado».</p></div>
+        <label class="switch"><input type="checkbox" id="f-suggest" data-key="suggest_on"><span></span></label>
+      </div>
+      <div class="field">
+        <div class="ft"><label for="f-suggest-n">Consultas a la IA al día para autocompletar</label><p>Al llegar al tope sigue completando con tus propias frases, sin gastar cuota.</p></div>
+        <div class="range"><input type="range" id="f-suggest-n" min="0" max="1000" step="50" data-key="suggest_daily"><output></output></div>
+      </div>
+      <div class="field stack">
+        <div class="ft"><label for="f-suggest-x">Programas donde no quieres que complete</label><p>Separados por comas. Ej.: chrome, notepad.</p></div>
+        <input class="inp" type="text" id="f-suggest-x" data-key="suggest_exclude">
+      </div>
+      <div class="field">
+        <div class="ft"><label for="f-seen">Recordar lo que veo en la pantalla</label><p>Anota título, dirección y algo del texto de lo que abres, solo en este equipo, para contestarte «¿dónde vi…?». Sin imágenes, y sin bancos, claves, correos, chats, salud ni ventanas privadas.</p></div>
+        <label class="switch"><input type="checkbox" id="f-seen" data-key="seen_on"><span></span></label>
+      </div>
+      <div class="field">
+        <div class="ft"><label for="f-seen-d">Cuántos días lo guarda</label><p>Lo más viejo se borra solo.</p></div>
+        <div class="range"><input type="range" id="f-seen-d" min="1" max="180" step="1" data-key="seen_days" data-unit=" días"><output></output></div>
+      </div>
+      <div class="field stack">
+        <div class="ft"><label for="f-seen-x">Lo que nunca debe anotar</label><p>Programas, sitios o palabras del título, separados por comas.</p></div>
+        <input class="inp" type="text" id="f-seen-x" data-key="seen_exclude">
+      </div>
+    </div>
     <div class="sgroup" id="g-vision-de-pantalla">
       <div class="group">Visión de pantalla</div>
       <div class="field stack">

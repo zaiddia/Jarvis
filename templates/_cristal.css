@@ -72,7 +72,7 @@ html[data-look="stark"][data-win] ::-webkit-scrollbar-thumb:hover { background: 
 /* ---------------------------------------------------------------- láminas de vidrio */
 html[data-look="stark"][data-win] :is(.card, .box, .panel, .sum, .prj, .dev, .out, .glass, .check, .sgroup, .tile), html[data-look="stark"][data-win="debate"] .who,
 html[data-look="stark"][data-win="aplicaciones"] .hero, html[data-look="stark"][data-win="lab"] .ctl, html[data-look="stark"][data-win="guia"] .g, html[data-look="stark"][data-win="conectar"] .step,
-html[data-look="stark"][data-win="aventura"] aside, html[data-look="stark"]:is([data-win="centro"], [data-win="envios"]) .c, html[data-look="stark"][data-win="sensores"] :is(.val, #chart) {
+html[data-look="stark"][data-win="aventura"] aside, html[data-look="stark"]:is([data-win="centro"], [data-win="envios"], [data-win="repaso"], [data-win="bandeja"], [data-win="vistos"], [data-win="flujos"]) .c, html[data-look="stark"][data-win="sensores"] :is(.val, #chart) {
   background: var(--luz), var(--vid); border: 1px solid var(--canto); border-radius: 20px; clip-path: none; box-shadow: var(--relieve); }
 html[data-look="stark"][data-win] :is(.sum, .tile, .dev, .ctl, .out) { border-radius: 16px; }
 html[data-look="stark"][data-win] :is(.card, .sum, .tile, .dev, .prj):hover { border-color: rgba(var(--a-rgb), .5); }

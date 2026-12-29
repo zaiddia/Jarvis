@@ -397,7 +397,7 @@ def chance(t, raw=None, rng=None):
             lo, hi = hi, lo
         return f"El {rng.randint(lo, hi)}." + ("" if a and b else " (Entre 1 y 100.)")
     m = _ELIGE.match(t)
-    if m:
+    if m and not re.match(r"(?:todo|la fila|la columna|el parrafo|el texto|el archivo)\b", m.group(1)):      # 12.154: «selecciona todo y cópialo» no es un sorteo
         src = raw if raw else m.group(1)
         mm = re.search(r"(?:escoge|elige|decide|sortea|selecciona)(?:me)?(?: tú| tu| al azar| uno| una)*(?: entre| de)?:?\s+(.+)$", src, re.I)
         body = (mm.group(1) if mm else m.group(1)).strip(" .?!¿¡")

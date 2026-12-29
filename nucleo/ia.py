@@ -1377,6 +1377,13 @@ def clear_memory():
 
 # Resumen de todo lo que Jarvis sabe hacer (para mostrarlo en Ajustes › Acerca de).
 CAPABILITIES = [
+    ("Enséñame con tus palabras (12.154)", ["cuando te diga «me voy», apaga la música y bloquea el equipo", "no era eso, quería que abrieras Word", "¿qué no me entendiste?", "¿qué te he enseñado?"]),
+    ("Repaso de cada noche (12.154)", ["haz tu repaso", "¿cómo amaneciste?"]),
+    ("Autocompletar en cualquier programa (12.154)", ["activa el autocompletado", "no autocompletes en Chrome", "¿cómo funciona el autocompletado?"]),
+    ("Lo que viste en la pantalla (12.154)", ["activa la memoria de pantalla", "¿dónde estaba la página de fracciones que abrí el martes?", "¿qué estaba viendo ayer a las 3?", "borra lo que viste hoy"]),
+    ("Una sola bandeja (12.154)", ["abre mi bandeja", "¿quién me ha escrito hoy?", "lee los mensajes de WhatsApp"]),
+    ("Automatizaciones que se ven (12.154)", ["cuando llegue un correo de la coordinadora, guárdalo, resúmelo y avísame al celular", "cuando se descargue un PDF, muévelo a la carpeta Talleres", "15 minutos antes de cada clase, abre la lista de asistencia", "abre mis automatizaciones"]),
+    ("Encontrar el celular (12.154)", ["¿dónde está mi celular?", "(cuando suene) ya lo encontré", "abre el localizador"]),
     ("Videos .mp4 con Antigravity (12.153)", ["crea con Antigravity un video de 40 segundos sobre el ciclo del agua", "conviértelo en video", "pasa la animación a mp4"]),
     ("Ver lo último que hice (12.152)", ["muéstramelo", "quiero ver el video que hizo Antigravity", "muéstrame lo que hiciste", "¿dónde quedó el video?"]),
     ("Películas gratis con Agnes, Meta AI y Qwen (12.148)", ["haz la película gratis", "crea un cortometraje sobre el ciclo del agua para quinto con Agnes", "lleva la película a Meta AI", "lleva la película a Qwen", "(un clip suelto) hazme un video de 5 segundos con Agnes de un colibrí"]),

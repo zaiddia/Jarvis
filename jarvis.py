@@ -65,7 +65,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.153"
+VERSION = "12.154"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1087,6 +1087,14 @@ DEFAULT_SETTINGS = {
     "battery_alerts": True,        # 12.9: avisar con la batería baja
     "battery_low": 20,
     "gemini_video_cap": 5,                      # 12.145: dólares al mes, como máximo, en videos con las API de Gemini y Grok
+    "daily_check": True,           # 12.154: el repaso de cada noche
+    "suggest_on": False,           # 12.154: autocompletar en cualquier programa
+    "suggest_daily": 200,          # …como mucho tantas consultas a la IA al día
+    "suggest_exclude": "",         # …programas donde no
+    "seen_on": False,              # 12.154: la memoria de lo que viste en pantalla
+    "seen_days": 30,
+    "seen_exclude": "",
+    "inbox_chats": False,          # 12.154: WhatsApp y otros chats en la bandeja (de las notificaciones de Windows)
     "video_service": "flow",                    # 12.149: con quién se hace «haz la película» si no lo dices
     "video_grok": "720p",                       # 12.149: calidad de siempre de cada servicio de pago
     "video_gemini": "720p",
@@ -1159,6 +1167,7 @@ AI_SETTING_KEYS = ({"ai_provider", "ollama_host", "ollama_model", "openai_base_u
 LEGACY_DEFAULT_MODELS = {"gemini_model": ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash")}
 
 RANGES = {
+    "suggest_daily": (0, 2000), "seen_days": (1, 180),              # 12.154
     "gemini_video_cap": (0, 300),
     "tts_rate": (-50, 50), "tts_volume": (-50, 50), "tts_pitch": (-50, 50),
     "wake_window": (3, 30), "followup_listen": (0, 20), "live_idle": (5, 120), "live_barge_level": (5, 80), "history_turns": (0, 30), "ai_temperature": (0.0, 2.0),
@@ -1932,6 +1941,8 @@ def process_command(text):
         tip_note(t)                                   # 12.77: qué funciones usas (para el truco del día; solo en tu equipo)
         _tl.nl_tried = ""                             # 12.29: la comprensión, una vez por frase
         _tl.nl_verdict = ""
+        if en154_directa(text, t):                    # 12.154: lo que tú le enseñaste manda; «no era eso, quería…» corrige lo anterior
+            return
         if maneras152_directa(text, t):               # 12.152: «¿me puedes mostrar…?», «hágame…», «quiero que me abras…» = la orden directa
             return
     # 12.152: estas estaban dentro del «if» de arriba, así que una frase traducida (por la comprensión o por maneras) nunca llegaba a ellas
@@ -1940,6 +1951,10 @@ def process_command(text):
     if salon79_voice(text, t):                    # 12.79: candado (va primero: lo privado pide el PIN), paneles, fotos, música
         return
     if interprete87_voice(text, t):               # 12.87: con el intérprete encendido, lo que digas se traduce
+        return
+    if repaso154_voice(text, t) or timbre154_voice(text, t) or sugerir154_voice(text, t) or vistos154_voice(text, t) or bandeja154_voice(text, t) or flujos154_voice(text, t):   # 12.154
+        return
+    if cotidiano154(text, t):                     # 12.154: «se me fueron 12 mil en el bus», «está muy duro, bájale»: al instante y sin gastar IA
         return
     if vivo4_voice(text, t):                      # 12.122: «usa la voz en vivo nueva» / «vuelve a la voz en vivo estable»
         return
@@ -3071,6 +3086,13 @@ from nucleo.antigravity133 import *  # noqa: F401,F403,E402
 from nucleo.antisesion134 import *  # noqa: F401,F403,E402
 from nucleo.muestra152 import *  # noqa: F401,F403,E402
 from nucleo.filma153 import *  # noqa: F401,F403,E402
+from nucleo.cotidiano154 import *  # noqa: F401,F403,E402
+from nucleo.repaso154 import *  # noqa: F401,F403,E402
+from nucleo.sugerir154 import *  # noqa: F401,F403,E402
+from nucleo.vistos154 import *  # noqa: F401,F403,E402
+from nucleo.bandeja154 import *  # noqa: F401,F403,E402
+from nucleo.flujos154 import *  # noqa: F401,F403,E402
+from nucleo.timbre154 import *  # noqa: F401,F403,E402
 from nucleo.honesto135 import *  # noqa: F401,F403,E402
 from nucleo.criterio136 import *  # noqa: F401,F403,E402
 from nucleo.capa137 import *  # noqa: F401,F403,E402
@@ -3345,6 +3367,10 @@ def main():
         motor_start_services()            # 12.6: apaga la IA integrada cuando no se usa
         ialocal_start()                   # 12.19: Ollama encendido solo, sin abrirlo
         novedades_start()                 # 12.22: el reporte de la mañana aunque abras tarde
+        repaso154_start()                 # 12.154: el repaso de cada noche
+        flujos154_start()                 # 12.154: automatizaciones en bloques
+        sugerir154_start()                # 12.154: autocompletar (si lo encendiste)
+        vistos154_start()                 # 12.154: la memoria de pantalla (si la encendiste)
         auto_start()                      # 12.32: avisos por evento y proyectos que se repiten
         procedure_start()                 # 12.0: mapa de errores de los procedimientos
         night_start()                     # 12.0: turno de noche

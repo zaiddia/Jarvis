@@ -112,7 +112,8 @@ def test_la_ia_ve_todas_las_habilidades(nl):
     assert len(p) < 16000                                                  # cabe holgado (unos 4 mil tokens)
 
 
-def test_traduce_y_hace(nl, ask):
+def test_traduce_y_hace(nl, ask, monkeypatch):
+    monkeypatch.setattr(nl, "cotidiano154", lambda *a, **k: False)            # 12.154: esa frase ya va directo; aquí se prueba el camino de la IA
     _reset()
     nl._nl[1]["d"] = {"tipo": "orden", "orden": "gasté 85 mil en mercado", "seguro": True}
     ask("lo del súper ayer fueron como 85 lucas")
@@ -170,6 +171,7 @@ def test_aclarar_y_delicado(nl, ask):
 
 
 def test_apagado_y_ajustes(nl, ask, monkeypatch):
+    monkeypatch.setattr(nl, "cotidiano154", lambda *a, **k: False)
     monkeypatch.setitem(nl.settings, "nl_understand", False)
     assert ask("lo del súper ayer fueron como 85 lucas")[0].startswith("IA") and not nl._nl[0]
     monkeypatch.setitem(nl.settings, "nl_understand", True)

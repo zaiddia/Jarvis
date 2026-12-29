@@ -23,7 +23,7 @@ from nucleo import J
 # =============================================================================
 SENSITIVE_TITLES = re.compile(
     r"contrase|password|clave|iniciar sesi|inicio de sesi|sign.?in|log.?in|banco|bank|bancolombia|"
-    r"davivienda|nequi|daviplata|paypal|pago|payment|checkout|tarjeta|inprivate|incognito|"
+    r"davivienda|nequi|daviplata|paypal|pago|payment|checkout|tarjeta|inprivate|inc[oó]gnit|"
     r"privad[ao]|bitwarden|1password|keepass|lastpass", re.I)
 copilot = {"last_run": 0.0, "thumb": None, "recent": deque(maxlen=6), "skipped_sensitive": 0.0}
 

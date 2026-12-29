@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}" data-win="flujos">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Automatizaciones</title>
+<style>{% include "_paginas154.css" %}
+  .dos { display: grid; grid-template-columns: 300px 1fr; gap: 26px; align-items: start; margin-top: 8px; } #lista .c { cursor: pointer; padding: 11px 14px; } #lista .c[aria-current="true"] { outline: 2px solid #4fc3f7; }
+  #lista .off { opacity: .62; } #lienzo { min-height: 420px; padding: 24px 18px 40px; border-radius: 18px; border: 1px solid rgba(150, 170, 210, .16);
+    background: radial-gradient(circle, rgba(150, 170, 210, .17) 1px, transparent 1.4px) 0 0 / 22px 22px; }
+  .bq { max-width: 540px; margin: 0 auto; position: relative; } .bq .c { margin: 0; } .bq .rot { font-size: 13px; font-weight: 600; } .bq.si .rot { color: #ffc24b; } .bq.solo .rot { color: #b8a5ff; } .bq.haz .rot { color: #6fe3ff; }
+  .bq.si .c { border-left: 4px solid #ffc24b !important; } .bq.solo .c { border-left: 4px solid #b8a5ff !important; } .bq.haz .c { border-left: 4px solid #4fc3f7 !important; }
+  .bq .dice { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; } .hilo { display: block; width: 2px; height: 30px; margin: 0 auto; background: repeating-linear-gradient(180deg, #4fc3f7 0 6px, transparent 6px 11px); background-size: 2px 11px; animation: baja 1s linear infinite; }
+  @keyframes baja { to { background-position: 0 11px; } } .quieto .hilo { animation: none; opacity: .45; }
+  .campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 10px; } .campos label { display: block; } .campos input, .campos select { margin-top: 3px; }
+  .bq.sobre .c { outline: 2px dashed #4fc3f7; } .mini { padding: 3px 9px; font-size: 13px; } .mas { display: flex; justify-content: center; } .mas select { width: auto; } .dias label { display: inline-flex; gap: 4px; align-items: center; margin-right: 10px; }
+  #hist li { color: #98a5b9; font-size: 13px; } @media (max-width: 820px) { .dos { grid-template-columns: 1fr; } }
+</style>
+<style>{% include "_aurora.css" %}</style>
+</head>
+<body>
+<main>
+  <div class="top"><div><h1>Automatizaciones</h1><p class="hint">Cuando pasa algo, Jarvis hace los pasos en orden. Lo que se envía o se borra te sigue pidiendo permiso.</p></div><button type="button" class="go" id="nueva">Nueva</button></div>
+  <form class="fila" id="dicho"><input class="crece" id="frase" style="width:auto" placeholder="Cuando llegue un correo de la coordinadora, guárdalo, resúmelo y avísame" aria-label="Describe la automatización" maxlength="600" autocomplete="off"><button type="submit">Armarla</button></form>
+  <p id="msg" role="status"></p>
+  <div class="dos"><section id="lista"></section><section id="lienzo"></section></div>
+  <section id="viejas"></section>
+</main>
+<script src="{{ url_for('static', filename='vendor/socket.io.min.js', v=asset_v) }}"></script>
+<script>
+  const socket = io(), $ = (id) => document.getElementById(id);
+  const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+  const btn = (txt, fn, cls) => { const b = el("button", cls, txt); b.type = "button"; b.addEventListener("click", fn); return b; };
+
+  const par = new URLSearchParams(location.search), DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"], NOM = { de: "De quién", asunto: "Que hable de", carpeta: "Carpeta", contiene: "Que diga", ext: "Tipo (pdf, docx…)", cuando: "Hora y días (07:30 lun-vie)", min: "Minutos",
+    curso: "Curso (vacío: todos)", nombre: "Programa", red: "Nombre de la red", como: "Cómo", texto: "Texto", donde: "Dónde", idea: "Qué quieres contestar (opcional)" };
+  const OPC = { donde: [["pc", "Aquí"], ["celular", "Al celular"], ["ambos", "Aquí y al celular"]], "guardar.como": [["mover", "Mover"], ["copiar", "Copiar"]], "cargador.como": [["on", "Al conectarlo"], ["off", "Al quitarlo"]] };
+  let st = { flujos: [] }, f = null, sucio = false, abierto = "", pide = par.get("f"), dichos = null;
+  const send = (d, cb) => socket.emit("flujos154", d || {}, (r) => { if (r.msg != null) $("msg").textContent = r.msg; if (r.flujos) { st = r; if (cb) cb(r); draw(); } else if (cb) cb(r); });
+  const copia = (x) => JSON.parse(JSON.stringify(x));
+  const abre = (x) => { f = copia(x); sucio = !x.id; abierto = x.id ? "" : "si"; draw(); };
+  const toca = () => { sucio = true; draw(); };
+  function campos(o, ks, pre) {
+    const d = el("div", "campos");
+    ks.forEach((k) => { const l = el("label", "", NOM[k]), op = OPC[k] || OPC[`${pre}.${k}`]; if (k === "como" && (!op || (pre === "guardar" && f.si.tipo !== "archivo"))) return; let i;
+      if (op) { i = el("select"); op.forEach(([v, n]) => { const p = el("option", "", n); p.value = v; p.selected = o[k] === v; i.append(p); }); if (!o[k]) o[k] = op[0][0]; } else { i = el("input"); i.value = o[k] ?? ""; if (k === "min") { i.type = "number"; i.min = 1; i.max = 240; } i.maxLength = 300; }
+      if (pre === "orden") l.firstChild.textContent = "La orden, como me la dirías"; if (pre === "avisar" && k === "texto") l.firstChild.textContent = "Qué te digo (vacío: lo que pasó)";
+      i.addEventListener("input", () => { o[k] = i.value; if (!sucio) { sucio = true; botones(); } }); l.append(i); d.append(l); });
+    return d;
+  }
+  function bloque(tipo, rot, dice, clave, cuerpo, acc) {
+    const b = el("div", `bq ${tipo}`), c = el("div", "c"), h = el("div", "fila"), ab = abierto === clave;
+    h.append(el("span", "rot crece", rot)); (acc || []).forEach((x) => h.append(x)); const e = btn(ab ? "Listo" : "Cambiar", () => { abierto = ab ? "" : clave; draw(); }, "mini"); h.append(e); c.append(h, el("div", "dice", dice)); if (ab) c.append(...cuerpo()); b.append(c); return b;
+  }
+  const dSi = (s) => { const n = st.SI[s.tipo]; const v = st.CSI[s.tipo].filter((k) => s[k] && k !== "como").map((k) => s[k]); return n + (v.length ? `: ${v.join(", ")}` : ""); };
+  const dHaz = (a) => { const v = { avisar: { pc: "aquí", celular: "al celular", ambos: "aquí y al celular" }[a.donde] + (a.texto ? `: «${a.texto}»` : ""), guardar: `en ${a.carpeta || "Automatizaciones"}`, orden: `«${a.texto || "…"}»`, pendiente: `«${a.texto || "…"}»`, esperar: `${a.min || 5} min`, borrador: a.idea || "" }[a.tipo]; return st.HAZ[a.tipo] + (v ? ` ${v}` : ""); };
+  function sel(op, v, fn, lab) { const s = el("select"); s.setAttribute("aria-label", lab); Object.entries(op).forEach(([k, n]) => { const o = el("option", "", n); o.value = k; o.selected = k === v; s.append(o); }); s.addEventListener("change", () => fn(s.value)); return s; }
+  function botones() { const g = $("bts"); if (!g) return; g.textContent = "";
+    g.append(btn("Guardar", () => { send({ accion: "guardar", flujo: f }, (r) => { if (r.ok) { f = copia(r.flujos.find((x) => x.id === r.id)); sucio = false; abierto = ""; } }); }, sucio ? "go" : ""),
+      btn("Probar", () => socket.emit("flujos154", { accion: "probar", flujo: f }, (r) => { dichos = r.pasos || null; $("msg").textContent = r.msg || ""; draw(); })));
+    if (f.id) g.append(btn(f.on ? "Pausar" : "Activar", () => { if (sucio) { $("msg").textContent = "Guarda los cambios primero."; return; } send({ accion: f.on ? "off" : "on", id: f.id }, (r) => { f = copia(r.flujos.find((x) => x.id === f.id)); }); }, !sucio && !f.on ? "go" : ""),
+      btn("Borrar", () => confirm(`¿Borro «${f.nombre}»?`) && send({ accion: "quitar", id: f.id }, () => { f = null; }), "sutil")); }
+  function lienzo() {
+    const z = $("lienzo"); z.textContent = ""; z.className = f && f.on ? "" : "quieto"; const hilo = () => el("span", "hilo");
+    if (!f) { z.append(el("p", "vacio", "Escoge una de la lista, descríbela arriba o pulsa «Nueva».")); return; }
+    const cab = el("div", "bq fila"), nm = el("input", "crece"); nm.style.width = "auto"; nm.value = f.nombre || ""; nm.placeholder = "Ponle un nombre"; nm.setAttribute("aria-label", "Nombre"); nm.maxLength = 80; nm.addEventListener("input", () => { f.nombre = nm.value; if (!sucio) { sucio = true; botones(); } }); cab.append(nm);
+    const g = el("div", "bq fila"); g.id = "bts"; g.style.margin = "10px auto 18px"; z.append(cab, g); botones(); if (f.falta) { const p = el("p", "bq hint", f.falta); p.style.marginBottom = "14px"; z.append(p); }
+    z.append(bloque("si", "Cuando", dSi(f.si), "si", () => [sel(st.SI, f.si.tipo, (v) => { f.si = { tipo: v }; toca(); }, "Qué la despierta"), campos(f.si, st.CSI[f.si.tipo], f.si.tipo)]), hilo());
+    const s = f.solo = f.solo || { dias: [], desde: "", hasta: "" }, lim = [s.dias.length ? s.dias.map((d) => DIAS[d]).join(", ") : "", s.desde || s.hasta ? `de ${s.desde || "00:00"} a ${s.hasta || "23:59"}` : ""].filter(Boolean).join(", ");
+    z.append(bloque("solo", "Solo si", lim || "Siempre, a cualquier hora", "solo", () => { const d = el("div", "dias"); d.style.margin = "10px 0"; DIAS.forEach((n, i) => { const l = el("label"), c = el("input"); c.type = "checkbox"; c.checked = s.dias.includes(i); c.addEventListener("change", () => { s.dias = c.checked ? [...s.dias, i].sort() : s.dias.filter((x) => x !== i); toca(); }); l.append(c, n); d.append(l); });
+      const c = el("div", "campos"); [["desde", "Desde"], ["hasta", "Hasta"]].forEach(([k, n]) => { const l = el("label", "", n), i = el("input"); i.type = "time"; i.value = s[k]; i.addEventListener("change", () => { s[k] = i.value; toca(); }); l.append(i); c.append(l); }); return [d, c]; }), hilo());
+    f.haz.forEach((a, i) => { const mv = (d) => { const [x] = f.haz.splice(i, 1); f.haz.splice(i + d, 0, x); abierto = ""; toca(); }, ac = [];
+      if (i) { const b = btn("Subir", () => mv(-1), "mini"); ac.push(b); } if (i < f.haz.length - 1) ac.push(btn("Bajar", () => mv(1), "mini")); if (f.haz.length > 1) ac.push(btn("Quitar", () => { f.haz.splice(i, 1); abierto = ""; toca(); }, "mini"));
+      const b = bloque("haz", i ? "Después" : "Entonces", dHaz(a), `h${i}`, () => [sel(st.HAZ, a.tipo, (v) => { f.haz[i] = { tipo: v }; toca(); }, "Qué hace"), campos(a, st.CHAZ[a.tipo], a.tipo)], ac);
+      if (dichos && dichos[i]) b.firstChild.append(el("p", "src", `En la prueba: ${dichos[i]}`));
+      b.draggable = abierto !== `h${i}`; b.addEventListener("dragstart", (e) => { e.dataTransfer.setData("text/plain", String(i)); e.dataTransfer.effectAllowed = "move"; }); b.addEventListener("dragover", (e) => { e.preventDefault(); b.classList.add("sobre"); }); b.addEventListener("dragleave", () => b.classList.remove("sobre"));
+      b.addEventListener("drop", (e) => { e.preventDefault(); const j = +e.dataTransfer.getData("text/plain"); if (Number.isInteger(j) && j !== i && f.haz[j]) { const [x] = f.haz.splice(j, 1); f.haz.splice(i, 0, x); abierto = ""; toca(); } }); z.append(b, hilo()); });
+    const m = el("div", "bq mas"); m.append(sel({ "": "Añadir un paso…", ...st.HAZ }, "", (v) => { if (v) { f.haz.push({ tipo: v }); abierto = `h${f.haz.length - 1}`; toca(); } }, "Añadir un paso")); z.append(m);
+    if ((f.hist || []).length) { const h = el("div", "bq"), u = el("ul"); u.id = "hist"; h.append(el("h2", "", "Lo que ha hecho")); f.hist.slice().reverse().forEach((x) => u.append(el("li", "", `${new Date(x.t).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" })}: ${x.txt}${x.ok ? "" : " (falló un paso)"}`))); h.append(u); z.append(h); }
+  }
+  function draw() {
+    const l = $("lista"); l.textContent = ""; if (!st.flujos.length) l.append(el("p", "hint", "Todavía no tienes ninguna."));
+    st.flujos.forEach((x) => { const c = el("div", `c${x.on ? "" : " off"}`), h = el("div", "fila"); c.tabIndex = 0; c.setAttribute("role", "button"); if (f && f.id === x.id) c.setAttribute("aria-current", "true"); h.append(el("span", `punto ${x.on ? "" : "aviso"}`), el("b", "crece", x.nombre)); c.append(h, el("span", "src", x.on ? "Encendida" : "Apagada"));
+      const go = () => { if (!sucio || !f || confirm("Tienes cambios sin guardar. ¿Los descarto?")) { dichos = null; abre(x); } }; c.addEventListener("click", go); c.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); }); l.append(c); });
+    lienzo(); const v = $("viejas"); v.textContent = ""; if ((st.viejas || []).length) { v.append(el("h2", "", "Las que ya tenías por voz")); st.viejas.forEach((x) => { const c = el("div", "c fila"); c.append(el("span", "crece", `${x.si} → ${x.haz}`), el("span", "src", x.de)); if (x.id) c.append(btn("Quitar", () => confirm("¿La quito?") && send({ accion: "quitar_vieja", id: x.id }))); v.append(c); }); }
+  }
+  const vacia = () => { dichos = null; abre({ nombre: "", on: false, si: { tipo: "correo", de: "", asunto: "" }, solo: { dias: [], desde: "", hasta: "" }, haz: [{ tipo: "avisar", donde: "pc", texto: "" }] }); };
+  $("nueva").addEventListener("click", vacia);
+  $("dicho").addEventListener("submit", (e) => { e.preventDefault(); const t = $("frase").value.trim(); if (!t) return; $("msg").textContent = "Armándola…"; socket.emit("flujos154", { accion: "entender", texto: t }, (r) => { $("msg").textContent = r.msg || (r.ok ? "Revísala y guárdala." : ""); if (r.flujo) { delete r.flujo.id; r.flujo.hist = []; dichos = null; abre(r.flujo); abierto = ""; draw(); } }); });
+  socket.on("flujos154_cambio", () => { if (!sucio) send({}, (r) => { if (f && f.id) f = copia(r.flujos.find((x) => x.id === f.id) || null); }); });
+  socket.on("connect", () => send({}, () => { if (pide) { const x = st.flujos.find((y) => y.id === pide); if (x) f = copia(x); pide = ""; } else if (par.get("nueva") && !f) vacia(); }));
+</script>
+<script src="{{ url_for('static', filename='js/vidrio.js', v=asset_v) }}"></script>
+</body>
+</html>

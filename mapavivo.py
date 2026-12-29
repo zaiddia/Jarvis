@@ -23,19 +23,19 @@ AREAS = [
      r"salon.*|diarioclase|portafolio|asignaturas|catalogo_docente|entregas|formularios|drivedocente|acumulado|ano70|anual|informes|enclase|"
      r"particular|cursopersonal|vocacional|pasoapaso|procedimiento|solucion|kit|comision|ascenso|areas|clausura|cierre54|banco|semana|"
      r"semanal|exposicion|proyectos|clasevoz|clasevoz131|ticket|tareas|accesible|consolidar|formas|formas132|maravillas\d*|estelar\d*|explica)$"),
-    ("crear", "Crear (documentos, imágenes, video)", r"^(documentos|adjuntos|adjuntar|estudio.*|imagen.*|imagenes|qwenimg\d*|recorte\d*|agentico|superagente|superagente132|caminos|caminos138|antigravity|antigravity133|mostrar|filmapagina|filma153|muestra|muestra152|maneras|antisesion134|honesto|honesto135|criterio|criterio136|programas|programas132|calcexacto|planes\d*|unallamada|estilo\d*|graficadora|graficas|"
+    ("crear", "Crear (documentos, imágenes, video)", r"^(documentos|adjuntos|adjuntar|estudio.*|imagen.*|imagenes|qwenimg\d*|recorte\d*|agentico|superagente|superagente132|caminos|caminos138|antigravity|antigravity133|mostrar|filmapagina|filma153|sugerir|sugerir154|muestra|muestra152|maneras|antisesion134|honesto|honesto135|criterio|criterio136|programas|programas132|calcexacto|planes\d*|unallamada|estilo\d*|graficadora|graficas|"
      r"diagrama.*|infografia|generador|videos|videomate|videoia63|estudiocine|cine|flowcine|flow144|cinegemini|cinegemini145|lovable|lovable146|collage|collagepinta|collage140|tutorial|tutorial143|doblaje|doblaje143|clasepagina|clasepagina143|ambiente|ambiente143|escena.*|solidos3d|phet|libro|exportar|conversiones|"
      r"mathtext|mates|pictos|misherramientas|modocodigo|codigo|humanizar|pulido|estilo.*|oficina|paginas|mezclas|guiaviva|animar|"
      r"crear_accesos|silencios|medios124|medios|laminas|laminas137|historieta|historieta128|comparadoc|comparadoc129|dictado|dictado129)$"),
     ("vida", "Vida diaria y hogar", r"^(hogar.*|casa|salud|panelsalud|dinero|divisas|compras|comprador|diaadia|vidadiaria|vidapractica|familia|"
      r"personal|agenda|notas|calendario|rutinas|renta|nocturno|turnonoche|memorianoche|nomolestar|sismos|estafas|infodia|tendencias|momento|"
      r"animo|perfil|recuerdos|atencion|diario|bitacora|eventos|proactivo|novedades|temporizadores|vigilante|retro|secreto|automaticos|"
-     r"automatico|puente\d*|tele\d*|telesam|puntero\d*|velada\d*|ajedrez\d*|tarjetas|asistente\d*|plandia\d*|interrumpir|avisos126|iniciativa|iniciativa138|foco|temas|atento137|habitos|habitos129)$"),
+     r"automatico|puente\d*|tele\d*|telesam|puntero\d*|velada\d*|ajedrez\d*|tarjetas|asistente\d*|plandia\d*|interrumpir|avisos126|iniciativa|iniciativa138|foco|temas|atento137|habitos|habitos129|vistos|vistos154|flujos|flujos154)$"),
     ("comunica", "Comunicación", r"^(correo|gmail|gcorreo|whatsapp|celular|avisos|conecta|colegas|compartir|reunion|aprobaciones|bandeja|atento|"
-     r"compromisos|gservicios|alcance|copianube|sincel|sincel126|reunionpc|grabapc128|grabacel128|responder|responder129)$"),
+     r"compromisos|gservicios|alcance|copianube|sincel|sincel126|reunionpc|grabapc128|grabacel128|responder|responder129|unabandeja|bandeja154|timbre154)$"),
     ("pc", "Computador y seguridad", r"^(equipo.*|pcsalud|medicopc|windows_shell|ventanaactiva|misapps|aplicaciones|atajos|actualizar|respaldo|"
      r"copia|sincronizar|diagnostico|proteccion|candado|datos|empaquetar_version|descargar_modelo|consumo|servicios|integracion|autonomia|"
-     r"skills|rapidez|selector|versiones|dominio|acomoda|acomoda139|vision139|manosvista|caraid|equipopc|copiloto|copiloto143|pcremoto|pcremoto143|perezoso|archivosid|ordenar|ordenar131|indice|indice132)$"),
+     r"skills|rapidez|selector|versiones|dominio|acomoda|acomoda139|vision139|manosvista|caraid|equipopc|copiloto|copiloto143|pcremoto|pcremoto143|perezoso|archivosid|ordenar|ordenar131|indice|indice132|cotidiano|cotidiano154|repaso|repaso154)$"),
     ("hud", "Pantalla (HUD y páginas)", r"^(web|hudplus|hudpro|panel|paneles|pildora|orbe\d*|orbeflot|orbenativo\d*|rostro|animado|pantalla|guiavisual|guia76|guiado|guiado137|capa137|ventanas.*|guia|"
      r"ayudante|catalogo|salonplus)$"),
 ]

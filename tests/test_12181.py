@@ -76,7 +76,7 @@ def test_en_vivo_se_interrumpe_con_jarvis_y_no_con_su_eco(jv, monkeypatch):
 def test_en_vivo_el_texto_sale_al_ritmo_de_la_voz(jv, monkeypatch):
     p = _live(jv, monkeypatch)
     sent = []
-    monkeypatch.setattr(jv.socketio, "emit", lambda ev, data=None, **k: sent.append((ev, data)))
+    monkeypatch.setattr(jv.socketio, "emit", lambda ev, data=None, **k: ev == "chat_partial" and sent.append((ev, data)))
     jv._live_on_output("Hola, ")                           # sin audio pendiente: sale ya
     assert sent[-1] == ("chat_partial", {"text": "Hola,", "source": "EN VIVO"})
     p.until = time.time() + 0.6                            # hay audio por sonar: el texto espera su turno

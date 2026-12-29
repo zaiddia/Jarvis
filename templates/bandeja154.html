@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}" data-win="bandeja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bandeja</title>
+<style>{% include "_paginas154.css" %}
+  #filtros { margin: 12px 0; } #filtros button[aria-pressed="true"] { background: #4fc3f7; color: #06202c; border-color: #4fc3f7; font-weight: 600; }
+  .it { border-left: 4px solid rgba(150, 170, 210, .3) !important; } .it.u1 { border-left-color: #ff6b6b !important; } .it.u2 { border-left-color: #ffb74d !important; }
+  .it .t { font-weight: 600; } .it p.x { white-space: pre-wrap; margin: 8px 0; max-height: 240px; overflow: auto; color: #c9d3e2; overflow-wrap: anywhere; } .it .fila + .fila { margin-top: 8px; }
+  .cuerpo textarea { margin: 8px 0; } .cuerpo { margin-bottom: 14px; } h2 .src { font-weight: 400; }
+</style>
+<style>{% include "_aurora.css" %}</style>
+</head>
+<body>
+<main>
+  <div class="top"><div><h1>Bandeja</h1><p class="hint">Todo lo que te espera, en un solo sitio. Nada se envía hasta que pulses «Enviar».</p></div>
+    <div class="fila"><span class="src" id="hora"></span><button type="button" class="go" id="act">Actualizar</button></div></div>
+  <p id="msg" role="status"></p>
+  <div class="fila" id="filtros" role="group" aria-label="Filtrar"></div>
+  <section id="lista"></section>
+  <label class="c fila"><input type="checkbox" id="chats"><span class="crece">Mostrar también los mensajes de WhatsApp, Telegram, Teams y otros chats. Los leo de las notificaciones de Windows, en este equipo; los códigos y los avisos del banco no aparecen.</span></label>
+</main>
+<script src="{{ url_for('static', filename='vendor/socket.io.min.js', v=asset_v) }}"></script>
+<script>
+  const socket = io(), $ = (id) => document.getElementById(id);
+  const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+  const btn = (txt, fn, cls) => { const b = el("button", cls, txt); b.type = "button"; b.addEventListener("click", fn); return b; };
+
+  let items = [], filtro = "", abierto = null, borr = {}, nombres = {};
+  const send = (d, cb) => socket.emit("bandeja154", d || {}, (r) => { if (r.msg != null) $("msg").textContent = r.msg || r.error || ""; if (r.items) { items = r.items; nombres = r.nombres || nombres; if (r.t) $("hora").textContent = `Al día: ${r.t}`; if ("chats" in r) $("chats").checked = r.chats; draw(r); } if (cb) cb(r); });
+  const cuando = (s) => { if (!s) return ""; const d = new Date(s.length === 10 ? s + "T00:00" : s), h = new Date(); if (isNaN(d)) return ""; const hoy = d.toDateString() === h.toDateString();
+    return s.length === 10 ? d.toLocaleDateString("es-CO", { day: "numeric", month: "short" }) : hoy ? d.toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" }) : d.toLocaleString("es-CO", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }); };
+  function fila(x) {
+    const c = el("article", `c it u${x.u}`), f = el("div", "fila"), t = el("span", "crece");
+    if (x.quien) t.append(el("span", "src", x.quien + (x.app ? ` (${x.app})` : "")), el("br")); t.append(el("span", "t", x.titulo));
+    f.append(t, el("span", "src", [x.nota, cuando(x.cuando)].filter(Boolean).join(", ") || nombres[x.f])); c.append(f);
+    const b = el("div", "fila"), ab = abierto === x.k;
+    if (x.texto || x.responder) b.append(btn(ab ? "Cerrar" : x.responder ? "Leer y responder" : "Ver", () => { abierto = ab ? null : x.k; draw(); }));
+    if (x.f === "aprobar") b.append(btn("Aprobar", () => send({ accion: "aprobar", k: x.k }), "go"), btn("Rechazar", () => send({ accion: "rechazar", k: x.k })));
+    else if (x.url) b.append(btn("Abrir en Classroom", () => send({ accion: "abrir", k: x.k })));
+    if (x.f !== "aprobar") b.append(btn({ compromiso: "Ya lo cumplí", pendiente: "Hecho" }[x.f] || "Listo", () => send({ accion: "listo", k: x.k })), btn("Más tarde", () => send({ accion: "luego", k: x.k }), "sutil"));
+    if (ab) { if (x.texto) c.append(el("p", "x", x.texto)); if (x.responder) c.append(responde(x)); }
+    c.append(b); return c;
+  }
+  function responde(x) {
+    const d = el("div", "cuerpo"), a = el("textarea"), i = el("input"), g = el("div", "fila"); a.value = borr[x.k] || ""; a.setAttribute("aria-label", "Tu respuesta"); a.placeholder = "Escribe tu respuesta o pide un borrador";
+    a.addEventListener("input", () => { borr[x.k] = a.value; }); i.placeholder = "¿Qué le quieres decir? (opcional)"; i.maxLength = 500; i.className = "crece"; i.style.width = "auto";
+    const p = btn("Hacer borrador", () => { p.disabled = true; p.textContent = "Escribiendo…"; send({ accion: "borrador", k: x.k, idea: i.value }, (r) => { p.disabled = false; p.textContent = "Otro borrador"; if (r.cuerpo) { a.value = borr[x.k] = r.cuerpo; a.focus(); } }); });
+    const e = btn(x.f === "correo" ? "Enviar" : "Pasar al chat", () => { e.disabled = true; send({ accion: "enviar", k: x.k, cuerpo: a.value }, (r) => { e.disabled = false; if (r.ok) { delete borr[x.k]; abierto = null; } }); }, "go");
+    g.append(i, p, e); d.append(a, g); return d;
+  }
+  function draw() {
+    const fs = $("filtros"), cu = {}; items.forEach((x) => { cu[x.f] = (cu[x.f] || 0) + 1; }); if (filtro && !cu[filtro]) filtro = ""; fs.textContent = "";
+    [["", `Todo (${items.length})`]].concat(Object.keys(nombres).filter((k) => cu[k]).map((k) => [k, `${nombres[k]} (${cu[k]})`])).forEach(([k, n]) => { const b = btn(n, () => { filtro = k; draw(); }); b.setAttribute("aria-pressed", filtro === k); fs.append(b); });
+    const s = $("lista"); s.textContent = ""; const v = items.filter((x) => !filtro || x.f === filtro);
+    if (!v.length) s.append(el("p", "c vacio", "No hay nada pendiente. Pulsa «Actualizar» para traer lo último."));
+    [[1, "Ya"], [2, "Hoy"], [3, "Cuando puedas"]].forEach(([u, n]) => { const g = v.filter((x) => x.u === u); if (!g.length) return; s.append(el("h2", "", n)); g.forEach((x) => s.append(fila(x))); });
+  }
+  const trae = () => { $("act").disabled = true; $("act").textContent = "Actualizando…"; send({ accion: "traer" }, () => { $("act").disabled = false; $("act").textContent = "Actualizar"; }); };
+  $("act").addEventListener("click", trae); $("chats").addEventListener("change", (e) => send({ accion: "chats", on: e.target.checked }));
+  let ya = false; socket.on("connect", () => send({}, () => { if (!ya) { ya = true; trae(); } }));
+</script>
+<script src="{{ url_for('static', filename='js/vidrio.js', v=asset_v) }}"></script>
+</body>
+</html>

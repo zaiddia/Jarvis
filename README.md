@@ -157,6 +157,17 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Siete habilidades nuevas y un Jarvis que aprende de ti (v12.154)
+- **Enséñale con tus palabras**: «cuando te diga "me voy", apaga la música y bloquea el equipo». Si hace otra cosa, dile «no era eso, quería que abrieras Word»: lo hace y lo recuerda. «¿Qué no me entendiste?» abre una página con esas frases para que le digas qué era cada una.
+- **Repaso de cada noche**: prueba la IA, tus claves, la voz, el micrófono, las cuentas y las órdenes que más usas. Arregla lo que puede y te cuenta por la mañana solo si algo quedó mal. «Haz tu repaso», «¿cómo amaneciste?».
+- **Autocompletar en cualquier programa**: «activa el autocompletado». Te muestra cómo sigue la frase y Tab la acepta. Viene apagado. Google Docs no deja leer lo que se escribe, así que ahí no aparece.
+- **Lo que viste**: «activa la memoria de pantalla» y después «¿dónde estaba la página de fracciones que abrí el martes?». Viene apagada; se guarda solo en el equipo, sin imágenes, y sin bancos, claves, correos ni chats.
+- **Una sola bandeja**: «abre mi bandeja» junta correos, mensajes, Classroom, compromisos, pendientes, agenda y lo que está por aprobar, con lo urgente arriba y la respuesta en borrador. WhatsApp se lee de las notificaciones de Windows, solo si lo activas.
+- **Automatizaciones que se ven**: «cuando llegue un correo de la coordinadora, guárdalo, resúmelo y avísame al celular». Jarvis la dibuja en bloques, tú la cambias, la pruebas y la activas. «Abre mis automatizaciones» muestra también las que ya tenías por voz.
+- **¿Dónde está mi celular?**: la app 1.6 lo hace sonar a todo volumen aunque esté en silencio, si tiene internet y encendiste «Encontrar mi celular». El aviso va cifrado por ntfy.sh, gratis y sin cuenta.
+- **Más listo con lo de todos los días, sin esperar a la IA**: «se me fueron 12 mil en el bus», «está muy duro, bájale», «en qué se me va la plata», «no me dejes olvidar que mañana…», «resume lo que copié», «abre lo último que descargué», «repite lo que dijiste».
+- **Corregido**: las cuentas con «mil» y «millones» («el 19 % de 250 mil» daba 47,5 en vez de 47.500), «quita el modo oscuro» intentaba cerrar un programa, «busca en mis documentos…» se iba a internet, «muéstrame mis tareas» buscaba una ventana y las ventanas de incógnito con tilde no contaban como privadas.
+
 ## Antigravity ya entrega videos .mp4 (v12.153)
 - Antigravity no puede generar archivos de video, pero sí programa animaciones. Ahora, con «crea con Antigravity un video sobre el ciclo del agua», él hace la animación y el guion, y Jarvis la filma en un navegador oculto y le pone su voz, música y subtítulos. Sale un `.mp4` de 1280×720 y se abre solo.
 - «Conviértelo en video», «pasa la animación a mp4» o «filma la página que hizo Antigravity» sirven para las animaciones que ya estaban hechas.

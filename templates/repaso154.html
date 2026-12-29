@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}" data-win="repaso">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repaso de Jarvis</title>
+<style>{% include "_paginas154.css" %}
+  .c.p input { margin: 8px 0; } .arr { color: #7bd88f; }
+</style>
+<style>{% include "_aurora.css" %}</style>
+</head>
+<body>
+<main>
+  <div class="top"><div><h1>Repaso de Jarvis</h1><p class="hint">Cada noche reviso que todo funcione y aquí me enseñas lo que no te entendí.</p></div>
+    <div class="fila"><label class="fila"><input type="checkbox" id="diario"> Hacerlo cada día</label><button type="button" class="go" id="rev">Revisar ahora</button></div></div>
+  <p id="msg" role="status"></p>
+  <h2>Lo que no te entendí</h2><section id="pend"></section>
+  <h2>Enséñame algo</h2>
+  <form class="c" id="nuevo"><div class="fila"><span class="crece"><label for="nf">Cuando te diga</label><input id="nf" placeholder="me voy" maxlength="120" autocomplete="off"></span>
+    <span class="crece"><label for="no">haz esto</label><input id="no" placeholder="apaga la música y bloquea el equipo" maxlength="300" autocomplete="off"></span><button class="go" type="submit">Enseñar</button></div></form>
+  <section id="ens"></section>
+  <h2>La última revisión</h2><p class="hint" id="cuando"></p><section id="rep"></section>
+</main>
+<script src="{{ url_for('static', filename='vendor/socket.io.min.js', v=asset_v) }}"></script>
+<script>
+  const socket = io(), $ = (id) => document.getElementById(id);
+  const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+  const btn = (txt, fn, cls) => { const b = el("button", cls, txt); b.type = "button"; b.addEventListener("click", fn); return b; };
+
+  let ocup = false;
+  const send = (d, cb) => socket.emit("repaso154", d || {}, (r) => { if (r.msg != null) $("msg").textContent = r.msg; if (r.estado) draw(r.estado); if (cb) cb(r); });
+  function draw(e) {
+    $("diario").checked = e.diario; $("rev").disabled = e.on; $("rev").textContent = e.on ? "Revisando…" : "Revisar ahora"; ocup = e.on;
+    const p = $("pend"); p.textContent = "";
+    if (!e.pendientes.length) p.append(el("p", "c vacio", "Nada pendiente: te entendí todo en estas dos semanas."));
+    e.pendientes.forEach((x) => { const c = el("div", "c p"), f = el("div", "fila"), i = el("input");
+      f.append(el("b", "crece", `«${x.frase}»`), el("span", "src", `${x.que}${x.veces > 1 ? `, ${x.veces} veces` : ""}`));
+      i.placeholder = "¿Qué querías que hiciera?"; i.setAttribute("aria-label", `Qué hacer con ${x.frase}`); i.maxLength = 300;
+      const g = el("div", "fila"), ad = btn("¿Qué crees tú?", () => { ad.disabled = true; send({ accion: "adivina", frase: x.frase }, (r) => { ad.disabled = false; if (r.orden) i.value = r.orden; else if (!r.msg) $("msg").textContent = "No se me ocurre. Escríbelo tú."; }); });
+      const ok = () => i.value.trim() ? send({ accion: "ensenar", frase: x.frase, orden: i.value }) : i.focus();
+      i.addEventListener("keydown", (ev) => { if (ev.key === "Enter") ok(); });
+      g.append(btn("Enseñar", ok, "go"), ad, btn("No importa", () => send({ accion: "descartar", frase: x.frase }), "sutil"));
+      c.append(f, i, g); p.append(c); });
+    const n = $("ens"); n.textContent = "";
+    e.ens.forEach((x) => { const c = el("div", "c fila"); c.append(el("span", "crece", `«${x.frase}» → ${x.orden}`), el("span", "src", x.n ? `usada ${x.n} ${x.n === 1 ? "vez" : "veces"}` : "sin usar"),
+      btn("Olvidar", () => send({ accion: "olvidar", frase: x.frase }))); n.append(c); });
+    const r = $("rep"); r.textContent = "";
+    $("cuando").textContent = e.rep.f ? `Hecha el ${new Date(e.rep.f).toLocaleString("es-CO", { dateStyle: "long", timeStyle: "short" })}` : "Todavía no he hecho ninguna.";
+    const o = { fallo: 0, aviso: 1, ok: 2 }, it = (e.rep.items || []).slice().sort((a, b) => o[a.estado] - o[b.estado]);
+    if (it.length) { const c = el("div", "c"); it.forEach((x) => { const f = el("div", "fila"); f.style.padding = "5px 0"; f.append(el("span", `punto ${x.estado}`), el("span", "crece", x.texto), el("span", x.arreglado ? "arr src" : "src", x.arreglado ? "Lo arreglé" : x.grupo)); c.append(f); }); r.append(c); }
+  }
+  $("rev").addEventListener("click", () => send({ accion: "revisar" }));
+  $("diario").addEventListener("change", (e) => send({ accion: "diario", on: e.target.checked }));
+  $("nuevo").addEventListener("submit", (e) => { e.preventDefault(); send({ accion: "ensenar", frase: $("nf").value, orden: $("no").value }, (r) => { if (/^Aprendido/.test(r.msg || "")) { $("nf").value = $("no").value = ""; $("nf").focus(); } }); });
+  socket.on("repaso154_listo", () => send({}, () => { $("msg").textContent = "Listo, terminé de revisar."; }));
+  socket.on("connect", () => send());
+</script>
+<script src="{{ url_for('static', filename='js/vidrio.js', v=asset_v) }}"></script>
+</body>
+</html>

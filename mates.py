@@ -90,10 +90,57 @@ def looks_math(text):
     return False
 
 
+_ESCALA = {"mil": 1e3, "millon": 1e6, "millones": 1e6, "billon": 1e12, "billones": 1e12}
+_CANT = r"(\d+(?:[.,]\d+)?)\s+(mil(?:\s+millones)?|millon(?:es)?|billon(?:es)?)\b"
+
+
+def cantidades(t):
+    """12.154: «250 mil», «2,5 millones», «3 millones 200 mil», «1.500.000» → el número completo. → (texto, ¿había cantidades?)"""
+    o = t
+    t = re.sub(r"(?<![\d.,])[1-9]\d{0,2}(?:\.\d{3})+(?![\d.,]*\d)", lambda m: m.group(0).replace(".", "") if m.group(0).count(".") > 1 or m.group(0).endswith("0") else m.group(0), t)
+    t = re.sub(r"\bun (millon|billon)\b", r"1 \1", t)
+
+    def uno(m):
+        k = 1.0
+        for w in m.group(2).split():
+            k *= _ESCALA[w]
+        v = round(float(m.group(1).replace(",", ".")) * k, 4)
+        return str(int(v)) if v == int(v) else str(v)
+    # «3 millones 200 mil», «2 mil 500»: las partes seguidas de una misma cantidad se suman
+    t = re.sub(rf"(?:{_CANT}\s+(?:y\s+)?)+(?:{_CANT}|\d{{1,3}}(?![\d.,%]|\s*(?:%|por\b|x\b)))",
+               lambda m: _junta(m.group(0), uno), t)
+    t = re.sub(_CANT, uno, t)
+    t = re.sub(r"\b(\d+) (?:pesos|dolares|euros)\b", r"\1", re.sub(r"\bde pesos\b", " ", t))
+    return t, t != o
+
+
+def _junta(s, uno):
+    n, partes = 0.0, re.findall(_CANT, s)
+    esc = [_ESCALA[p[1].split()[0]] * (1e6 if len(p[1].split()) > 1 else 1) for p in partes]
+    if any(b >= a for a, b in zip(esc, esc[1:])):                    # «3 mil 5 mil»: no es una sola cantidad
+        return s
+    for a, b in partes:
+        n += float(uno(re.match(_CANT, f"{a} {b}")))
+    cola = re.search(r"(\d{1,3})\s*$", re.sub(_CANT, " ", s))
+    n += float(cola.group(1)) if cola else 0
+    return (str(int(n)) if n == int(n) else str(n)) + (" " if s.endswith(" ") else "")
+
+
+_PARTES = [(r"\bla mitad de(?:l)?\b", "0.5*"), (r"\bel doble de(?:l)?\b", "2*"), (r"\bel triple de(?:l)?\b", "3*"), (r"\b(?:la tercera parte|un tercio) de(?:l)?\b", "(1/3)*"),
+           (r"\b(?:la cuarta parte|un cuarto) de(?:l)?\b", "0.25*"), (r"\b(?:la quinta parte|un quinto) de(?:l)?\b", "0.2*"), (r"\b(?:la decima parte|un decimo) de(?:l)?\b", "0.1*")]
+
+
+def _puntos(s):
+    """47500 → 47.500, para leer cantidades grandes."""
+    return re.sub(r"(?<![\d.,^])\d{4,}(?!\d|\.\d)", lambda m: f"{int(m.group(0)):,}".replace(",", "."), s)
+
+
 def _to_symbolic(t):
     """Convierte el texto (español o simbólico) en una cadena que SymPy entiende."""
     t = _strip_accents(t)
     t = TRIGGER_RE.sub(" ", t)                       # quita el verbo (calcula, resuelve…)
+    for pat, rep in _PARTES:
+        t = re.sub(pat, rep, t)
     # 1) operadores y funciones habladas (incluye «raiz de», «elevado a», «por ciento»)
     for pat, rep in WORDS:
         t = re.sub(pat, rep, t)
@@ -140,6 +187,12 @@ def _percent(t):
 
 
 def resolver(text):
+    t, hubo = cantidades(_strip_accents(text))                       # 12.154: antes «el 19 % de 250 mil» se hacía con 250
+    r = _resolver(t if hubo else text)
+    return _puntos(r) if hubo and r else r
+
+
+def _resolver(text):
     if not _load():
         return "Para hacer cálculos necesito la librería SymPy instalada."
     t = _strip_accents(text)

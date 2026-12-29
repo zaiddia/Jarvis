@@ -144,6 +144,8 @@ def maneras152_pasa(text, t):
     """Ninguna regla reconoció la frase: prueba con las otras formas de decirla. → True si alguna la atendió."""
     if getattr(J._tl, "nl_pass", False) or getattr(_ma_uso152, "on", False):
         return False
+    if J.cotidiano154(text, t, tarde=True):
+        return True
     _ma_uso152.on = True
     try:
         for v in MA.variantes(text):

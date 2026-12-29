@@ -71,6 +71,10 @@ def apply_settings(data):
             except Exception as e:
                 errors.append(f"No se pudo guardar config.json: {e}")
 
+    if "suggest_on" in changed and (mal := J.sg154_pon(J.settings["suggest_on"])):      # 12.154
+        errors.append(mal)
+    if "seen_on" in changed and (mal := J.vi154_pon(J.settings["seen_on"])):
+        errors.append(mal)
     if changed & {"zeti_weights", "scale_superior", "scale_alto", "scale_basico"}:
         J.zeti_apply()                                 # 10.1
     if changed & {"mic_enabled", "mic_device", "wake_word_enabled", "wake_words",

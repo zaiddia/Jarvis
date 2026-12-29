@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}" data-win="vistos">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lo que viste</title>
+<style>{% include "_paginas154.css" %}
+  .barra { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; margin: 12px 0; } .barra select { width: auto; }
+  .v { display: grid; grid-template-columns: 92px 1fr auto; gap: 14px; align-items: start; } .v .h { font-variant-numeric: tabular-nums; } .v p { margin: 4px 0 0; color: #98a5b9; font-size: 13px; overflow-wrap: anywhere; } .v a { color: #9fd3ff; font-size: 13px; overflow-wrap: anywhere; }
+  @media (max-width: 640px) { .barra { grid-template-columns: 1fr; } .v { grid-template-columns: 1fr; gap: 6px; } }
+</style>
+<style>{% include "_aurora.css" %}</style>
+</head>
+<body>
+<main>
+  <div class="top"><div><h1>Lo que viste</h1><p class="hint" id="exp"></p></div><button type="button" id="on"></button></div>
+  <p id="msg" role="status"></p>
+  <form class="barra" id="f"><input id="q" type="search" placeholder="fracciones el martes, receta de arepas…" aria-label="Buscar en lo que viste" autocomplete="off"><select id="dia" aria-label="Día"></select><button class="go" type="submit">Buscar</button></form>
+  <section id="lista"></section>
+</main>
+<script src="{{ url_for('static', filename='vendor/socket.io.min.js', v=asset_v) }}"></script>
+<script>
+  const socket = io(), $ = (id) => document.getElementById(id);
+  const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+  const btn = (txt, fn, cls) => { const b = el("button", cls, txt); b.type = "button"; b.addEventListener("click", fn); return b; };
+
+  let dia = "", on = false;
+  const send = (d) => socket.emit("vistos154", { dia, q: $("q").value, ...(d || {}) }, draw);
+  const nom = (iso) => new Date(iso + "T00:00").toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" });
+  const hora = (h) => new Date("2020-01-01T" + h).toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" });
+  function draw(r) {
+    $("msg").textContent = r.msg || ""; if (!r.items) return; on = r.on; dia = r.dia;
+    $("exp").textContent = `Título, dirección y algo del texto de lo que abres, solo en este equipo y por ${r.guarda} días. Sin imágenes, y sin bancos, claves, correos ni chats.`;
+    $("on").textContent = on ? "Pausar" : "Encender"; $("on").className = on ? "" : "go";
+    const s = $("dia"); s.textContent = ""; (r.dias.includes(dia) ? r.dias : [dia].concat(r.dias)).forEach((d) => { const o = el("option", "", nom(d)); o.value = d; o.selected = d === dia; s.append(o); });
+    const l = $("lista"), q = $("q").value.trim(); l.textContent = "";
+    if (!q && r.items.length) l.append(btn("Borrar este día", () => confirm(`¿Borro lo del ${nom(dia)}?`) && send({ accion: "borra_dia" }), "sutil"));
+    if (!r.items.length) l.append(el("p", "c vacio", q ? "No encontré nada parecido." : on ? "Todavía no hay nada de este día." : "Está en pausa. Enciéndela y desde ese momento podrás preguntarme «¿dónde vi…?»."));
+    r.items.forEach((x) => { const c = el("article", "c v"), t = el("div"), b = el("div", "fila");
+      const h = el("div", "h", hora(x.h)); if (q) h.append(el("br"), el("span", "src", x.cuando));
+      t.append(el("b", "", x.titulo), el("div", "src", x.exe)); if (x.url) t.append(el("a", "", x.url)); if (x.txt) t.append(el("p", "", x.txt)); const a = t.querySelector("a"); if (a) { a.href = "#"; a.addEventListener("click", (e) => { e.preventDefault(); send({ accion: "abrir", dia: x.dia, h: x.h, titulo: x.titulo }); }); }
+      b.append(btn("Abrir", () => send({ accion: "abrir", dia: x.dia, h: x.h, titulo: x.titulo })), btn("Borrar", () => send({ accion: "borra_uno", dia: x.dia, h: x.h, titulo: x.titulo }), "sutil"));
+      c.append(h, t, b); l.append(c); });
+  }
+  $("f").addEventListener("submit", (e) => { e.preventDefault(); send(); }); $("q").addEventListener("search", () => send());
+  $("dia").addEventListener("change", (e) => { dia = e.target.value; $("q").value = ""; send({ q: "" }); }); $("on").addEventListener("click", () => send({ accion: "on", on: !on }));
+  socket.on("connect", () => send());
+</script>
+<script src="{{ url_for('static', filename='js/vidrio.js', v=asset_v) }}"></script>
+</body>
+</html>
