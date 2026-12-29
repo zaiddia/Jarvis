@@ -7,11 +7,11 @@ android {
         applicationId "co.zaiddia.jarvis"
         minSdk 26            // Android 8 o más nuevo
         targetSdk 35
-        versionCode 6
-        versionName "1.5"
+        versionCode 7
+        versionName "1.6"
     }
     buildTypes { release { minifyEnabled false } }   // la firma se pone al compilar en GitHub
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     buildFeatures { buildConfig true }
-    lint { abortOnError true; checkReleaseBuilds true; disable "UseTomlInstead", "AndroidGradlePluginVersion", "OldTargetApi", "GradleDependency", "ExactAlarm", "SetJavaScriptEnabled" }
+    lint { abortOnError true; checkReleaseBuilds true; disable "UseTomlInstead", "AndroidGradlePluginVersion", "OldTargetApi", "GradleDependency", "ExactAlarm", "SetJavaScriptEnabled", "BatteryLife" }
 }

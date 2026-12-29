@@ -22,6 +22,7 @@ import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Environment;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.provider.AlarmClock;
 import android.provider.CalendarContract;
@@ -157,6 +158,7 @@ final class Puente {
                 Grabadora.empezar(a, d.getString("id"));
                 return true;
             }
+            case "timbre": return timbre(d);
             case "dejaDeGrabar": Grabadora.parar(a); return grabaciones();
             case "grabaciones": return grabaciones();
             case "subirGrabacion": return subir(d);
@@ -179,6 +181,24 @@ final class Puente {
             case "salir": a.runOnUiThread(() -> a.moveTaskToBack(true)); return true;
             default: throw new IOException("No sé hacer «" + accion + "».");
         }
+    }
+
+    /** «Encontrar mi celular»: enciende o apaga la espera. Con «on» ausente solo dice cómo está. */
+    private JSONObject timbre(JSONObject d) throws Exception {
+        PowerManager pm = a.getSystemService(PowerManager.class);
+        if (d.has("on")) {
+            boolean on = d.getBoolean("on");
+            if (on && Build.VERSION.SDK_INT >= 33 && !permiso(Manifest.permission.POST_NOTIFICATIONS)) throw new IOException("Necesito el permiso de notificaciones para poder sonar.");
+            a.runOnUiThread(() -> Timbre.poner(a, on));
+            if (on && !pm.isIgnoringBatteryOptimizations(a.getPackageName())) {
+                try {
+                    espera(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.fromParts("package", a.getPackageName(), null)));
+                } catch (IOException e) { /* este teléfono no tiene esa pantalla */ }
+            }
+            return new JSONObject().put("on", on).put("libre", pm.isIgnoringBatteryOptimizations(a.getPackageName()));
+        }
+        Timbre.siHaceFalta(a);
+        return new JSONObject().put("on", Timbre.activo(a)).put("libre", pm.isIgnoringBatteryOptimizations(a.getPackageName()));
     }
 
     /** Lo que hay grabado en el celular y, si está grabando, cuál y desde cuándo. */

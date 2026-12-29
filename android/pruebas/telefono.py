@@ -7,6 +7,7 @@ import base64
 import hashlib
 import http.server
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -171,6 +172,47 @@ async def main():
     await p.hasta("Jv._prueba.d().cursos['8B'] && Jv._prueba.d().cursos['8B'].notas.Taller['Mara Lía'] === 3.8")
     bien("sincroniza con el PC", sync and sync[0]["equipo"].startswith("cel-"), len(sync))
     bien("nada legible en la wifi", crudos and not any(x in c for c in crudos for x in (b"codigo123456", "Mara".encode(), b"Word", b"X-Jarvis")), len(crudos))
+    # el PC lo hace sonar con el celular en silencio (por ntfy.sh de verdad)
+    canal = "https://ntfy.sh/jarvis" + hashlib.sha256(b"jarvis-timbre-v1:codigo123456").hexdigest()[:40]
+
+    def manda(haz):
+        iv, uno = os.urandom(12), os.urandom(6).hex()
+        b = json.dumps({"iv": base64.b64encode(iv).decode(), "ct": base64.b64encode(CAJA.encrypt(iv, json.dumps({"haz": haz, "t": int(time.time()), "id": uno}).encode(), b"jarvis")).decode()}).encode()
+        urllib.request.urlopen(urllib.request.Request(canal, data=b), timeout=20).read()
+        return uno
+    adb("shell", "dumpsys", "deviceidle", "whitelist", "+" + PKG)
+    r = await p.js("Jv.nat('timbre', {on: true})")
+    bien("encontrar mi celular se enciende", r["on"] and r["libre"], r)
+    await asyncio.sleep(6)
+    adb("shell", "cmd", "notification", "set_dnd", "off", check=False)
+    adb("shell", "input", "keyevent", "26")
+    try:
+        uno = manda("suena")
+    except OSError as e:
+        print("aviso: ntfy.sh no respondió desde aquí,", e)
+        uno = ""
+    if uno:
+        ve = lambda: "Aquí estoy" in adb("shell", "dumpsys", "notification", "--noredact")      # noqa: E731
+        for _ in range(20):
+            await asyncio.sleep(1)
+            if ve():
+                break
+        bien("suena cuando lo busca el PC", ve())
+        bien("como una alarma", "USAGE_ALARM" in adb("shell", "dumpsys", "audio"))
+        await asyncio.sleep(2)
+        resp = urllib.request.urlopen(canal + "r/json?poll=1&since=2m", timeout=20).read().decode().splitlines()
+        ids = []
+        for ln in resp:
+            s = json.loads(json.loads(ln).get("message", "{}"))
+            if s:
+                ids.append(json.loads(CAJA.decrypt(base64.b64decode(s["iv"]), base64.b64decode(s["ct"]), b"jarvis"))["id"])
+        bien("y le contesta al PC", uno in ids, ids)
+        manda("para")
+        await asyncio.sleep(5)
+        bien("se calla cuando lo encuentras", not ve())
+    adb("shell", "input", "keyevent", "224")
+    adb("shell", "input", "keyevent", "82")
+    volver()
     # grabar con la pantalla apagada y mandarlo al PC
     await p.js("Jv._prueba.pedir('graba la clase')")
     await p.hasta("!!document.querySelector('dialog[open]')")

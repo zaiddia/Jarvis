@@ -59,6 +59,7 @@ public final class Avisos extends BroadcastReceiver {
             mostrar(c, i.getStringExtra("id"));
             return;
         }
+        Timbre.siHaceFalta(c);
         for (Map.Entry<String, ?> e : sp(c).getAll().entrySet()) {
             if (!(e.getValue() instanceof Long)) continue;
             long t = (Long) e.getValue();

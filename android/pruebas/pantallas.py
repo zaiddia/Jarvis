@@ -21,6 +21,7 @@ window.Android = { pide(i, a, j) { const x = JSON.parse(j); window.hechos.push([
   else if (a === "eventos") v = []; else if (a === "foto") v = window.fotoFalsa; else if (a === "descargar") v = "Quedó en Descargas › Jarvis: " + x.nombre;
   else if (a === "hablar") setTimeout(() => Jv.evento("dicho", ""), 150);
   else if (a === "grabar") { S.on = x.id; S.desde = Date.now(); S.ar = S.ar || {}; pon(); }
+  else if (a === "timbre") { if ("on" in x) { S.tb = x.on; pon(); } v = { on: !!S.tb, libre: true }; }
   else if (a === "grabaciones" || a === "dejaDeGrabar") { S.ar = S.ar || {}; if (a === "dejaDeGrabar" && S.on) { S.ar[S.on] = 5000; S.on = ""; pon(); } v = { archivos: S.ar, on: S.on || "", desde: S.desde || 0 }; }
   else if (a === "borrarGrabacion") { delete S.ar[x.id]; pon(); }
   else if (a === "subirGrabacion") { const r = await window.pypc(JSON.stringify({ base: x.base, ruta: "/api/grabacion", cuerpo: { id: x.id, nombre: x.nombre, modo: x.modo, total: 6, desde: 0, datos: btoa("sonido") } }), JSON.stringify(S.sec)); Jv.evento("subida", x.id + " 100"); v = JSON.parse(r.text); }

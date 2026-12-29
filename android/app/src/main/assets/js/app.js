@@ -205,6 +205,7 @@
       const q = window.jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height); if (q) return ok(q.data); } no(new Error("No vi el código QR en la foto. Acércate y que salga completo.")); }; i.onerror = () => no(new Error("No pude abrir la foto.")); i.src = img; };
       if (window.jsQR) go(); else { const s = el("script"); s.src = "js/jsQR.js"; s.onload = go; document.head.append(s); } });
   }
+  let timbre = { on: false, libre: true, err: "" };
   function vistaPc() {
     const x = $("#v-pc"), foco = document.activeElement && x.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
     if (foco) return;
@@ -221,6 +222,9 @@
     if (pc.ok && (e.approvals || []).length) { y.push(el("h2", "", "Espera tu permiso")); e.approvals.forEach((a) => { const go = (ok) => () => hpc("/api/aprobar", { body: { id: a.id, ok } }).then(verPc, (z) => decir(z.message, { mal: 1 }));
       y.push(el("div", "c", el("strong", "", a.titulo), el("p", "sua", a.detalle || ""), el("div", "bs", btn("Aprobar", go(true), "p"), btn("Rechazar", go(false))))); }); }
     const sy = d.sync, on = el("input"); on.type = "checkbox"; on.checked = sy.on; on.addEventListener("change", () => { sy.on = on.checked; guardar(); if (sy.on) sincroniza(); });
+    const tb = el("input"); tb.type = "checkbox"; tb.id = "timbre"; tb.checked = !!timbre.on; tb.addEventListener("change", async () => { try { timbre = await Jv.nat("timbre", { on: tb.checked }); timbre.err = ""; } catch (z) { timbre = { on: false, err: z.message }; } vistaPc(); });
+    y.push(el("h2", "", "Encontrar mi celular"), el("label", "sw", "Que el PC lo pueda hacer sonar", tb), el("p", timbre.err ? "mal" : "sua", timbre.err || "En el PC di «¿dónde está mi celular?» y suena a todo volumen, aunque esté en silencio. Necesita internet; el aviso va cifrado por ntfy.sh."));
+    if (timbre.on && !timbre.libre) y.push(el("p", "sua", "Para que suene con la pantalla apagada hace rato, deja la batería de Jarvis en «Sin restricciones»."));
     y.push(el("h2", "", "Cursos y pendientes"), el("label", "sw", "Mantenerlos iguales en el celular y el PC", on));
     if (sy.on) y.push(el("p", sy.err ? "mal" : "sua", sy.err || (sy.t ? `Iguales desde las ${new Date(sy.t).toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" })}: ${sy.cuenta.cursos} cursos, ${sy.cuenta.notas} notas, ${sy.cuenta.pendientes} pendientes.` : "Todavía no se han igualado.")));
     if (sy.on && sy.choques.length) y.push(el("div", "c", el("strong", "", "Cambió en los dos lados y quedó lo del PC"), ...sy.choques.map((t) => el("p", "sua", t))));
@@ -412,6 +416,7 @@
   document.addEventListener("visibilitychange", () => { if (d && !document.hidden) { verGrab(); if (d.pc.base) verPc(); refresca(); } });
 
   (async () => {
+    Jv.nat("timbre", {}).then((t) => { timbre = t; }, () => {});
     info = await Jv.nat("info"); info.secretos.forEach((k) => { claves[k] = true; });
     d = info.datos ? mezcla(JSON.parse(info.datos)) : NUEVO();
     d.chat.slice(-30).forEach((m) => $("#chat").append(burbuja(m)));
