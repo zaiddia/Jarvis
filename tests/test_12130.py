@@ -77,6 +77,7 @@ def test_dictado_abierto_sin_querer_se_cierra_solo(jv, monkeypatch):
 
 
 def test_no_me_escuchas_arregla(jv, ask, mi_voz, monkeypatch):      # noqa: F811
+    monkeypatch.setitem(jv.oi130, "t", 0.0)              # otra prueba pudo tocar el micrófono hace rato: en un equipo lento parecería mudo
     assert "no encuentro nada" in ask("¿me escuchas?")[1]
     jv.vz129_block(mi_voz["3331"][2], "jarvis abre word")
     monkeypatch.setitem(jv.settings, "mic_enabled", False)
