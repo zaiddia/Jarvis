@@ -11,7 +11,7 @@ import unicodedata
 
 MAX_SEG = 1200
 ABIERTOS = ("always-proceed", "proceed-in-sandbox")     # permisos que Jarvis no acepta
-SE_ABRE = (".html", ".htm", ".pdf", ".docx", ".pptx", ".xlsx", ".csv", ".txt", ".md", ".png", ".jpg", ".jpeg", ".svg")
+SE_ABRE = (".html", ".htm", ".pdf", ".docx", ".pptx", ".xlsx", ".csv", ".txt", ".md", ".png", ".jpg", ".jpeg", ".svg", ".webp", ".gif", ".mp4", ".webm", ".mov", ".mp3", ".wav")
 _SALTA = {"node_modules", ".git", ".agents", ".gemini", "__pycache__", ".venv"}
 
 
@@ -93,7 +93,7 @@ def prompt_imagen(pedido, ajuste=False):
             "Si no puedes generar imágenes, dilo con claridad y no entregues otra cosa. Al final di en una frase, en español, qué se ve en la imagen.")
 
 
-def imagenes_de(casa, conv, desde):
+def imagenes_de(casa, conv, desde, video=False):
     """Las imágenes que Antigravity dejó en su carpeta interna durante este trabajo (solo las de esta conversación). → [(ruta, extensión de verdad)]."""
     if not re.fullmatch(r"[A-Za-z0-9_-]{6,80}", str(conv or "")):
         return []
@@ -106,11 +106,16 @@ def imagenes_de(casa, conv, desde):
         for sub_ in ("brain", "scratch"):
             for p in archivos(os.path.join(casa, ".gemini", a, sub_, conv)):
                 try:
-                    if os.path.getmtime(p) < desde - 2 or not 4000 < os.path.getsize(p) < 60_000_000 or re.search(r"(?i)thumb|preview", os.path.basename(p)):
+                    if os.path.getmtime(p) < desde - 2 or not 4000 < os.path.getsize(p) < (600_000_000 if video else 60_000_000) or re.search(r"(?i)thumb|preview", os.path.basename(p)):
                         continue
                     with open(p, "rb") as f:
                         c = f.read(12)
                 except OSError:
+                    continue
+                if video:                                # 12.152: los videos que hizo con su herramienta
+                    ext = ".mp4" if c[4:8] == b"ftyp" else ".webm" if c.startswith(b"\x1aE\xdf\xa3") else ""
+                    if ext:
+                        out.append((os.path.getmtime(p), p, ext))
                     continue
                 ext = ".png" if c.startswith(b"\x89PNG") else ".jpg" if c.startswith(b"\xff\xd8\xff") else ".webp" if c[:4] == b"RIFF" and c[8:12] == b"WEBP" else ""
                 if ext:
@@ -280,7 +285,8 @@ def prompt(pedido, archivos=(), ajuste=False):
     return (f"Trabajo que pide un docente de Colombia: «{pedido}».\n" + (f"En esta carpeta están sus archivos: {', '.join(archivos)}.\n" if archivos else "") +
             "Condiciones:\n- Trabaja solo dentro de la carpeta actual y deja ahí todos los archivos.\n"
             "- No puedes ejecutar comandos ni instalar nada: entrega archivos ya terminados y revísalos leyéndolos.\n"
-            "- Si es una página, un juego o una herramienta interactiva: que abra con doble clic en index.html, sin internet ni librerías externas, que se vea bien en proyector y en celular, y con los textos en español.\n"
+            "- Si es una página, un juego o una herramienta interactiva: que abra con doble clic en index.html, sin internet ni librerías externas, que se vea bien en proyector y en celular, y con los textos en español.\n" + ("- Si es un video: hazlo con tu herramienta de generar video, si la tienes, y déjalo donde ella lo guarde (Jarvis lo recoge). Si no la tienes, entrega una animación en index.html que "
+               "se reproduzca sola al abrirla, y dilo con claridad.\n" if es_video(pedido) else "") +
             "- Si es un programa, incluye un LEEME.txt corto que diga cómo se usa.\n"
             "- No inventes datos de personas ni pidas claves.\n"
             "Al final di en dos o tres frases sencillas, en español, qué hiciste y qué archivo hay que abrir.")
@@ -394,7 +400,17 @@ def archivos(carpeta, limite=300):
     return sorted(out)[:limite]
 
 
-def principal(rutas):
-    """Lo que se abre: nunca un programa, solo páginas y documentos."""
+_VIDEO = re.compile(r"\b(?:videos?|clips?|peliculas?|cortos?|cortometrajes?|animacion(?:es)?|animad[oa]|documental(?:es)?)\b")
+
+
+def es_video(pedido):
+    """12.152: ¿lo que se pide es un video?"""
+    return bool(_VIDEO.search(norm(pedido)[:90])) and not re.search(r"\b(?:juego|quiz)\b", norm(pedido)[:60])
+
+
+def principal(rutas, video=False):
+    """Lo que se abre: nunca un programa, solo páginas, documentos, imágenes, videos y audios. video: si pidió un video, primero el video."""
     r = [p for p in rutas if p.lower().endswith(SE_ABRE)]
+    if video and any(p.lower().endswith((".mp4", ".webm", ".mov")) for p in r):
+        return max((p for p in r if p.lower().endswith((".mp4", ".webm", ".mov"))), key=lambda p: (os.path.getmtime(p) if os.path.exists(p) else 0, p))
     return min(r, key=lambda p: (os.path.basename(p).lower() != "index.html", not p.lower().endswith((".html", ".htm")), SE_ABRE.index(os.path.splitext(p)[1].lower()), p.count(os.sep), p)) if r else ""

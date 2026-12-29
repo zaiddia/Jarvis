@@ -126,6 +126,7 @@ def gy133_run(pedido, adj=(), sigue=None, paso=lambda s: None, aparte=""):
         raise ValueError(FALTA133)
     if not _gy_lock133.acquire(blocking=False):
         raise ValueError("Antigravity ya está con otro trabajo")
+    gy133.update(abrir=False)
     gy133.update(on=True, stop=False, proc=None, pedido=pedido, paso="Abriendo Antigravity", t=time.time())
     J._emit_jobs()
     try:
@@ -153,6 +154,9 @@ def gy133_run(pedido, adj=(), sigue=None, paso=lambda s: None, aparte=""):
         if img:                                         # las deja en su carpeta interna y no puede copiarlas: las traigo yo
             for p, ext in GR.imagenes_de(os.path.expanduser("~"), m.conv, t0)[-6:]:
                 shutil.copyfile(p, OR.libre(carpeta, (adjuntos.safe_name(pedido)[:60].strip(" .") or "imagen") + ext))
+        elif GR.es_video(pedido) or GR.es_video((sigue or {}).get("pedido", "")):      # 12.152: también los videos que hizo con su herramienta
+            for p, ext in GR.imagenes_de(os.path.expanduser("~"), m.conv, t0, video=True)[-3:]:
+                shutil.copyfile(p, OR.libre(carpeta, (adjuntos.safe_name(pedido)[:60].strip(" .") or "video") + ext))
         fs = GR.archivos(carpeta)
         nuevos = [f for f in fs if f not in antes or os.path.getmtime(f) != antes[f]]
         if m.conv and not aparte:
@@ -174,7 +178,7 @@ def gy133_run(pedido, adj=(), sigue=None, paso=lambda s: None, aparte=""):
         bitacora.add(f"Antigravity: {pedido[:80]} ({len(nuevos)} archivos)", "archivo")
         if not aparte:
             J.gy134.update(cerca=4, t=time.time())      # lo que sigue puede ser «ahora ponle sonido»
-        return {"dicho": dicho, "archivos": nuevos, "carpeta": carpeta, "negado": m.negado, "imagen": img}
+        return {"dicho": dicho, "archivos": nuevos, "carpeta": carpeta, "negado": m.negado, "imagen": img, "pedido": pedido + " " + (sigue or {}).get("pedido", "")}
     finally:
         gy133.update(on=False, proc=None, paso="")
         _gy_lock133.release()
@@ -195,7 +199,8 @@ def _gy_cuenta_imagen141(r):
 def gy133_cuenta(r):
     if r.get("imagen"):
         return _gy_cuenta_imagen141(r)
-    ab = GR.principal(r["archivos"])
+    vid = GR.es_video(r.get("pedido", ""))
+    ab = GR.principal(r["archivos"], vid)
     nom = os.path.basename(r["carpeta"])
     out = r["dicho"][:900] or ("Listo." if r["archivos"] else "Antigravity terminó sin dejar archivos.")
     if r["archivos"]:
@@ -203,7 +208,11 @@ def gy133_cuenta(r):
         out += f" Quedó en Antigravity › {nom}."
     if ab:
         J.ar124.update(hits=[ab], t=time.time())
-        out += f" Di «ábrelo» para ver {os.path.basename(ab)}."
+        if (vid or gy133.get("abrir")) and J._open_doc(ab):      # 12.152: el video se enseña solo, como las imágenes; lo demás, si lo pediste mientras trabajaba
+            out += f" Ya te abrí {os.path.basename(ab)}."
+        else:
+            J.generated_files.add(ab)
+            out += f" Di «muéstramelo» para ver {os.path.basename(ab)}."
     if any("command" in x.lower() for x in r["negado"]):
         out += " Quiso ejecutar comandos en tu equipo y se lo negué; si algo no funciona, puede ser por eso."
     return out
@@ -228,7 +237,7 @@ def antigravity133_voice(text, t, o=None):
         return True
     if o[0] == "abre":                                  # 12.135: lo que hizo, no la aplicación de Antigravity
         u = gy133_ultimo()
-        ab = GR.principal(GR.archivos(u["carpeta"])) if u else ""
+        ab = GR.principal(GR.archivos(u["carpeta"]), GR.es_video(u.get("pedido", ""))) if u else ""
         if not ab:
             J.reply("No encuentro un trabajo anterior de Antigravity para abrir.", "ANTIGRAVITY")
             return True

@@ -65,7 +65,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.151"
+VERSION = "12.152"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1930,79 +1930,83 @@ def process_command(text):
         c71_note("total")                             # 12.71: para el autoexamen semanal
         esc_reset()                                   # 12.76: el escudo empieza limpio en cada orden
         tip_note(t)                                   # 12.77: qué funciones usas (para el truco del día; solo en tu equipo)
-        if vision139_voice(text, t):                  # 12.139: gestos con la mano y el candado que te reconoce
-            return
-        if salon79_voice(text, t):                    # 12.79: candado (va primero: lo privado pide el PIN), paneles, fotos, música
-            return
-        if interprete87_voice(text, t):               # 12.87: con el intérprete encendido, lo que digas se traduce
-            return
-        if vivo4_voice(text, t):                      # 12.122: «usa la voz en vivo nueva» / «vuelve a la voz en vivo estable»
-            return
-        if encargos128_voice(text, t):                # 12.128: «encárgate de A, B y C», «cancela la tarea 2»
-            return
-        if acomoda139_voice(text, t):                 # 12.139: ventanas y volumen por el nombre del programa
-            return
-        if lovable146_voice(text, t):                 # 12.146: «crea en Lovable una aplicación para…»
-            return
-        if copiloto143_voice(text, t) or pcremoto143_voice(text, t) or tutorial143_voice(text, t) or doblaje143_voice(text, t) or clasepagina143_voice(text, t) or ambiente143_voice(text, t):   # 12.143
-            return
-        if cinegemini145_voice(text, t):              # 12.145: «haz la película con Gemini» (de pago, pregunta antes)
-            return
-        if flow144_voice(text, t):                    # 12.144: «lleva la película a Flow», «repite la escena 3»
-            return
-        if collage140_voice(text, t):                 # 12.140: «hazme un documental sobre…», «cambia la foto de la toma 3»
-            return
-        if caminos138_voice(text, t) or iniciativa138_voice(text, t):   # 12.138: lo que aprendió el superagente y lo que adelanta por su cuenta
-            return
-        if guiado137_voice(text, t) or atento137_voice(text, t) or laminas137_voice(text, t):   # 12.137: guía en pantalla, posponer, temas, mapas, moléculas, recortes
-            return
-        if criterio136_voice(text, t):                # 12.136: «aprende a calificar como yo», «le pongo 3,5 porque…»
-            return
-        if antisesion134_voice(text, t) or antigravity133_voice(text, t):             # 12.133: «crea un juego de fracciones con Antigravity»
-            return
-        if indice132_voice(text, t) or formas132_voice(text, t) or superagente132_voice(text, t) or programas132_voice(text, t):   # 12.132
-            return
-        if clasevoz131_voice(text, t) or ordenar131_voice(text, t) or oidos130_voice(text, t) or vozid129_voice(text, t) or dictado129_voice(text, t) or responder129_voice(text, t) or comparadoc129_voice(text, t) or aprendidos129_voice(text, t) or habitos129_voice(text, t):   # 12.129
-            return
-        if grabapc128_voice(text, t) or historieta128_voice(text, t) or tramites128_voice(text, t):   # 12.128: reuniones, historietas y trámites
-            return
-        if bg117_voice(text, t):                      # 12.117: «… y me avisas»: lo hace aparte y sigue atendiendo
-            return
-        if maravillas94_voice(text, t):               # 12.94: Tomás, entrevistas, debate, fractales y funciones que suenan
-            return
-        if estelar95_voice(text, t):                  # 12.95: espacio, tesoro, holograma, sensores, música, concurso y datos
-            return
-        if puente96_voice(text, t):                   # 12.96: pasar archivos, mi wifi, vigilante de internet, fondo del día
-            return
-        if tele99_voice(text, t):                     # 12.99: el televisor Samsung (Tizen)
-            return
-        if puntero100_voice(text, t):                 # 12.100: el puntero que mira («¿qué es esto?», Ctrl+Alt+P)
-            return
-        if ajedrez101_voice(text, t):                 # 12.101: ajedrez por voz
-            return
-        if velada101_voice(text, t):                  # 12.101: modo cine, proyectar, sonidos y oficios de la casa
-            return
-        if mapavivo88_voice(text, t):                 # 12.88: el mapa de Jarvis en vivo
-            return
-        if orbe89_voice(text, t):                     # 12.89: el orbe flotante (encender, modos y color)
-            return
-        if mo119_voice(text, t):                      # 12.119: «¿qué motores de IA tengo?», «usa LM Studio»
-            return
-        if sc117_voice(text, t):                      # 12.117: «agenda la fecha que está en mi pantalla», «guarda en notas…»
-            return
-        if claro81_voice(text, t):                    # 12.81: respuestas con dibujo y dictado limpio (encender / apagar)
-            return
-        if afina83_voice(text, t):                    # 12.83: «no te hablaba a ti», vacaciones, quitar una palabra de activación
-            return
-        if hz_voice(text, t) or af_text_op(text, t):  # 12.85: «humaniza / traduce / resume este texto: …» (antes que nada mire el contenido)
-            return
-        if afina86_voice(text, t) or camara87_voice(text, t):   # 12.86 / 12.87: frases del día a día; «mira esto con la cámara»
-            return
-        if _TFB_RE.match(t) and ":" in text and text_feedback_voice(text, t):   # 12.85: «corrige este texto: …» igual
-            return
-    if not getattr(_tl, "nl_pass", False):
         _tl.nl_tried = ""                             # 12.29: la comprensión, una vez por frase
         _tl.nl_verdict = ""
+        if maneras152_directa(text, t):               # 12.152: «¿me puedes mostrar…?», «hágame…», «quiero que me abras…» = la orden directa
+            return
+    # 12.152: estas estaban dentro del «if» de arriba, así que una frase traducida (por la comprensión o por maneras) nunca llegaba a ellas
+    if vision139_voice(text, t):                  # 12.139: gestos con la mano y el candado que te reconoce
+        return
+    if salon79_voice(text, t):                    # 12.79: candado (va primero: lo privado pide el PIN), paneles, fotos, música
+        return
+    if interprete87_voice(text, t):               # 12.87: con el intérprete encendido, lo que digas se traduce
+        return
+    if vivo4_voice(text, t):                      # 12.122: «usa la voz en vivo nueva» / «vuelve a la voz en vivo estable»
+        return
+    if encargos128_voice(text, t):                # 12.128: «encárgate de A, B y C», «cancela la tarea 2»
+        return
+    if acomoda139_voice(text, t):                 # 12.139: ventanas y volumen por el nombre del programa
+        return
+    if lovable146_voice(text, t):                 # 12.146: «crea en Lovable una aplicación para…»
+        return
+    if copiloto143_voice(text, t) or pcremoto143_voice(text, t) or tutorial143_voice(text, t) or doblaje143_voice(text, t) or clasepagina143_voice(text, t) or ambiente143_voice(text, t):   # 12.143
+        return
+    if cinegemini145_voice(text, t):              # 12.145: «haz la película con Gemini» (de pago, pregunta antes)
+        return
+    if flow144_voice(text, t):                    # 12.144: «lleva la película a Flow», «repite la escena 3»
+        return
+    if collage140_voice(text, t):                 # 12.140: «hazme un documental sobre…», «cambia la foto de la toma 3»
+        return
+    if caminos138_voice(text, t) or iniciativa138_voice(text, t):   # 12.138: lo que aprendió el superagente y lo que adelanta por su cuenta
+        return
+    if guiado137_voice(text, t) or atento137_voice(text, t) or laminas137_voice(text, t):   # 12.137: guía en pantalla, posponer, temas, mapas, moléculas, recortes
+        return
+    if criterio136_voice(text, t):                # 12.136: «aprende a calificar como yo», «le pongo 3,5 porque…»
+        return
+    if muestra152_voice(text, t):                 # 12.152: «muéstramelo», «quiero ver el video que hizo Antigravity»
+        return
+    if antisesion134_voice(text, t) or antigravity133_voice(text, t):             # 12.133: «crea un juego de fracciones con Antigravity»
+        return
+    if indice132_voice(text, t) or formas132_voice(text, t) or superagente132_voice(text, t) or programas132_voice(text, t):   # 12.132
+        return
+    if clasevoz131_voice(text, t) or ordenar131_voice(text, t) or oidos130_voice(text, t) or vozid129_voice(text, t) or dictado129_voice(text, t) or responder129_voice(text, t) or comparadoc129_voice(text, t) or aprendidos129_voice(text, t) or habitos129_voice(text, t):   # 12.129
+        return
+    if grabapc128_voice(text, t) or historieta128_voice(text, t) or tramites128_voice(text, t):   # 12.128: reuniones, historietas y trámites
+        return
+    if bg117_voice(text, t):                      # 12.117: «… y me avisas»: lo hace aparte y sigue atendiendo
+        return
+    if maravillas94_voice(text, t):               # 12.94: Tomás, entrevistas, debate, fractales y funciones que suenan
+        return
+    if estelar95_voice(text, t):                  # 12.95: espacio, tesoro, holograma, sensores, música, concurso y datos
+        return
+    if puente96_voice(text, t):                   # 12.96: pasar archivos, mi wifi, vigilante de internet, fondo del día
+        return
+    if tele99_voice(text, t):                     # 12.99: el televisor Samsung (Tizen)
+        return
+    if puntero100_voice(text, t):                 # 12.100: el puntero que mira («¿qué es esto?», Ctrl+Alt+P)
+        return
+    if ajedrez101_voice(text, t):                 # 12.101: ajedrez por voz
+        return
+    if velada101_voice(text, t):                  # 12.101: modo cine, proyectar, sonidos y oficios de la casa
+        return
+    if mapavivo88_voice(text, t):                 # 12.88: el mapa de Jarvis en vivo
+        return
+    if orbe89_voice(text, t):                     # 12.89: el orbe flotante (encender, modos y color)
+        return
+    if mo119_voice(text, t):                      # 12.119: «¿qué motores de IA tengo?», «usa LM Studio»
+        return
+    if sc117_voice(text, t):                      # 12.117: «agenda la fecha que está en mi pantalla», «guarda en notas…»
+        return
+    if claro81_voice(text, t):                    # 12.81: respuestas con dibujo y dictado limpio (encender / apagar)
+        return
+    if afina83_voice(text, t):                    # 12.83: «no te hablaba a ti», vacaciones, quitar una palabra de activación
+        return
+    if hz_voice(text, t) or af_text_op(text, t):  # 12.85: «humaniza / traduce / resume este texto: …» (antes que nada mire el contenido)
+        return
+    if afina86_voice(text, t) or camara87_voice(text, t):   # 12.86 / 12.87: frases del día a día; «mira esto con la cámara»
+        return
+    if _TFB_RE.match(t) and ":" in text and text_feedback_voice(text, t):   # 12.85: «corrige este texto: …» igual
+        return
     if session_answer(text, t):                       # 12.40: en una lección o un repaso, lo que dices es tu respuesta
         return
     if _st["convo"] and (study_voice(text, t) or convo_answer(text, t)):   # 12.40: práctica de conversación en otro idioma
@@ -2555,7 +2559,7 @@ def process_command(text):
             if getattr(_tl, "nl_pass", False):
                 _tl.nl_missed = True
                 return
-            if nl_understand(text, t):
+            if maneras152_pasa(text, t) or nl_understand(text, t):
                 return
             _tl.no_order = True                        # de verdad no es una orden: lo responde Gemini
             return
@@ -2563,6 +2567,8 @@ def process_command(text):
             return
         if getattr(_tl, "nl_pass", False):              # 12.27: la orden traducida tampoco calzó: lo dice y no vuelve a la IA
             _tl.nl_missed = True
+            return
+        if maneras152_pasa(text, t):                    # 12.152: la misma orden dicha de otra manera, sin gastar IA
             return
         if nl_understand(text, t):                      # 12.27: lenguaje natural → la orden de Jarvis que corresponde
             return
@@ -3061,6 +3067,7 @@ from nucleo.indice132 import *  # noqa: F401,F403,E402
 from nucleo.superagente132 import *  # noqa: F401,F403,E402
 from nucleo.antigravity133 import *  # noqa: F401,F403,E402
 from nucleo.antisesion134 import *  # noqa: F401,F403,E402
+from nucleo.muestra152 import *  # noqa: F401,F403,E402
 from nucleo.honesto135 import *  # noqa: F401,F403,E402
 from nucleo.criterio136 import *  # noqa: F401,F403,E402
 from nucleo.capa137 import *  # noqa: F401,F403,E402

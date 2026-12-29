@@ -157,6 +157,12 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## «Muéstramelo» y órdenes dichas de cualquier manera (v12.152)
+- **Enseñar lo último que se hizo**: «muéstramelo», «quiero ver el video que hizo Antigravity», «ábrelo», «a ver el video», «muéstrame el documental de Bolívar», «¿dónde quedó?». Vale para videos, imágenes, páginas, documentos y audios; nunca abre un programa.
+- **Antigravity**: los videos que hace se recogen y se abren solos al terminar. Si los pides mientras trabaja, te dice cómo va y los abre apenas acaben.
+- **La misma orden de otras maneras**: «¿me puedes…?», «quiero que me…», «hágame…», «hazme el favor de…», «muestra me lo», «mostrame…» se entienden como la orden directa, sin gastar IA.
+- **Corregido**: una frase que la IA traducía a una orden no llegaba a las funciones agregadas desde la 12.78 (películas, documentales, Antigravity, archivos…). Ahora sí.
+
 ## Todas las ventanas con el estilo «Cristal» (v12.151)
 - **Vidrio con luces de color** en todas las ventanas (Ajustes, Aula, documentos, Mi día, aplicaciones, salud, celular…), no solo en el HUD. Los ocho temas de color ahora cambian también el cristal.
 - **Ajustes**: cada sección tiene su color, el fondo cambia de luz al pasar de una a otra, el índice de grupos acompaña al bajar y las tarjetas del resumen llevan icono. Una luz sigue al ratón sobre las láminas.

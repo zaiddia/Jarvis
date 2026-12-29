@@ -98,7 +98,7 @@ def test_frases(s, o):
 def test_un_trabajo_completo_y_un_ajuste(jv, ask, agy, avisos):
     assert "Se lo paso a Antigravity" in ask("crea un juego de fracciones con Antigravity")[1]
     assert espera(lambda: avisos, 20)
-    assert "Hice un juego de fracciones con ñ." in avisos[0] and "ábrelo" in avisos[0] and "se lo negué" in avisos[0]
+    assert "Hice un juego de fracciones con ñ." in avisos[0] and "muéstramelo" in avisos[0] and "se lo negué" in avisos[0]
     v = agy()[0]
     a = v["args"]
     assert a[a.index("--mode") + 1] == "accept-edits" and "--sandbox" in a and not any("skip-permissions" in x for x in a) and "--no-server" not in a
