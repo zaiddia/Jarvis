@@ -157,6 +157,12 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Antigravity ya entrega videos .mp4 (v12.153)
+- Antigravity no puede generar archivos de video, pero sí programa animaciones. Ahora, con «crea con Antigravity un video sobre el ciclo del agua», él hace la animación y el guion, y Jarvis la filma en un navegador oculto y le pone su voz, música y subtítulos. Sale un `.mp4` de 1280×720 y se abre solo.
+- «Conviértelo en video», «pasa la animación a mp4» o «filma la página que hizo Antigravity» sirven para las animaciones que ya estaban hechas.
+- «Antigravity, ponle más color» cambia la animación y saca la versión siguiente del video.
+- La página se filma aislada, sin internet y sin ver otras carpetas. Usa el Edge o el Chrome del equipo.
+
 ## «Muéstramelo» y órdenes dichas de cualquier manera (v12.152)
 - **Enseñar lo último que se hizo**: «muéstramelo», «quiero ver el video que hizo Antigravity», «ábrelo», «a ver el video», «muéstrame el documental de Bolívar», «¿dónde quedó?». Vale para videos, imágenes, páginas, documentos y audios; nunca abre un programa.
 - **Antigravity**: los videos que hace se recogen y se abren solos al terminar. Si los pides mientras trabaja, te dice cómo va y los abre apenas acaben.

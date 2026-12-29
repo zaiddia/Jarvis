@@ -144,8 +144,9 @@ def gy133_run(pedido, adj=(), sigue=None, paso=lambda s: None, aparte=""):
             shutil.copyfile(it["ruta"], OR.libre(carpeta, adjuntos.safe_name(it["nombre"])))
         antes = {p: os.path.getmtime(p) for p in GR.archivos(carpeta)}
         img = not adj and (GR.es_imagen(pedido) or bool(sigue) and sigue.get("imagen") is True)      # 12.141
+        vid = not img and not aparte and (GR.es_video(pedido) or bool(sigue) and GR.es_video(sigue.get("video") or sigue.get("pedido", "")))      # 12.153
         t0 = time.time()
-        txt = GR.prompt_imagen(pedido, bool(sigue)) if img else GR.prompt(pedido, [x["nombre"] for x in adj], bool(sigue))
+        txt = GR.prompt_imagen(pedido, bool(sigue)) if img else GR.prompt(pedido, [x["nombre"] for x in adj], bool(sigue), vid)
         m, code, err, abierto = J.gy134_turno(exe, ver, carpeta, txt, (sigue or {}).get("conv", ""), paso) or _gy_suelto133(exe, ver, carpeta, txt, (sigue or {}).get("conv", ""), paso)
         if abierto:
             raise ValueError("Tu Antigravity está configurado para hacer todo sin preguntar, y así no lo uso. Ábrelo, escribe /permissions y vuelve a los permisos normales")
@@ -154,7 +155,7 @@ def gy133_run(pedido, adj=(), sigue=None, paso=lambda s: None, aparte=""):
         if img:                                         # las deja en su carpeta interna y no puede copiarlas: las traigo yo
             for p, ext in GR.imagenes_de(os.path.expanduser("~"), m.conv, t0)[-6:]:
                 shutil.copyfile(p, OR.libre(carpeta, (adjuntos.safe_name(pedido)[:60].strip(" .") or "imagen") + ext))
-        elif GR.es_video(pedido) or GR.es_video((sigue or {}).get("pedido", "")):      # 12.152: también los videos que hizo con su herramienta
+        elif vid:      # 12.152: también los videos que hizo con su herramienta
             for p, ext in GR.imagenes_de(os.path.expanduser("~"), m.conv, t0, video=True)[-3:]:
                 shutil.copyfile(p, OR.libre(carpeta, (adjuntos.safe_name(pedido)[:60].strip(" .") or "video") + ext))
         fs = GR.archivos(carpeta)
@@ -162,7 +163,7 @@ def gy133_run(pedido, adj=(), sigue=None, paso=lambda s: None, aparte=""):
         if m.conv and not aparte:
             os.makedirs(J.CONFIG_DIR, exist_ok=True)
             with open(_gy_cfg133(), "w", encoding="utf-8") as f:
-                json.dump({"carpeta": carpeta, "conv": m.conv, "pedido": pedido[:200], "imagen": img}, f, ensure_ascii=False)
+                json.dump({"carpeta": carpeta, "conv": m.conv, "pedido": pedido[:200], "imagen": img, "video": (sigue or {}).get("video") or (pedido[:200] if vid else "")}, f, ensure_ascii=False)
         why = GR.falla(m.res, code, " ".join(err))
         if why:
             if not fs:
@@ -174,11 +175,13 @@ def gy133_run(pedido, adj=(), sigue=None, paso=lambda s: None, aparte=""):
         dicho = str(m.res.get("response") or "").strip()
         if m.res.get("finished_reason") == "print_timeout":
             dicho = "Se acabó el tiempo y quedó a medias. " + dicho
+        if vid:                                         # 12.153: él no genera .mp4: filmo la animación y le pongo voz
+            nuevos, dicho = J.fi153_de_antigravity(carpeta, nuevos, dicho, pedido, paso)
         J.generated_files.update(nuevos)
         bitacora.add(f"Antigravity: {pedido[:80]} ({len(nuevos)} archivos)", "archivo")
         if not aparte:
             J.gy134.update(cerca=4, t=time.time())      # lo que sigue puede ser «ahora ponle sonido»
-        return {"dicho": dicho, "archivos": nuevos, "carpeta": carpeta, "negado": m.negado, "imagen": img, "pedido": pedido + " " + (sigue or {}).get("pedido", "")}
+        return {"dicho": dicho, "archivos": nuevos, "carpeta": carpeta, "negado": m.negado, "imagen": img, "pedido": pedido + " " + ((sigue or {}).get("video") or (sigue or {}).get("pedido", ""))}
     finally:
         gy133.update(on=False, proc=None, paso="")
         _gy_lock133.release()

@@ -13,7 +13,7 @@ import skills
 from nucleo import J
 from nucleo import manos124 as MA
 
-cp143 = {"on": False, "hasta": 0.0, "mio": 0.0, "tuyo": 0.0, "pos": None, "hechos": 0, "espera": None}
+cp143 = {"on": False, "hasta": 0.0, "mio": 0.0, "tuyo": 0.0, "pos": None, "hechos": 0, "espera": None, "vez": 0}
 _cp_lock143 = threading.Lock()
 _O143 = "COPILOTO"
 
@@ -51,8 +51,8 @@ def _raton143():
 
 def _vigila143():
     """Sabe cuándo el ratón lo movió la persona y no Jarvis."""
-    r = _raton143()
-    while cp143["on"]:
+    r, vez = _raton143(), cp143["vez"]
+    while cp143["on"] and cp143["vez"] == vez:               # 12.153: apagar y encender rápido dejaba dos vigilantes a la vez
         try:
             p = r.pos()
         except Exception:                                    # noqa: BLE001  (la pantalla se bloqueó)
@@ -74,6 +74,7 @@ def cp143_on():
         ya = cp143["on"]
         cp143.update(on=True, hasta=time.time() + CP3.MINUTOS * 60, tuyo=0.0, pos=None, hechos=0)
     if not ya:
+        cp143.update(vez=cp143["vez"] + 1, pos=None, tuyo=0.0)
         threading.Thread(target=_vigila143, daemon=True, name="copiloto").start()
     J.log_terminal("Copiloto encendido: manejo el ratón y el teclado mientras hablamos (15 minutos).", _O143)
     J.socketio.emit("copiloto", {"on": True})

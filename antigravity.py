@@ -278,15 +278,32 @@ def entorno(env):
     return {k: v for k, v in env.items() if not re.search(r"(?i)api_?key|token|secret|passw|credential", k)}
 
 
-def prompt(pedido, archivos=(), ajuste=False):
+_CONTRATO = ("La animación se convierte sola en video .mp4: Jarvis la filma cuadro por cuadro y le pone la voz, los subtítulos y la música. Por eso no necesitas ninguna herramienta de video: no digas que no puedes hacer "
+             "videos ni expliques cómo grabar la pantalla. Cumple esto:\n"
+             "- index.html es la animación completa: ocupa toda la ventana en 16:9 (1280x720), sin barras de desplazamiento, y empieza sola al abrir. Sin botones, controles ni textos de «haz clic».\n"
+             "- Todo en esa carpeta y sin internet: HTML, CSS, SVG o canvas propios. El movimiento, con requestAnimationFrame (usa el tiempo que recibe, no cuentes cuadros) o con animaciones de CSS.\n"
+             "- En el código pon window.DURACION = los segundos que dura (entre 15 y 90, o lo que pida).\n"
+             "- guion.json, con esta forma: {\"duracion\": 40, \"musica\": \"calma\", \"escenas\": [{\"inicio\": 0, \"fin\": 7, \"texto\": \"Lo que dice la voz\"}]}. Los tiempos en segundos coinciden con lo que se ve, sin pisarse; "
+             "unas 2 palabras por segundo, en español de Colombia. musica: alegre, calma, epica, misterio, suspenso, triste, o vacía.\n"
+             "- No escribas la narración en pantalla (los subtítulos los pone Jarvis): solo títulos y rótulos cortos y grandes. No pongas sonido en la página.\n"
+             "- Hazla bonita y con movimiento todo el tiempo: varias escenas con transiciones, fondos con profundidad, personajes u objetos dibujados con detalle, luces, partículas, cámara que se acerca. Nada de figuras sueltas sobre un fondo liso.\n")
+
+
+def prompt(pedido, archivos=(), ajuste=False, video=False):
+    if ajuste and video:
+        return (f"Cambio que pide el usuario sobre la animación de esta carpeta: «{pedido}». Haz solo ese cambio y conserva lo demás. No puedes ejecutar comandos.\n" + _CONTRATO +
+                "Al final di en dos frases, en español, qué cambiaste. No hables de archivos.")
+    if video:
+        return (f"Video que pide un docente de Colombia: «{pedido}».\n" + (f"En esta carpeta están sus archivos: {', '.join(archivos)}.\n" if archivos else "") +
+                "Trabaja solo dentro de la carpeta actual. No puedes ejecutar comandos ni instalar nada: entrega archivos ya terminados y revísalos leyéndolos.\n" + _CONTRATO +
+                "No inventes datos de personas ni pidas claves. Los datos de la clase, correctos.\nAl final di en dos frases, en español, de qué trata el video. No hables de archivos.")
     if ajuste:
         return (f"Cambio que pide el usuario sobre lo que hiciste en esta carpeta: «{pedido}». Haz solo ese cambio y conserva lo demás. No puedes ejecutar comandos. "
                 "Al final di en dos frases, en español, qué cambiaste.")
     return (f"Trabajo que pide un docente de Colombia: «{pedido}».\n" + (f"En esta carpeta están sus archivos: {', '.join(archivos)}.\n" if archivos else "") +
             "Condiciones:\n- Trabaja solo dentro de la carpeta actual y deja ahí todos los archivos.\n"
             "- No puedes ejecutar comandos ni instalar nada: entrega archivos ya terminados y revísalos leyéndolos.\n"
-            "- Si es una página, un juego o una herramienta interactiva: que abra con doble clic en index.html, sin internet ni librerías externas, que se vea bien en proyector y en celular, y con los textos en español.\n" + ("- Si es un video: hazlo con tu herramienta de generar video, si la tienes, y déjalo donde ella lo guarde (Jarvis lo recoge). Si no la tienes, entrega una animación en index.html que "
-               "se reproduzca sola al abrirla, y dilo con claridad.\n" if es_video(pedido) else "") +
+            "- Si es una página, un juego o una herramienta interactiva: que abra con doble clic en index.html, sin internet ni librerías externas, que se vea bien en proyector y en celular, y con los textos en español.\n" +
             "- Si es un programa, incluye un LEEME.txt corto que diga cómo se usa.\n"
             "- No inventes datos de personas ni pidas claves.\n"
             "Al final di en dos o tres frases sencillas, en español, qué hiciste y qué archivo hay que abrir.")
@@ -400,7 +417,7 @@ def archivos(carpeta, limite=300):
     return sorted(out)[:limite]
 
 
-_VIDEO = re.compile(r"\b(?:videos?|clips?|peliculas?|cortos?|cortometrajes?|animacion(?:es)?|animad[oa]|documental(?:es)?)\b")
+_VIDEO = re.compile(r"\b(?:videos?|clips?|peliculas?|cortos?|cortometrajes?|animacion(?:es)?|documental(?:es)?|mp4)\b")
 
 
 def es_video(pedido):

@@ -1377,6 +1377,7 @@ def clear_memory():
 
 # Resumen de todo lo que Jarvis sabe hacer (para mostrarlo en Ajustes › Acerca de).
 CAPABILITIES = [
+    ("Videos .mp4 con Antigravity (12.153)", ["crea con Antigravity un video de 40 segundos sobre el ciclo del agua", "conviértelo en video", "pasa la animación a mp4"]),
     ("Ver lo último que hice (12.152)", ["muéstramelo", "quiero ver el video que hizo Antigravity", "muéstrame lo que hiciste", "¿dónde quedó el video?"]),
     ("Películas gratis con Agnes, Meta AI y Qwen (12.148)", ["haz la película gratis", "crea un cortometraje sobre el ciclo del agua para quinto con Agnes", "lleva la película a Meta AI", "lleva la película a Qwen", "(un clip suelto) hazme un video de 5 segundos con Agnes de un colibrí"]),
     ("Cortometrajes solos con Grok, de pago (12.147)", ["¿cuánto cuesta la película con Grok?", "haz la película con Grok", "crea un cortometraje sobre el ciclo del agua para quinto con Grok", "(mejor calidad) haz la película con Grok en calidad alta"]),

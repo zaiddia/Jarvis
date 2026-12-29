@@ -44,6 +44,9 @@ if modo == "abierto": time.sleep(30)
 di("step_update", step_type="agent_response", state="ACTIVE", text_delta="…")
 di("step_update", step_type="tool", state="ACTIVE", tool_name="write_to_file", tool_info={"name": "write_to_file", "parameters": {"TargetFile": "C:\\x\\index.html"}})
 if modo == "lento": time.sleep(30)
+if modo == "video":
+    open("index.html", "w", encoding="utf-8").write(os.environ["PAGINA"]); open("guion.json", "w", encoding="utf-8").write(os.environ["GUION"])
+    di("result", status="SUCCESS", response="El video muestra cómo nace un volcán. Como no cuento con una herramienta para generar archivos de video (.mp4), abre index.html."); sys.exit()
 open("index.html", "a", encoding="utf-8").write("<h1>Fracciones ½</h1>"); open("juego.bat", "w").write("x")
 di("result", status="SUCCESS", response="Hice un juego de fracciones con ñ.", denied_actions=[{"action": "command", "display_name": "RunCommand"}])
 '''

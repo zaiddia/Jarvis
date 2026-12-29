@@ -65,7 +65,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.152"
+VERSION = "12.153"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1963,6 +1963,8 @@ def process_command(text):
         return
     if criterio136_voice(text, t):                # 12.136: «aprende a calificar como yo», «le pongo 3,5 porque…»
         return
+    if filma153_voice(text, t):                       # 12.153: «conviértelo en video»: filma la animación y le pone voz
+        return
     if muestra152_voice(text, t):                 # 12.152: «muéstramelo», «quiero ver el video que hizo Antigravity»
         return
     if antisesion134_voice(text, t) or antigravity133_voice(text, t):             # 12.133: «crea un juego de fracciones con Antigravity»
@@ -3068,6 +3070,7 @@ from nucleo.superagente132 import *  # noqa: F401,F403,E402
 from nucleo.antigravity133 import *  # noqa: F401,F403,E402
 from nucleo.antisesion134 import *  # noqa: F401,F403,E402
 from nucleo.muestra152 import *  # noqa: F401,F403,E402
+from nucleo.filma153 import *  # noqa: F401,F403,E402
 from nucleo.honesto135 import *  # noqa: F401,F403,E402
 from nucleo.criterio136 import *  # noqa: F401,F403,E402
 from nucleo.capa137 import *  # noqa: F401,F403,E402
