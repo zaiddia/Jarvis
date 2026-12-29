@@ -32,7 +32,11 @@ def limpio(jv, monkeypatch, tmp_path):
     monkeypatch.setattr(jv, "open_window", lambda p, t: jv._rec.other.append("ventana:" + p))
     jv.vi154.update(on=False, hoy=[], dia=None, ult=None, sucio=False, hits=[], t=0.0)
     FL.configure(str(tmp_path / "conf" / "fl.json"))
+    import aprobaciones
+    antes = list(aprobaciones.items)
     yield
+    time.sleep(0.05)
+    aprobaciones.items[:] = antes                       # en Windows, «instala VLC» deja una aprobación de verdad: que no pase a otra prueba
     FL.configure(str(tmp_path / "nada.json"))
 
 
@@ -422,10 +426,11 @@ def test_paginas(jv):
 
 
 # ------------------------------------------------------------------ lo de todos los días, sin IA
-def test_lo_cotidiano_va_directo(jv, ask):
+def test_lo_cotidiano_va_directo(jv, ask, monkeypatch):
     """Las frases del banco que antes necesitaban la IA: ahora llegan a la misma parte de Jarvis que su orden directa."""
     import cotidiano
     import frasesnl
+    monkeypatch.setattr(jv, "start_job", lambda *a, **k: None)
     n, mal = 0, []
     for natural, orden, _alt in frasesnl.rows():
         o = cotidiano.traduce(natural)
