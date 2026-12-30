@@ -21,6 +21,7 @@
   document.addEventListener("input", (e) => { if (e.target.type === "range") fill(e.target); });
   window.vidrioBarras = all;                       // Ajustes la llama al cargar los valores
   const yo = document.currentScript;               // 12.157: el menú del clic derecho, en todas las ventanas
+  if (yo) { const c = document.createElement("script"); c.src = yo.src.replace("vidrio.js", "cristal.js"); document.head.append(c); }      // 12.159
   if (yo) { const m = document.createElement("script"); m.src = yo.src.replace("vidrio.js", "menu157.js"); document.head.append(m); }
   addEventListener("load", () => { all(); setTimeout(all, 1200); });
 })();

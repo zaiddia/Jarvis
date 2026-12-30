@@ -1112,6 +1112,8 @@
         const tag = i.tipo === "nube" ? "☁" : i.tipo === "integrada" ? "◆" : "⌂";
         pick.append(mk("span", "ap-i", tag));
         const txt = mk("span", "ap-t"); txt.append(mk("b", "", i.nombre), mk("small", "", i.detalle + (i.gb ? ` · ${i.gb} GB` : "")));
+        const sa = c.salud && c.salud[i.id];                // 12.159: ¿lista o descansando?, y cuánto tarda
+        if (sa) { const e = mk("i", "ap-salud", sa.t || "lista"); e.dataset.e = sa.e; txt.firstChild.append(e); if (sa.para) txt.lastChild.textContent += ` · buena para ${sa.para}`; }
         pick.append(txt);
         if (i.id === c.actual) pick.append(mk("em", "ap-cur", c.auto ? "Preferida" : "En uso"));
         pick.addEventListener("click", () => { pick.classList.add("busy"); socket.emit("ai_pick", { id: i.id }, (r) => { if (r && r.msg) setPreview(r.msg, "dim"); drawAiPick({ ...r, ahora: null }); socket.emit("ai_now", {}, (a) => { drawAiNow(a); if (!aiPick.hidden) socket.emit("ai_choices", {}, drawAiPick); }); }); });
@@ -1933,6 +1935,7 @@
   });
   socket.on("heard", ({ text }) => { if (st.mode === "idle" || st.mode === "awaiting") setPreview(`«${text}»`, "dim"); });
   socket.on("settings_updated", applySettings);
+  socket.on("settings_updated", () => window.cristal159 && window.cristal159.pide());
   socket.on("hud_size", ({ size }) => { body.dataset.size = size; updateSizeButton(); placeDash(); placePreview(); poke(); });
   socket.on("timers", ({ timers }) => { setTimers(timers || []); });
   socket.on("card", (c) => showCard(c));
@@ -2030,6 +2033,7 @@
     remember(text);
     el.input.value = "";
   });
+  if (window.guia159) window.guia159(socket, run, (m) => setPreview(m, "dim"));      // 12.159: la pista de qué usar
   el.input.addEventListener("keydown", (e) => { if (e.key === "Escape") el.input.blur(); });
 
   $$(".xtab").forEach((tab) => tab.addEventListener("click", () => {

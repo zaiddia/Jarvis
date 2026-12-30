@@ -44,7 +44,7 @@ def c73_ok(cfg):
 
 def code_pick(cfg, messages):
     """La IA para un trabajo de código, o None (la tuya ya sirve, o no hay otra)."""
-    if getattr(J._tl, "no_code", False) or J._is_local_ai(cfg) or J.net.get("offline"):
+    if getattr(J._tl, "no_code", False) or getattr(J._tl, "ia159", "") or J._is_local_ai(cfg) or J.net.get("offline"):
         return None
     if not EN.is_code(messages, getattr(J._tl, "task", "") == "code"):
         return None

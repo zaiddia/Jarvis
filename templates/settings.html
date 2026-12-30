@@ -191,6 +191,21 @@
         <select class="inp" id="f-look" data-key="look" style="max-width:340px"><option value="stark">Cristal: vidrio con luces de color</option><option value="aurora">Aurora: azul noche, redondeado</option><option value="clasico">Clásico: visor futurista</option></select>
       </div>
     </div>
+    <div class="sgroup" id="g-cristal">
+      <div class="group">Cristal</div>
+      <div class="field">
+        <div class="ft"><label for="f-glass-level">Transparencia</label><p>Cuánto deja ver el vidrio de las ventanas. Solo con el estilo Cristal.</p></div>
+        <div class="range"><input type="range" id="f-glass-level" min="0" max="100" step="5" data-key="glass_level" data-unit=" %"><output></output></div>
+      </div>
+      <div class="field">
+        <div class="ft"><label for="f-glass-desktop">Ver mi fondo de escritorio detrás</label><p>Difuminado y oscurecido, para que se lea bien. La imagen no sale de este equipo. Apagado, quedan las luces de color.</p></div>
+        <label class="switch"><input type="checkbox" id="f-glass-desktop" data-key="glass_desktop"><span></span></label>
+      </div>
+      <div class="field stack">
+        <div class="ft"><label for="f-glass-fx">Efectos</label><p>En automático bajan solos si este equipo va lento.</p></div>
+        <select class="inp" id="f-glass-fx" data-key="glass_fx" style="max-width:340px"><option value="auto">Automático</option><option value="completo">Completo: bordes que doblan la luz</option><option value="suave">Suave: para equipos lentos</option></select>
+      </div>
+    </div>
     <div class="sgroup" id="g-ventana-flotante">
       <div class="group">Ventana flotante</div>
       <div class="field stack">
@@ -863,6 +878,14 @@
       <div class="field stack">
         <div class="ft"><label for="f-seen-x">Lo que nunca debe anotar</label><p>Programas, sitios o palabras del título, separados por comas.</p></div>
         <input class="inp" type="text" id="f-seen-x" data-key="seen_exclude">
+      </div>
+      <div class="field">
+        <div class="ft"><label for="f-guide">Sugerirme qué usar</label><p>Mientras escribes, si hay una IA o una herramienta mejor para ese trabajo, sale en una línea encima. Se decide en este equipo.</p></div>
+        <label class="switch"><input type="checkbox" id="f-guide" data-key="guide_on"><span></span></label>
+      </div>
+      <div class="field">
+        <div class="ft"><label for="f-relay">Relevo entre las IA</label><p>Si la tuya se demora en empezar, le pregunto también a otra y contesta la primera que llegue. Gasta un poco más de cupo.</p></div>
+        <label class="switch"><input type="checkbox" id="f-relay" data-key="ai_relay"><span></span></label>
       </div>
       <div class="field stack">
         <div class="ft"><label for="f-app-rules">Permisos por programa</label><p>Uno por línea. <code>WhatsApp = nunca</code>: no lo miro ni lo toco, y en las capturas va tapado de negro. <code>Excel = pregunta</code>: te pido permiso antes de cada clic y de escribir. Los bancos, los pagos y las claves ya van protegidos.</p></div>

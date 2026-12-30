@@ -13,7 +13,7 @@ from collections import Counter, defaultdict
 AREAS = [
     ("voz", "Voz y oído", r"^(escucha|voz|vozlocal|kokoro_voz|descargar_voz|fish68|parakeet.*|humano.*|transcribir|subtitulos|dictadolimpio|"
      r"cortesia|interprete87|vivo|vivo4|vivoqr|podcast156|envivo|audio_compat|agilidad|agil|guiavoz)$"),
-    ("ia", "Cerebro (IA)", r"^(ia|cerebro.*|enrutador|ialocal|sabermapa|saber156|menu157|numeros|numeros158|permisosapp|permisos158|redlenta|redlenta158|transcribe1|transcribe158|motor|motorlocal|nvmodelos|ligero.*|estadoia|iaencasa|autoia|auto155|comprension|frasesnl|razonar|"
+    ("ia", "Cerebro (IA)", r"^(ia|cerebro.*|enrutador|ialocal|sabermapa|saber156|menu157|numeros|numeros158|permisosapp|permisos158|redlenta|redlenta158|transcribe1|transcribe158|consejero|consejero159|relevo159|cristal|cristal159|motor|motorlocal|nvmodelos|ligero.*|estadoia|iaencasa|autoia|auto155|comprension|frasesnl|razonar|"
      r"calidad|respcache|rapido.*|afinar|afina\d+|verificar|escudo|seguro76|envios|mcp_cliente|jarvis_mcp|conectores|conectar|herramientas|"
      r"habilidades|guias|investigar|buscar|motores\d*|agentes|biblio76|biblioref|fuentes|ytinvestiga|youtube156|aprende|aprendizaje|errores|confianza|instante|instantes|"
      r"cerebrolocal|visual|claro81|conexion\d*|excelencia77|choques|pulir57|nuevas52|funciones70|listo71|auto72|general66|modos|reglas|mapavivo.*|personas|mejora|misiones|agenteweb|memoria123|mejora123|misiones123|web123|centro123|manos|manos124|alto124|encargos|encargos128|tramites|tramites128|vozid|vozid129|oidos130|aprendidos129)$"),

@@ -303,7 +303,7 @@ def _warm(it):
 
 @J.socketio.on("ai_choices")
 def handle_ai_choices(data=None):
-    return {**J.ai_choices(), "ahora": J.ai_now()}
+    return {**J.ai_choices(), "ahora": J.ai_now(), "salud": J.co159_salud()}
 
 
 @J.socketio.on("ai_pick")

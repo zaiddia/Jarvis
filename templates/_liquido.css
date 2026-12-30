@@ -1,0 +1,78 @@
+/* =====================================================================================================================
+   12.159 · Cristal líquido. Todo cuelga de html.lq (lo pone static/js/cristal.js, solo en las ventanas del computador):
+   detrás va .crz (tu fondo de escritorio difuminado, o luces), y encima las láminas dejan verlo. --gl (0 a 1) es cuánto se transparenta.
+   .lq-suave: equipos lentos, sin lente ni difuminado en las tarjetas. */
+html.lq { --gl: .6; --tinte: rgba(13, 18, 46, calc(.66 - .56 * var(--gl)));
+  --filo: inset 1px 1px 0 rgba(255, 255, 255, .46), inset -1px -1px 0 rgba(255, 255, 255, .17), inset 0 14px 26px -18px rgba(255, 255, 255, .5), inset 0 0 26px rgba(255, 255, 255, .045);
+  --esmeril: blur(calc(10px + 10px * var(--gl))) saturate(175%) brightness(1.16); }
+.crz { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: #080c1f; }
+.crz i { position: absolute; inset: 0; background-repeat: no-repeat; opacity: 0; transition: opacity .7s; }
+.crz.foto i { opacity: 1; }
+.crz::before { content: ""; position: absolute; inset: -12%;          /* sin foto: luces con forma, para que el vidrio tenga qué difuminar */
+  background:
+    radial-gradient(17vmax 17vmax at 16% 20%, color-mix(in srgb, var(--l1) 78%, transparent), transparent 72%),
+    radial-gradient(20vmax 20vmax at 88% 30%, color-mix(in srgb, var(--l2) 82%, transparent), transparent 72%),
+    radial-gradient(24vmax 15vmax at 46% 98%, color-mix(in srgb, var(--l3) 62%, transparent), transparent 72%),
+    radial-gradient(11vmax 11vmax at 58% 46%, color-mix(in srgb, var(--l2) 44%, transparent), transparent 74%),
+    linear-gradient(118deg, transparent 34%, color-mix(in srgb, var(--l1) 20%, transparent) 41%, transparent 47%, transparent 61%, color-mix(in srgb, var(--l3) 16%, transparent) 67%, transparent 74%); }
+.crz.foto::before { opacity: .62; z-index: 1; }
+.crz::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, rgba(6, 9, 26, .1), rgba(6, 9, 26, .34)); }
+
+/* ---------------------------------------------------------------- láminas */
+html.lq[data-look="stark"][data-win] :is(.card, .box, .panel, .sum, .prj, .dev, .out, .glass, .check, .sgroup, .tile), html.lq[data-look="stark"][data-win="debate"] .who,
+html.lq[data-look="stark"][data-win="aplicaciones"] .hero, html.lq[data-look="stark"][data-win="lab"] .ctl, html.lq[data-look="stark"][data-win="guia"] .g, html.lq[data-look="stark"][data-win="conectar"] .step,
+html.lq[data-look="stark"][data-win="aventura"] aside, html.lq[data-look="stark"]:is([data-win="centro"], [data-win="envios"], [data-win="repaso"], [data-win="bandeja"], [data-win="vistos"], [data-win="flujos"]) .c, html.lq[data-look="stark"][data-win="sensores"] :is(.val, #chart),
+html.lq[data-look="stark"][data-win="ajustes"] :is(.ov-hero, .qa, .cap), html.lq[data-look="stark"][data-win="musica"] #panel, html.lq[data-look="stark"][data-win="saber"] :is(aside, .pan) {
+  background: var(--luz), linear-gradient(158deg, rgba(255, 255, 255, .17), rgba(255, 255, 255, .035) 44%, rgba(var(--a-rgb), .09)), var(--tinte);
+  border-color: rgba(255, 255, 255, .1); box-shadow: 0 18px 44px rgba(3, 5, 22, .3), var(--filo); }
+html.lq:not(.lq-suave)[data-look="stark"][data-win] :is(.card, .box, .panel, .sum, .prj, .dev, .glass, .check, .sgroup, .tile, .hero, .ov-hero, .g, .step, .c, .who) { backdrop-filter: var(--esmeril); -webkit-backdrop-filter: var(--esmeril); }
+/* un vidrio dentro de otro no vuelve a difuminar: se vería sucio y pesa el doble */
+html.lq[data-look="stark"][data-win] :is(.card, .box, .panel, .sgroup, .glass, .c, .hero) :is(.card, .box, .panel, .sum, .out, .c, .g) { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(255, 255, 255, .055); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16); }
+html.lq[data-look="stark"][data-win] :is(.card, .sum, .tile, .dev, .prj, .g):hover { border-color: rgba(var(--a-rgb), .5); }
+html.lq[data-look="stark"][data-win] .tile { background: var(--luz), linear-gradient(158deg, rgba(var(--a-rgb), .34), rgba(255, 255, 255, .05) 62%), var(--tinte) !important; }
+/* páginas vacías: la nota también es una lámina */
+html.lq[data-look="stark"]:is([data-win="planes"], [data-win="proyectos"]) .empty { background: linear-gradient(158deg, rgba(255, 255, 255, .15), rgba(255, 255, 255, .035) 50%), var(--tinte); border: 1px solid rgba(255, 255, 255, .1); border-radius: 20px; padding: 22px 24px; box-shadow: var(--filo); }
+/* barras y lo que flota */
+html.lq[data-look="stark"][data-win="ajustes"] .side { background: linear-gradient(165deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .03)), rgba(10, 14, 38, calc(.62 - .46 * var(--gl))); box-shadow: inset -1px 0 0 rgba(255, 255, 255, .1); }
+html.lq[data-look="stark"][data-win="ajustes"] .page-head { background: linear-gradient(180deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .02)), rgba(10, 14, 36, calc(.5 - .34 * var(--gl))); }
+html.lq[data-look="stark"][data-win] :is(dialog, #toast, .toast), html.lq[data-look="stark"][data-win="ajustes"] :is(.page-foot, .pidx) {
+  background: linear-gradient(158deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .05) 48%), rgba(17, 23, 56, calc(.84 - .3 * var(--gl))); border-color: rgba(255, 255, 255, .14); box-shadow: 0 26px 70px rgba(2, 3, 16, .5), var(--filo); }
+
+/* ---------------------------------------------------------------- HUD */
+html.lq[data-look="stark"] .shell > .crz { position: absolute; z-index: -2; border-radius: inherit; }
+html.lq[data-look="stark"] [data-size="orbe"] .shell > .crz { display: none; }
+html.lq-foto[data-look="stark"] body:not([data-size="orbe"]) .shell::before { opacity: calc(.62 - .3 * var(--gl)); }
+html.lq[data-look="stark"] .shell :is(.empty.welcome, .dcard, .bar, .xtabs, .win-btns, .holo) {
+  background: var(--luz, none), linear-gradient(158deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .04) 46%, rgba(var(--a-rgb), .08)), var(--tinte); border-color: rgba(255, 255, 255, .11); box-shadow: 0 14px 38px rgba(0, 0, 0, .3), var(--filo); }
+html.lq[data-look="stark"] .dcard { --luz: radial-gradient(220px circle at var(--mx, -400px) var(--my, -400px), rgba(var(--a-rgb), .22), transparent 72%); }
+html.lq[data-look="stark"] :is(.dock, .ntc, .pal, .vid) { background: linear-gradient(158deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .04) 46%), rgba(12, 17, 44, calc(.88 - .26 * var(--gl))); box-shadow: 0 30px 80px rgba(0, 0, 0, .55), var(--filo); }
+html.lq[data-look="stark"] .msg.jarvis .msg-body { background: linear-gradient(158deg, rgba(255, 255, 255, .17), rgba(255, 255, 255, .02) 46%), linear-gradient(150deg, rgba(var(--a-rgb), .2), rgba(12, 18, 46, calc(.72 - .3 * var(--gl))) 62%);
+  border-color: rgba(255, 255, 255, .1); box-shadow: 0 10px 28px rgba(0, 0, 0, .24), inset 3px 0 0 rgba(var(--a-rgb), .85), var(--filo); }
+html.lq[data-look="stark"] .msg.user .msg-body { background: linear-gradient(158deg, rgba(255, 255, 255, .24), rgba(255, 255, 255, .02) 46%), linear-gradient(150deg, rgba(var(--a2-rgb), .56), rgba(var(--a2-rgb), .24)); box-shadow: 0 10px 28px rgba(0, 0, 0, .24), var(--filo); }
+/* el brillo que recorre el borde de la barra mientras Jarvis piensa */
+@property --giro { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+html.lq[data-look="stark"] .shell .bar { position: relative; }
+html.lq[data-look="stark"] .shell .bar::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none; opacity: 0; transition: opacity .35s;
+  background: conic-gradient(from var(--giro), transparent 0 52%, var(--a) 68%, #fff 76%, var(--hot) 84%, transparent 96%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+html.lq[data-look="stark"] body[data-state="thinking"] .shell .bar::before { opacity: 1; animation: lq-giro 1.9s linear infinite; }
+@keyframes lq-giro { to { --giro: 360deg; } }
+
+/* ---------------------------------------------------------------- la pista de qué usar */
+.guia159 { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin: 0 6px 7px; padding: 6px 7px 6px 12px; border-radius: 16px; font: 500 calc(12.5px * var(--fs, 1))/1.35 var(--sans, "Segoe UI", system-ui, sans-serif); color: #e6edff;
+  border: 1px solid rgba(var(--a-rgb), .3); background: rgba(12, 18, 44, .72); grid-column: 1 / -1; animation: g159 .28s cubic-bezier(.2, .8, .3, 1); }
+.guia159[hidden] { display: none; }
+html.lq[data-look="stark"] .guia159 { background: linear-gradient(158deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .04) 50%), rgba(12, 18, 44, .5); border-color: rgba(255, 255, 255, .12); box-shadow: 0 10px 30px rgba(0, 0, 0, .3), var(--filo); backdrop-filter: var(--esmeril); }
+.guia159 span { flex: 1 1 auto; min-width: 0; } .guia159 b { color: #fff; font-weight: 650; }
+.guia159 button { font: 600 calc(12px * var(--fs, 1)) var(--sans, "Segoe UI", system-ui, sans-serif); color: #fff; padding: 5px 11px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .1); cursor: pointer; }
+.guia159 button:is(:hover, :focus-visible) { border-color: var(--a); background: rgba(var(--a-rgb), .26); outline: none; }
+.guia159 .x { padding: 5px 9px; border-color: transparent; background: none; color: #a9b8dc; }
+@keyframes g159 { from { opacity: 0; transform: translateY(7px); } }
+[data-size="orbe"] .guia159, .solo-orbe .guia159 { display: none; }
+/* salud de cada IA en su menú */
+.ap-salud { display: inline-flex; align-items: center; gap: 5px; margin-left: 7px; font-style: normal; font-weight: 500; font-size: .86em; color: #a9b8dc; }
+.ap-salud::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.ap-salud[data-e="descansa"]::before { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+
+@media (prefers-reduced-motion: reduce) { html.lq .bar::before, .guia159 { animation: none !important; } }
+@media (prefers-reduced-transparency: reduce) { html.lq { --gl: 0 !important; } .crz i { display: none; } }

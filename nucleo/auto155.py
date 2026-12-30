@@ -146,6 +146,9 @@ def au155_local_cfg(it, offline=False):
 # ============================================================================ LA QUE TOCA AHORA
 def au155_cfg(trab=None):
     """La IA para este momento y este trabajo, o None si sirve la que tienes elegida (o el modo automático está apagado)."""
+    una = J.co159_cfg()                                # 12.159: «usarla esta vez»
+    if una:
+        return una
     if not au155_on():
         return None
     trab = trab or getattr(J._tl, "trabajo155", "") or AU.CHARLA

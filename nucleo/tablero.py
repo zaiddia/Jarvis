@@ -150,8 +150,10 @@ def start_job(label, fn, name="trabajo"):
         jobs[jid] = {"t": label, "start": time.time()}
     start = time.time()
     _emit_jobs()
+    una = getattr(J._tl, "ia159", "")                  # 12.159: la IA que pediste para esta orden
 
     def run():
+        J._tl.ia159 = una
         J._tl.in_job = True                            # 12.46: trabajo en segundo plano (puede usar la IA de trabajos pesados)
         try:
             fn()

@@ -157,6 +157,13 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Cristal translúcido, qué usar para cada trabajo y relevo de IA (v12.159)
+
+- **Cristal de verdad**: detrás de cada ventana se ve tu fondo de escritorio, difuminado, y se queda quieto cuando la mueves. Las barras y los menús doblan la luz en el borde. «Pon el cristal más transparente», o Ajustes › Apariencia › Cristal. La imagen no sale del equipo, y en un PC lento los efectos bajan solos. Se ve tu fondo, no las otras ventanas abiertas.
+- **Qué usar para ese trabajo**: mientras escribes, si una de tus IA o una herramienta de Jarvis lo hace mejor, sale una línea encima: «Para programar te conviene Claude · Usarla esta vez». Si la cierras tres veces, no vuelve a salir para eso. «No me sugieras qué usar» la apaga.
+- **Relevo entre las IA**: si la tuya no empieza a contestar en unos segundos, Jarvis le pregunta también a otra y contesta la primera que llegue. Se apaga en Ajustes › Inteligencia artificial.
+- **Salud de cada IA** en el botón de la IA: si está lista, cuánto tarda, o en cuánto vuelve si se quedó sin cupo.
+
 ## Botones numerados, permisos por programa e internet lento (v12.158)
 
 - **«Numera los botones»** pone un número sobre cada botón de la ventana. «Clic en el 2», «doble clic en el 5» o «escribe hola en el 3» lo usan, sin gastar IA. Enviar, borrar o instalar sigue pidiendo tu «sí»; los pagos y las claves son tuyos. «Quita los números» los borra.

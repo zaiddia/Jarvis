@@ -998,7 +998,7 @@ def _ai_chat_una(messages, json_mode=False, max_tokens=None):
             t0 = time.time()
             pide = lambda c: J._cloud_chat(c, messages, json_mode, max_tokens=max_tokens)      # noqa: E731
             corta = json_mode and (max_tokens or 1024) <= 1024       # 12.150: entender una orden; lo largo sí puede tardar
-            out = _sin_colgarse(cfg, pide, WAIT_ORDER) if corta else J._with_fallback(cfg, pide)
+            out = J.carrera159(cfg, "orden", lambda: _sin_colgarse(cfg, pide, WAIT_ORDER), pide) if corta else J._with_fallback(cfg, pide)
             J.rapidez.ai_note("entender la orden" if json_mode and (max_tokens or 999) <= 300 else
                               "trabajo largo" if cfg.get("heavy") else "responder", cfg, time.time() - t0, messages)
             J.usage_add(cfg, messages, out)
@@ -1428,6 +1428,8 @@ def clear_memory():
 
 # Resumen de todo lo que Jarvis sabe hacer (para mostrarlo en Ajustes › Acerca de).
 CAPABILITIES = [
+    ("Qué usar para cada trabajo (12.159)", ["¿qué IA me conviene para programar una página web?", "sugiéreme qué usar", "no me sugieras qué usar"]),
+    ("Cristal (12.159)", ["pon el cristal más transparente", "pon el cristal menos transparente", "quita el fondo de escritorio del cristal", "muestra mi fondo de escritorio en las ventanas"]),
     ("Botones numerados (12.158)", ["numera los botones", "clic en el 2", "escribe hola en el 3", "quita los números"]),
     ("Enséñame dónde (12.158)", ["¿dónde está el botón de imprimir?", "enséñame dónde está guardar como", "guíame para poner bordes en Word"]),
     ("Permisos por programa (12.158)", ["nunca mires mi WhatsApp", "pídeme permiso en cada clic en Excel", "¿qué programas no puedes ver?", "ya puedes ver WhatsApp"]),
@@ -1717,7 +1719,8 @@ def _stream_chunks(cfg, msgs):
     if cfg["kind"] != "ollama":
         J._need_key(cfg)
         t0 = time.time()
-        it = _sin_colgarse(cfg, lambda c: _primera(J._cloud_stream(c, msgs)), WAIT_TALK)
+        abre = lambda c: _primera(J._cloud_stream(c, msgs))      # noqa: E731
+        it = J.carrera159(cfg, "charla", lambda: _sin_colgarse(cfg, abre, WAIT_TALK), abre)      # 12.159: si se demora, contesta la que llegue primero
 
         def timed():                                   # 12.49: cuánto tardó en llegar la primera palabra
             first = True

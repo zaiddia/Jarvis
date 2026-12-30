@@ -50,6 +50,10 @@ def ia125_note(cfg):
     try:
         if getattr(J._tl, "ia125_prueba", False):
             return
+        cap = getattr(J._tl, "ia159_cap", None)
+        if cap is not None:                                # 12.159: dos IA a la vez: se anota solo la que conteste primero
+            cap.append(cfg)
+            return
         pid = cfg.get("ai_provider") or ""
         ia125.update(t=time.time(), id=pid, prov=cfg.get("label") or cfg["spec"].get("short", ""), modelo=cfg.get("model") or "",
                      local=J._is_local_ai(cfg), para=_elegida125())

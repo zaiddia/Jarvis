@@ -65,7 +65,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.158"
+VERSION = "12.159"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1090,6 +1090,12 @@ DEFAULT_SETTINGS = {
     "gemini_video_cap": 5,                      # 12.145: dólares al mes, como máximo, en videos con las API de Gemini y Grok
     "auto_review": True,           # 12.156: las automatizaciones y tareas se revisan solas (proponen; tú decides)
     "shh_stop": True,              # 12.156: callarlo con un «shhh»
+    "guide_on": True,             # 12.159: la pista de qué usar encima de donde escribes
+    "guide_mute": "",
+    "ai_relay": True,             # 12.159: si tu IA se demora, contesta la que llegue primero
+    "glass_desktop": True,        # 12.159: el cristal deja ver tu fondo de escritorio
+    "glass_level": 60,
+    "glass_fx": "auto",
     "app_rules": "",              # 12.158: «Programa = nunca» o «Programa = pregunta», uno por línea
     "tr_precisa": True,
     "tr_vocab": "",
@@ -1178,7 +1184,7 @@ RANGES = {
     "gemini_video_cap": (0, 300),
     "tts_rate": (-50, 50), "tts_volume": (-50, 50), "tts_pitch": (-50, 50),
     "wake_window": (3, 30), "followup_listen": (0, 20), "live_idle": (5, 120), "live_barge_level": (5, 80), "history_turns": (0, 30), "ai_temperature": (0.0, 2.0),
-    "mic_device": (-1, 999), "hud_opacity": (30, 100), "hud_hide_secs": (2, 60), "orb_size": (0.6, 1.8),
+    "mic_device": (-1, 999), "hud_opacity": (30, 100), "glass_level": (0, 100), "hud_hide_secs": (2, 60), "orb_size": (0.6, 1.8),
     "night_hour": (17, 23), "adventure_secs": (20, 300),            # 12.0
     "cloud_hour": (0, 23),                                          # 12.8
     "battery_low": (10, 50),                                        # 12.9
@@ -1272,7 +1278,7 @@ def _validate(key, value):
         raise ValueError("la dirección debe empezar por https://")
     if key == "zeti_url" and v and not v.startswith("https://"):
         raise ValueError("la dirección debe empezar por https://")
-    choices = {"theme": THEMES, "look": ("aurora", "clasico", "stark"), "assistant_mode": ("auto", "docente", "general"), "ai_provider": tuple(PROVIDERS),
+    choices = {"theme": THEMES, "look": ("aurora", "clasico", "stark"), "glass_fx": ("auto", "completo", "suave"), "assistant_mode": ("auto", "docente", "general"), "ai_provider": tuple(PROVIDERS),
                "assistant_style": ("normal", "breve", "amable", "divertido", "formal"),
                "ai_heavy_provider": ("auto", "off") + tuple(p for p, sp in PROVIDERS.items() if sp["group"] == "cloud"),
                "ai_backup_provider": ("auto", "off") + tuple(p for p, sp in PROVIDERS.items() if sp["group"] == "cloud"),
@@ -1941,6 +1947,8 @@ def process_command(text):
     rapidez.mark("orden")
     mv_pulse("orden", text)                           # 12.88: el mapa en vivo (si está abierto)
     note_user_activity()                              # 12.39: estás hablando con Jarvis (las horas de silencio no te callan)
+    if not getattr(_tl, "nl_pass", False):
+        co159_empieza(text)                           # 12.159: ¿la pediste con una IA en particular?
     _tl.cmd_text = text                               # 7.4: para aprender tus costumbres
     if not getattr(_tl, "nl_pass", False):
         c71_note("total")                             # 12.71: para el autoexamen semanal
@@ -1958,6 +1966,8 @@ def process_command(text):
     if salon79_voice(text, t):                    # 12.79: candado (va primero: lo privado pide el PIN), paneles, fotos, música
         return
     if interprete87_voice(text, t):               # 12.87: con el intérprete encendido, lo que digas se traduce
+        return
+    if consejero159_voice(text, t) or cristal159_voice(text, t):   # 12.159
         return
     if permisos158_voice(text, t) or numeros158_voice(text, t) or redlenta158_voice(text, t) or transcribe158_voice(text, t):   # 12.158
         return
@@ -2654,6 +2664,8 @@ def submit_command(text, source="texto"):
         if source != "voz":
             rapidez.begin(source)
         push_chat("user", text, source)
+        if source == "voz":
+            co159_voz(text)                           # 12.159: una pista de qué usar, en el HUD
         diario.log("pregunta" if text.strip().endswith("?") else "orden", text)
     command_queue.put(text)
 
@@ -3116,6 +3128,9 @@ from nucleo.permisos158 import *  # noqa: F401,F403,E402
 from nucleo.numeros158 import *  # noqa: F401,F403,E402
 from nucleo.redlenta158 import *  # noqa: F401,F403,E402
 from nucleo.transcribe158 import *  # noqa: F401,F403,E402
+from nucleo.consejero159 import *  # noqa: F401,F403,E402
+from nucleo.relevo159 import *  # noqa: F401,F403,E402
+from nucleo.cristal159 import *  # noqa: F401,F403,E402
 from nucleo.honesto135 import *  # noqa: F401,F403,E402
 from nucleo.criterio136 import *  # noqa: F401,F403,E402
 from nucleo.capa137 import *  # noqa: F401,F403,E402
