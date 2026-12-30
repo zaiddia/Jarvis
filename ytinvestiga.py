@@ -17,7 +17,8 @@ def norm(t):
 
 _J = r"^(?:jarvis )?(?:por favor )?"
 _YT = r"(?:youtube|you tube)"
-_PREG = r"(?:como|que dicen|que opinan|que recomiendan|por que|cual es|cuales son|en que minuto|donde explican)"
+# 12.157: solo si pide lo que DICEN los videos; «busca en youtube cómo hacer arepas» es para verlo, no para investigarlo
+_PREG = r"(?:como (?:lo |la |los |las |se )?(?:explican?|ensenan?|definen|trabajan)|que dicen|que opinan|que recomiendan|en que minuto|donde explican)"
 _PIDE = [re.compile(_J + x) for x in (
     rf"(?:busca|mira|revisa|consulta|encuentra)(?:me)? (?:en|dentro de|entre) (?:los videos de )?{_YT} (?:a ver )?({_PREG}\b.+)$",
     rf"(?:investiga|averigua|compara|analiza)(?:me)? (?:en|dentro de) (?:los videos de )?{_YT} (?:sobre |acerca de |los videos (?:de|sobre) )?(.+)$",
@@ -54,6 +55,66 @@ def abre(texto):
         return None
     v = m.group(1)
     return 0 if v is None else int(v) if v.isdigit() else _ORD[v]
+
+
+# ---------------------------------------------------------------- 12.157: «abre en youtube…», dicho de cualquier forma
+_VER = r"(?:abre|abreme|abrir|abras|pon|ponme|poner|pongas|reproduce|reproduceme|reproducir|muestra|muestrame|mostrar|busca|buscame|buscar|busques|ver|mira|oir|escuchar)"
+_PIDE_V = _J + r"(?:ahora |mejor |entonces |y )?(?:(?:me )?(?:puedes|podrias) |quiero (?:que (?:me )?)?|necesito (?:que (?:me )?)?)?" + rf"(?P<v>{_VER}) "
+_EN = [re.compile(_PIDE_V + x) for x in (
+    rf"(?:en|desde) {_YT}(?: (?P<x>.+))?$",
+    rf"{_YT} y (?:pon|ponme|busca|buscame|reproduce|abre|muestrame)(?:me)? (?P<x>.+)$",
+    rf"(?P<x>.+?) en {_YT}(?: (?:de |sobre |con )?(?P<y>.+))?$",
+    rf"(?:un |otro |el |los |unos |otros )?videos? (?:de|en) {_YT} (?:de|sobre|acerca de|que hable de|que hablen de) (?P<x>.+)$")]
+_OTRO = re.compile(r"^(?:otra cosa|algo mas|algo|otro video|otro|otra|un video|videos?|otra cancion)(?: (?:diferente|distint[oa]))?(?: (?:de|sobre|acerca de|como|que hable de) (?P<x>.+)| (?P<z>.+))?$")
+_NO_ES = re.compile(r"^(?:mis?|tus?|el video que|la pagina|el canal|canal|lo que)\b|\b(?:brave|chrome|edge|firefox|opera|antigravity|celular|telefono|televisor|tele)\b")
+
+
+def _como_escribio(texto, q):
+    ws = str(texto).split()
+    for i in range(len(ws)):
+        for j in range(len(ws), i, -1):
+            if norm(" ".join(ws[i:j])) == q:
+                return " ".join(ws[i:j]).strip(" .,;:¿?¡!\"«»")
+    return q
+
+
+def pide_ver(texto):
+    """→ ("pon" | "busca", tema con sus tildes) · ("que", "") si no dijo qué · None si no es para esto."""
+    n = norm(texto)
+    for k, rx in enumerate(_EN):
+        m = rx.match(n)
+        if not m:
+            continue
+        x = (m.group("x") or "").strip()
+        if k == 2 and not m.group("y") and re.match(r"(?:jarvis )?(?:pon|ponme|reproduce|busca) ", n) and not _OTRO.match(x):
+            return None                                # «pon Despacito en YouTube»: ya lo hace la habilidad de siempre
+        if k == 2 and m.group("y"):
+            o = _OTRO.match(x)
+            if not o or o.group("x") or o.group("z"):
+                continue
+            x = m.group("y").strip()
+        o = _OTRO.match(x)
+        muchos = bool(re.match(r"(?:unos |los |otros )?videos\b", x)) or m.group("v").startswith("busc")
+        if o:
+            x = o.group("x") or o.group("z") or ""
+        x = re.sub(r"^(?:a|unos? videos? (?:de|sobre)|los videos (?:de|sobre)|videos (?:de|sobre)) (?=\S)", "", x)
+        if _NO_ES.search(x):
+            return None
+        if len(x) < 2:
+            return "que", ""
+        return ("busca" if muchos else "pon"), _como_escribio(texto, x)
+    return None
+
+
+_ORDEN = re.compile(r"^(?:jarvis )?(?:abre|cierra|pon|busca|quita|apaga|prende|enciende|sube|baja|dime|haz|crea|manda|envia|lee|que|cual|como|cuando|donde|quien|cuanto|por que|si|no|nada|gracias|calla\w*|para|detente|cancela)\b")
+
+
+def completa(texto):
+    """La respuesta a «¿Qué abro en YouTube?»: el tema, o "" si dijo otra cosa."""
+    n = norm(texto)
+    if not n or len(n.split()) > 9 or _ORDEN.match(n):
+        return ""
+    return re.sub(r"^(?i:un video |videos |uno |algo )?(?i:de|sobre|del) (?=\S)", "", str(texto).strip(" .,;:¿?¡!\"«»")).strip()
 
 
 def _seg(s):
@@ -166,12 +227,19 @@ def limpia(d, vs):
     return out
 
 
+def sin_leer(vs):
+    """Los videos encontrados, cuando no se pudieron leer o comparar."""
+    return {"respuesta": "", "coinciden": "", "difieren": "", "videos": [{"n": i, "id": v["id"], "titulo": v["titulo"], "canal": v["canal"], "idea": "", "seg": 0} for i, v in enumerate(vs[:4], 1)]}
+
+
 def url(v):
     return f"https://www.youtube.com/watch?v={v['id']}" + (f"&t={v['seg']}s" if v.get("seg") else "")
 
 
 def hablado(r):
     s = r["respuesta"]
+    if r["videos"] and not s:                          # no se pudieron comparar: al menos, cuáles son
+        return "; ".join(f"{i}, {v['titulo']}" for i, v in enumerate(r["videos"], 1)) + ". Di «abre el video 1» y te lo pongo."
     if r["videos"]:
         v = r["videos"][0]
         s += f" El que mejor lo explica es «{v['titulo']}», en el minuto {videos.mmss(v['seg'])}. Di «abre el mejor» y te llevo ahí."
@@ -179,8 +247,8 @@ def hablado(r):
 
 
 def escrito(r):
-    L = [f"{i}. [{v['titulo']}]({url(v)})" + (f", de {v['canal']}" if v["canal"] else "") + f" · minuto {videos.mmss(v['seg'])}" + (f": {v['idea']}" if v["idea"] else "") for i, v in enumerate(r["videos"], 1)]
+    L = [f"{i}. [{v['titulo']}]({url(v)})" + (f", de {v['canal']}" if v["canal"] else "") + (f" · minuto {videos.mmss(v['seg'])}" if v["seg"] or v["idea"] else "") + (f": {v['idea']}" if v["idea"] else "") for i, v in enumerate(r["videos"], 1)]
     return "\n".join(([f"Coinciden: {r['coinciden']}"] if r["coinciden"] else []) + ([f"Se diferencian: {r['difieren']}"] if r["difieren"] else []) + L)
 
 
-__all__ = ["MAX_VIDEOS", "pide", "abre", "resultados", "de_enlaces", "ordena", "trozos", "prompt", "limpia", "url", "hablado", "escrito", "norm"]
+__all__ = ["MAX_VIDEOS", "pide_ver", "completa", "sin_leer", "pide", "abre", "resultados", "de_enlaces", "ordena", "trozos", "prompt", "limpia", "url", "hablado", "escrito", "norm"]

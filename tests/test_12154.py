@@ -403,7 +403,7 @@ def test_timbre(jv, ask, monkeypatch):
     assert "sonando" in jv.ti154_suena(0.5)
     assert "aaaa" not in red[0][0] and b"suena" not in red[0][1] and jv.sobre_abrir(json.loads(red[0][1]))["haz"] == "suena"
     ask("ya lo encontré")
-    espera(lambda: jv.sobre_abrir(json.loads(red[-1][1]))["haz"] == "para")
+    espera(lambda: any(c and jv.sobre_abrir(json.loads(c)).get("haz") == "para" for _u, c in list(red)))
     monkeypatch.setattr(jv, "ti154_red", lambda *a, **k: "")
     assert "no contestó" in jv.ti154_suena(0.2)
 

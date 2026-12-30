@@ -157,6 +157,11 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Copiar y pegar, YouTube y respuestas completas (v12.157)
+- **Clic derecho**: cortar, copiar, pegar y seleccionar todo en el chat, en Ajustes y en las demás ventanas. Sobre un mensaje, «Copiar todo el mensaje». Un texto de más de 1.000 letras entra al chat como archivo, completo. Jarvis solo lee el portapapeles cuando tocas «Pegar».
+- **«Abre en YouTube…»** dicho de cualquier forma: «abre en YouTube música de vallenato», «busca en YouTube cómo hacer arepas», «abre otra cosa en YouTube» (y pregunta qué). Para que lea y compare los videos: «busca en YouTube cómo explican las fracciones».
+- Se acabó «Expecting value: line 1 column 1»: si la IA contesta incompleto, se le pide de nuevo con más espacio y, si insiste, sigue otra. Si no se pueden comparar los videos, igual te da la lista para abrirlos.
+
 ## Seis habilidades nuevas (v12.156)
 - **Automatizaciones que se revisan solas**: si callas seguido un aviso, si falla o si siempre dice lo mismo, Jarvis propone un cambio («que solo te avise si es urgente») y tú decides. Como mucho una propuesta al día. «Revisa mis automatizaciones», «eso no me sirve», «deja la automatización como estaba».
 - **Investigar en YouTube**: «busca en YouTube cómo explican las fracciones con material concreto». Lee los subtítulos de varios videos, los compara y con «abre el mejor» te lleva al minuto. Si no puede leer los subtítulos, Gemini ve hasta dos videos con tu clave.

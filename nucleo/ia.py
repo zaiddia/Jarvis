@@ -1611,13 +1611,7 @@ Responde SIEMPRE con un único objeto JSON con este formato:
 
 def _extract_json(text):
     text = honesto.latex_json(text)                    # 12.135: «\\frac» llegaba como «rac»
-    try:
-        return json.loads(text)
-    except Exception:
-        m = re.search(r"\{.*\}", text, re.S)
-        if m:
-            return json.loads(m.group(0))
-        raise
+    return J.autoia.lee_json(text)                     # 12.157: tolera explicaciones y comas de más; si no hay, lo dice en español
 
 
 def system_static():

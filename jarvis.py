@@ -65,7 +65,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.156"
+VERSION = "12.157"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -3106,6 +3106,7 @@ from nucleo.youtube156 import *  # noqa: F401,F403,E402
 from nucleo.convocatorias156 import *  # noqa: F401,F403,E402
 from nucleo.podcast156 import *  # noqa: F401,F403,E402
 from nucleo.saber156 import *  # noqa: F401,F403,E402
+from nucleo.menu157 import *  # noqa: F401,F403,E402
 from nucleo.honesto135 import *  # noqa: F401,F403,E402
 from nucleo.criterio136 import *  # noqa: F401,F403,E402
 from nucleo.capa137 import *  # noqa: F401,F403,E402

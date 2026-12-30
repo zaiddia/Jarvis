@@ -7,11 +7,12 @@ import time
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
+import skills
 import videos
 import ytinvestiga as YI
 from nucleo import J
 
-yt156 = {"hits": [], "t": 0.0}
+yt156 = {"hits": [], "t": 0.0, "cand": [], "espera": 0.0}
 _O156Y = "VIDEO"
 
 
@@ -52,7 +53,7 @@ def _lee156(v, tema):
 
 def yt156_investiga(tema):
     """→ el resultado limpio. ValueError o AIError si no se pudo."""
-    cand = yt156_busca(tema)[:8]
+    cand = yt156["cand"] = yt156_busca(tema)[:8]
     if not cand:
         raise ValueError("YouTube no me dio resultados en este momento")
     with ThreadPoolExecutor(4) as ex:
@@ -73,6 +74,27 @@ def yt156_investiga(tema):
     return YI.limpia(J._extract_json(raw), leidos)
 
 
+def _abre157(text):
+    """12.157: «abre en youtube música de vallenato», «busca en youtube cómo hacer arepas», «abre otra cosa en youtube»."""
+    p = None
+    if time.time() - yt156["espera"] < 90:
+        q = YI.completa(text)
+        p = ("pon", q) if q else None
+    yt156["espera"] = 0.0
+    p = p or YI.pide_ver(text)
+    if not p:
+        return False
+    if p[0] == "que":
+        yt156["espera"] = time.time()
+        J.reply("Claro. ¿Qué abro en YouTube?", _O156Y)
+    elif p[0] == "busca":
+        J.webbrowser.open("https://www.youtube.com/results?" + urllib.parse.urlencode({"search_query": p[1]}))
+        J.reply(f"Te abrí en YouTube los videos de «{p[1]}».", _O156Y)
+    else:
+        J.reply(skills.youtube(p[1]), _O156Y)
+    return True
+
+
 def youtube156_voice(text, t):
     n = YI.abre(text) if yt156["hits"] and time.time() - yt156["t"] < 900 else None
     if n is not None:
@@ -82,7 +104,9 @@ def youtube156_voice(text, t):
             return True
         v = yt156["hits"][i]
         J.webbrowser.open(YI.url(v))
-        J.reply(f"Abrí «{v['titulo']}» en el minuto {videos.mmss(v['seg'])}.", _O156Y)
+        J.reply(f"Abrí «{v['titulo']}»" + (f" en el minuto {videos.mmss(v['seg'])}." if v["seg"] else "."), _O156Y)
+        return True
+    if not YI.pide(text) and _abre157(text):
         return True
     tema = YI.pide(text)
     if not tema:
@@ -96,13 +120,18 @@ def youtube156_voice(text, t):
     J.reply(f"Busco en YouTube y leo varios videos sobre «{tema}». Te cuento en un momento.", _O156Y)
 
     def work():
+        yt156["cand"] = []
         try:
             r = yt156_investiga(tema)
-        except J.AIError as e:
-            J.notify(J.ai_error_reply(e), _O156Y)
-            return
         except Exception as e:                          # noqa: BLE001
-            J.notify(f"No pude hacerlo: {str(e)[:160]}.", _O156Y)
+            why = J.ai_error_reply(e) if isinstance(e, J.AIError) else str(e)[:160].rstrip(".") + "."
+            if not yt156["cand"]:
+                J.notify("No pude buscar en YouTube: " + why, _O156Y)
+                return
+            r = YI.sin_leer(yt156["cand"])              # 12.157: no se pudieron comparar, pero los videos sí están
+            yt156.update(hits=r["videos"], t=time.time())
+            J.notify(f"Encontré los videos, pero no pude compararlos: {why[0].lower() + why[1:]} Son: {YI.hablado(r)}", _O156Y)
+            J.push_chat("jarvis", YI.escrito(r), _O156Y)
             return
         yt156.update(hits=r["videos"], t=time.time())
         J.notify(YI.hablado(r), _O156Y)

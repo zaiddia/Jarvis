@@ -1471,7 +1471,9 @@
   el.fileIn.addEventListener("change", () => { sendFiles([...el.fileIn.files]); el.fileIn.value = ""; });
   el.input.addEventListener("paste", (e) => {                                    // pegar una captura (Ctrl+V)
     const fs = [...(e.clipboardData?.files || [])];
-    if (fs.length) { e.preventDefault(); sendFiles(fs); }
+    if (fs.length) { e.preventDefault(); sendFiles(fs); return; }
+    const t = e.clipboardData?.getData("text/plain") || "";                      // 12.157: un texto largo no cabe en la línea: va como archivo, completo
+    if (t.length > el.input.maxLength) { e.preventDefault(); sendFiles([new File([t], "texto pegado.txt", { type: "text/plain" })]); }
   });
   function addAttachCard(c, urls) {
     $(".empty", el.chat)?.remove();

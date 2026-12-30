@@ -5,6 +5,7 @@
     memoria. Para conversar, una rápida; para programar o hacer una página web, la que mejor programe; para lo largo, la
     más capaz.
 """
+import json
 import re
 import urllib.parse
 
@@ -187,6 +188,49 @@ def resumen(probadas):
     return "; ".join(out[:4])
 
 
+# ============================================================================ 12.157: RESPUESTAS QUE DEBÍAN VENIR EN JSON
+class RespuestaMala(json.JSONDecodeError):
+    """La IA no contestó en el formato pedido. Dicho en español: nunca «Expecting value: line 1 column 1»."""
+
+    def __init__(self, doc=""):
+        super().__init__("la IA respondió algo incompleto; pídemelo otra vez", str(doc or ""), 0)
+
+    def __str__(self):
+        return self.msg
+
+    def __reduce__(self):
+        return RespuestaMala, (self.doc,)
+
+
+def lee_json(texto):
+    """El JSON de una respuesta, aunque venga con explicaciones, en un bloque de código o con comas de más. RespuestaMala si no hay."""
+    s = str(texto or "").strip().lstrip("\ufeff")
+    s = re.sub(r"<think(?:ing)?>.*?</think(?:ing)?>", "", s, flags=re.S | re.I).strip()
+    try:
+        return json.loads(s)
+    except ValueError:
+        pass
+    a, b = s.find("{"), s.rfind("}")
+    if a >= 0:
+        try:                                           # el objeto de afuera, completo; lo que venga después no importa
+            return json.JSONDecoder().raw_decode(s, a)[0]
+        except ValueError:
+            pass
+        try:
+            return json.loads(re.sub(r",\s*([}\]])", r"\1", s[a:b + 1]))
+        except ValueError:
+            pass
+    raise RespuestaMala(texto)                         # uno cortado no se adivina: se vuelve a pedir
+
+
+def es_json(texto):
+    try:
+        lee_json(texto)
+        return True
+    except ValueError:
+        return False
+
+
 # ============================================================================ CÓDIGO QUE NO VINO EN EL FORMATO PEDIDO
 def rescata_codigo(raw, lang=""):
     """Una IA pequeña a veces manda el código suelto en vez del JSON pedido. → el código completo o ""."""
@@ -200,4 +244,4 @@ def rescata_codigo(raw, lang=""):
 
 
 __all__ = ["CHARLA", "ORDEN", "CODIGO", "LARGO", "NUBE_ORDEN", "NUBE_CN", "trabajo", "nube", "sirve_texto", "sin_censura", "cabe", "nota", "locales",
-           "host_ollama", "es_de_aqui", "contexto", "causa_ollama", "es_cupo_diario", "resumen", "rescata_codigo"]
+           "host_ollama", "es_de_aqui", "contexto", "causa_ollama", "es_cupo_diario", "resumen", "rescata_codigo", "RespuestaMala", "lee_json", "es_json"]

@@ -240,6 +240,7 @@ def au155_chat(messages, json_mode=False, max_tokens=None):
     try:
         tl.nombres155 = bool(J.privacy_names_in(json.dumps(messages, ensure_ascii=False)))
         probadas, hechas, ultimo = [], set(), None
+        estricta, mala = json_mode and (max_tokens or 0) >= 400, None      # 12.157: una respuesta larga que debía venir en JSON y no vino
         for _ in range(MAX_VUELTAS155):
             cfg = J._ai_cfg()
             i = _id155(cfg) + "|" + str(cfg.get("model") or "")
@@ -267,15 +268,39 @@ def au155_chat(messages, json_mode=False, max_tokens=None):
             pid = J.ia125.get("id")
             if pid == cfg.get("ai_provider"):
                 au155_mide(cfg, trab, time.time() - t0)
+            if estricta and not AU.es_json(out) and not (J._is_local_ai(cfg) and str(out).strip()):
+                J.log_terminal(f"{cfg['label']} respondió algo incompleto; lo vuelvo a pedir.", "IA")
+                out = _repite155(cfg, messages, max_tokens) or out
+                if not AU.es_json(out):
+                    mala = mala or out
+                    if len(hechas) < 3 and (otra := _resta155(trab, hechas)) is not None and not J._is_local_ai(otra):
+                        ultimo = J.AIError("respuesta incompleta", kind="bad", why="respondió algo incompleto")
+                        continue
+                    return mala
             if J.state.get("ai") in ("error", "warn"):
                 J.set_state(ai="ok", ai_label=f"{cfg['label']} · {cfg.get('model') or 'auto'}")
             return out
+        if mala is not None:
+            return mala
         if ultimo is None:
             return J._ai_chat_una(messages, json_mode, max_tokens)
         ultimo.probadas = probadas
         raise ultimo
     finally:
         tl.trabajo155, tl.nombres155, tl.dentro155 = antes[0], antes[1], False
+
+
+def _repite155(cfg, messages, max_tokens):
+    """La misma IA, con más espacio y recordándole el formato (las que «piensan» a veces gastan el espacio antes de contestar)."""
+    ms = [*messages[:-1], dict(messages[-1], content=str(messages[-1].get("content") or "") + "\n\nImportante: contesta únicamente con el JSON completo, sin nada antes ni después.")]
+    J._tl.forzada155 = cfg
+    try:
+        return J._ai_chat_una(ms, True, min(16000, max(3000, max_tokens * 2)))
+    except J.AIError as e:
+        J.log_terminal(f"{cfg['label']}: {e.why}", "AVISO")
+        return ""
+    finally:
+        J._tl.forzada155 = None
 
 
 def _resta155(trab, hechas):
