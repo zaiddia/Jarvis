@@ -11,6 +11,8 @@ import sys
 
 import frasesnl
 
+pytestmark = pytest.mark.timeout(500)         # 12.156: son cientos de órdenes; en el Windows de GitHub pasan de 2 minutos
+
 
 def bank():
     return frasesnl.rows()
@@ -55,7 +57,6 @@ def _reset():
     vd._pausa["on"] = False
 
 
-@pytest.mark.timeout(400)                    # 12.155: son cientos de frases; en el Windows de GitHub roza los 2 minutos
 def test_banco_de_frases_naturales(nl, ask, monkeypatch):
     monkeypatch.setattr(nl.webbrowser, "open", lambda *a, **k: None)      # lo que abren los trabajos en segundo plano no cuenta
     monkeypatch.setattr(nl, "start_job", lambda label, fn, name="", *a, **k: fn())
