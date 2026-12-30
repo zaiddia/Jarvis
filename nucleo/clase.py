@@ -487,7 +487,7 @@ def _review_once136(cfg, prompt, pages):
     try:
         if cfg["kind"] == "ollama":
             vmodel = J.settings["vision_model"].strip() or "moondream"
-            r = J.ollama.Client(host=cfg["ollama_host"], timeout=240).chat(
+            r = J.oll_client(cfg["ollama_host"], 240).chat(
                 model=vmodel, format="json", options={"num_predict": 1500},
                 messages=[{"role": "user", "content": prompt, "images": list(pages)}])
             raw = r["message"]["content"]

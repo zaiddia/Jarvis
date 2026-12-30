@@ -132,6 +132,7 @@ def _ai_now_worker():
 
 # ============================================================================ ¿QUÉ FALTA PARA FUNCIONAR SIN INTERNET?
 def _ollama_exe():
+    """La ruta de Ollama en este equipo, o ""."""
     if shutil.which("ollama"):
         return shutil.which("ollama")
     if J.IS_WIN:
@@ -140,7 +141,7 @@ def _ollama_exe():
                 p = os.path.join(base, *rel) if base else ""
                 if p and os.path.isfile(p):
                     return p
-    return ""
+    return J.ollama_busca155()                         # 12.155: instalado en otra carpeta u otro disco
 
 
 def offline_detail():
@@ -305,6 +306,8 @@ _PIPER_INST = re.compile(r"\b(?:instala|descarga|baja)\s+(?:la\s+)?(?:voz sin in
 
 
 def ai_who_voice(text, t):
+    if J.au155_voice(text, t):                         # 12.155: «¿qué IA usas para cada cosa?», «elige tú la IA»
+        return True
     if _PIPER_INST.search(t):
         J.reply(J.handle_offline_setup({"what": "voz"})["msg"], "VOZ")
         return True

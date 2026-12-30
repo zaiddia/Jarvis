@@ -19,7 +19,7 @@ local_job = {"busy": False, "last": None}
 def _ollama_client():
     if J.ollama is None:
         return None
-    return J.ollama.Client(host=J.settings["ollama_host"].rstrip("/") or J.DEFAULT_SETTINGS["ollama_host"], timeout=600)
+    return J.oll_client(J.settings["ollama_host"].rstrip("/") or J.DEFAULT_SETTINGS["ollama_host"], 600)
 
 
 def _ollama_installed():

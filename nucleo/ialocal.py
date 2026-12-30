@@ -24,16 +24,16 @@ _il = {"lock": threading.Lock(), "tried": 0.0, "proc": None, "alive_at": 0.0}
 # ============================================================================ OLLAMA SIN ABRIRLO
 def _ollama_ping(host, timeout=0.8):
     try:
-        with urllib.request.urlopen(host.rstrip("/") + "/api/version", timeout=timeout) as r:
+        with J.abre155(host.rstrip("/") + "/api/version", timeout) as r:
             return r.status == 200
     except Exception:
         return False
 
 
-def ollama_ensure(host=None, wait=25):
+def ollama_ensure(host=None, wait=45):
     """Si Ollama está instalado pero cerrado, lo enciende escondido (``ollama serve``, sin ventana) y espera a que
     responda. → True si responde. No hace nada si la dirección no es de este equipo."""
-    host = (host or J.settings.get("ollama_host") or J.DEFAULT_SETTINGS["ollama_host"]).rstrip("/")
+    host = J.autoia.host_ollama(host or J.settings.get("ollama_host"), J.DEFAULT_SETTINGS["ollama_host"])
     if time.time() - _il["alive_at"] < 20:
         return True
     if J._ollama_ping(host):
@@ -50,6 +50,7 @@ def ollama_ensure(host=None, wait=25):
         _il["tried"] = time.time()
         exe = J._ollama_exe()
         if not exe:
+            J.log_terminal("No encuentro Ollama en este equipo.", "IA LOCAL")
             return False
         env = dict(os.environ)
         m = re.search(r":(\d+)$", host)
@@ -155,7 +156,7 @@ def ai_choices():
                     items.append({"id": f"ollama:{full}", "tipo": "ollama", "nombre": _pretty(name), "detalle": "Ollama", "gb": 0})
         except Exception:
             pass
-    return {"items": items, "actual": J.ai_current_id(), "respaldo": J.ai_backup_id(items)}
+    return {"items": items, "actual": J.ai_current_id(), "respaldo": J.ai_backup_id(items), "auto": J.au155_on()}
 
 
 def ai_current_id():
@@ -188,6 +189,16 @@ def _same_ollama(a, b):
 
 
 def local_pick():
+    """La de tu equipo para cuando no hay internet. 12.155: si no escogiste una, la que mejor conversa en este PC."""
+    if J.au155_on() and not J.settings.get("offline_model", "").strip():
+        J._il_ollama_names()                           # lo enciende si hace falta y anota lo que tiene
+        r = J.au155_rank("charla")
+        if r:
+            return "motor:" + J.motor_name() if r[0]["tipo"] == "motor" else r[0]["nombre"]
+    return _local_pick_fija()
+
+
+def _local_pick_fija():
     """La IA de tu equipo para cuando no hay internet, según lo que escogiste. → "motor:<nombre>", el modelo de
     Ollama o "" (lo usa local_ai_model)."""
     want = J.settings.get("offline_model", "").strip()
@@ -231,6 +242,12 @@ def ai_pick(cid, backup_only=False):
     """Cambia la IA. cid = "nube:<proveedor>" | "motor:<archivo.gguf>" | "ollama:<modelo>".
     backup_only: solo la deja para cuando no haya internet. → {"ok", "msg"}."""
     cid = str(cid or "").strip()
+    if cid == "auto":                                  # 12.155: que la escoja Jarvis
+        J.apply_settings({"ai_auto": True})
+        J.net["local_at"] = 0.0
+        plan = "; ".join(f"para {a}, {b}" for a, b in J.au155_plan())
+        return {"ok": True, "msg": f"Listo: yo escojo la IA. Con internet, la que tenga cupo; sin internet, la de tu equipo que mejor lo haga. Ahora mismo: {plan}.",
+                **J.ai_choices()}
     ch = {i["id"]: i for i in J.ai_choices()["items"]}
     it = ch.get(cid)
     if it is None:
@@ -243,7 +260,7 @@ def ai_pick(cid, backup_only=False):
         if backup_only:
             return {"ok": False, "msg": "Para cuando no hay internet solo sirve una IA de tu equipo."}
         data["ai_provider"] = cid[5:]
-        msg = f"Listo: ahora respondo con {it['nombre']} ({it['detalle']})."
+        msg = f"Listo: ahora respondo con {it['nombre']} ({it['detalle']})." + (" Si se queda sin cupo, sigo yo solo con otra." if J.au155_on() else "")
     else:
         data["offline_model"] = cid
         if it["tipo"] == "integrada":
@@ -252,13 +269,14 @@ def ai_pick(cid, backup_only=False):
                 if J._mt_alive():
                     J.motor_stop()                     # se vuelve a encender con el modelo nuevo al preguntarle
         if not backup_only:
+            data["ai_auto"] = False                    # 12.155: pediste esa, de tu equipo: no se cambia por una de internet
             if it["tipo"] == "integrada":
                 data["ai_provider"] = "motor"
             else:
                 data["ai_provider"] = "ollama"
                 data["ollama_model"] = cid[7:]
         msg = (f"Listo: si se cae el internet, uso {it['nombre']}." if backup_only else
-               f"Listo: ahora respondo con {it['nombre']}, de tu equipo (sin internet). También es la que uso si se cae el internet.")
+               f"Listo: ahora respondo con {it['nombre']}, de tu equipo (sin internet). También es la que uso si se cae el internet. Para que yo escoja otra vez, di «elige tú la IA».")
     errs = J.apply_settings(data) or []
     J.net["local_at"] = 0.0                            # vuelve a calcular la de respaldo
     if not backup_only and it["tipo"] != "nube":
@@ -277,7 +295,7 @@ def _warm(it):
         if it["tipo"] == "integrada":
             J.motor_start()
         elif J.ollama_ensure() and J.ollama is not None:
-            J.ollama.Client(host=J._ai_cfg({"ai_provider": "ollama"})["ollama_host"], timeout=180).chat(
+            J.oll_client(J._ai_cfg({"ai_provider": "ollama"})["ollama_host"], 180).chat(
                 model=it["id"][7:], messages=[{"role": "user", "content": "hola"}], options={"num_predict": 1}, keep_alive="30m")
     except Exception as e:
         J.log_terminal(f"No pude dejar lista {it['nombre']}: {e}", "IA LOCAL")
@@ -363,7 +381,7 @@ def local_check(cid=None):
             return done(False, f"Ollama no encuentra {it['nombre']}: vuelve a descargarlo con internet.")
         t0 = time.time()
         try:
-            r = J.ollama.Client(host=host, timeout=240).chat(model=hit, messages=ask, options={"num_predict": 8, "temperature": 0}, keep_alive="30m")
+            r = J.oll_client(host, 240).chat(model=hit, messages=ask, options={"num_predict": 8, "temperature": 0}, keep_alive="30m")
             ans = (r["message"]["content"] or "").strip()
         except Exception as e:
             paso(False, f"No respondió: {e}")
@@ -411,6 +429,8 @@ _IL_LIST = re.compile(r"\b(?:que|cuales)\s+(?:ia|ias|inteligencias artificiales|
 
 
 def ai_pick_voice(text, t):
+    if J.au155_voice(text, t):
+        return True
     if _IL_CHECK.search(t):
         if _il_check["busy"]:
             J.reply("Ya la estoy comprobando.", "IA LOCAL")

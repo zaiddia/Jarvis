@@ -157,6 +157,14 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## La IA se escoge sola, de verdad (v12.155)
+- **Con internet**, responde la IA que elegiste mientras tenga cupo. Si se llena, falla, la clave dejó de servir o va muy lenta, sigue otra de las que tengan clave, en la misma pregunta. La que se quedó sin cupo descansa cada vez más tiempo, para no preguntarle en vano.
+- **Sin internet**, o si ninguna de la nube tiene cupo, responde una IA de tu equipo (la integrada o cualquiera de Ollama) y se escoge por trabajo: una rápida para conversar, la que mejor programa para código y páginas web, la más capaz que quepa en la memoria para lo largo. Si una no puede, prueba la siguiente.
+- **Ollama**: se busca donde esté instalado (otro disco, el registro de Windows, el programa abierto), no pasa por el proxy del colegio, y si falta algo el mensaje dice qué: no está instalado, no arrancó, le falta el modelo o no cabe en la memoria.
+- **Trabajos largos en tu equipo**: la respuesta llega por partes y con espacio suficiente. Antes se cortaba a los 3 minutos o a la mitad de la página.
+- «Crea una página web de una panadería», «diséñame un sitio web para mi colegio», «haz un juego en html»: la hace y la abre. Si no dices de qué, pregunta.
+- «Elige tú la IA», «no cambies más de IA», «¿qué IA usas para cada cosa?». También en el botón de IA del HUD y en *Ajustes › Inteligencia artificial*. Si escoges una IA de tu equipo a mano, se queda esa. Ojo: si tenías Ollama elegido y además claves de la nube, ahora con internet responde la de la nube; para que no, apaga «Que Jarvis escoja la IA».
+
 ## Siete habilidades nuevas y un Jarvis que aprende de ti (v12.154)
 - **Enséñale con tus palabras**: «cuando te diga "me voy", apaga la música y bloquea el equipo». Si hace otra cosa, dile «no era eso, quería que abrieras Word»: lo hace y lo recuerda. «¿Qué no me entendiste?» abre una página con esas frases para que le digas qué era cada una.
 - **Repaso de cada noche**: prueba la IA, tus claves, la voz, el micrófono, las cuentas y las órdenes que más usas. Arregla lo que puede y te cuenta por la mañana solo si algo quedó mal. «Haz tu repaso», «¿cómo amaneciste?».

@@ -8,6 +8,7 @@ Código). Solo trabaja con lo que TÚ pegas o subes. Los nombres globales de Jar
 import datetime
 import os
 import re
+import time
 
 import adjuntos
 import codigo
@@ -132,7 +133,12 @@ def code_generate(desc, lang="", curso=""):
     lang = lang or enrutador.lang_from(desc)
     with _CodeTask():
         raw = J.ai_chat([{"role": "user", "content": enrutador.gen_prompt(desc, lang, curso)}], json_mode=True, max_tokens=6000)
-        g = enrutador.gen_validate(J._extract_json(raw), lang)
+        try:
+            d = J._extract_json(raw)
+        except Exception:                              # 12.155: una IA pequeña manda a veces el código suelto, sin el formato pedido
+            d = {}
+        d = d if isinstance(d, dict) and d.get("codigo") else {"codigo": J.autoia.rescata_codigo(raw), "nombre": "pagina" if lang == "HTML" else "programa"}
+        g = enrutador.gen_validate(d, lang)
         if not g["codigo"]:
             raise ValueError("la IA no devolvió el código")
         findings = codigo.syntax_check(g["codigo"], lang)
@@ -224,10 +230,45 @@ _CODE_GEN = re.compile(r"^(?:jarvis\s+)?(?:por favor\s+)?(?:escribe(?:me)?|haz(?
                        r"\s+(que|para que|para|donde|con el que|con la que)\s+(.{5,600})$")
 
 
+# 12.155: «crea una página web de una panadería», «diséñame un sitio web», «haz un juego en html». Lo de clase («página sobre
+# las fracciones») lo atiende antes clasepagina143.
+_WEB155 = re.compile(r"^(?:jarvis\s+)?(?:por favor\s+)?(?:(?:me\s+)?(?:puedes|podrias|quiero que|necesito que)\s+(?:me\s+)?)?"
+                     r"(?:escrib(?:e|ir|as)|ha(?:z|cer|gas)|cre(?:a|ar|es)|gener(?:a|ar|es)|program(?:a|ar|es)|dame|arm(?:a|ar|es)|disen(?:a|ar|es)|constru(?:ye|ir|yas)|desarroll(?:a|ar|es)|quiero|necesito)(?:me)?\s+"
+                     r"(?:una?\s+|la\s+|el\s+)?(?:pagina(?:\s+(?:web|html|de internet))|sitio(?:\s+web)?|landing(?:\s+page)?|web|(?:juego|calculadora|formulario|aplicacion|app)\s+(?:web|en html)|pagina en html)"
+                     r"(?:\s+(?:sencill[ao]|bonit[ao]|modern[ao]|complet[ao]|en html|interactiv[ao]))*\s*(.*)$")
+web155 = {"t": 0.0}
+
+
+def web155_voice(text, t):
+    if time.time() - web155["t"] < 120 and re.match(r"^(?:jarvis\s+)?(?:de|del|sobre|para|que|con)\s+\S.{2,}", t):
+        web155["t"] = 0.0
+        desc = "Crea una página web " + re.sub(r"^\s*jarvis[\s,]+", "", text.strip(), flags=re.I)
+    else:
+        web155["t"] = 0.0
+        m = _WEB155.match(t)
+        if not m or re.search(r"\bantigravity\b|\blovable\b|\bcon qr\b", t):
+            return False
+        if len(m.group(1).strip()) < 3:
+            web155["t"] = time.time()
+            J.reply("Claro. ¿De qué la hago? Dime, por ejemplo, «de una panadería con menú y contacto» o «para mi colegio».", "CÓDIGO")
+            return True
+        desc = re.sub(r"^\s*jarvis[\s,]+", "", text.strip(), flags=re.I)
+    desc += ". Un solo archivo HTML con su CSS y su JavaScript adentro, moderna, que se vea bien en el celular y con texto real en español."
+    if J._is_local_ai() or J.is_offline():
+        J.reply("Hago la página con la IA de tu equipo: puede tardar varios minutos, y la abro cuando esté.", "CÓDIGO")
+    else:
+        J.reply("Hago la página y te la abro cuando esté.", "CÓDIGO")
+    J._cd_gen_job(desc, "HTML")
+    return True
+
+
 def _cd_gen_job(desc, lang):
     def work():
         try:
-            msg = J.code_generate_text(J.code_generate(desc, lang, J.agent.get("curso", "")))
+            g = J.code_generate(desc, lang, J.agent.get("curso", ""))
+            msg = J.code_generate_text(g)
+            if lang == "HTML" and not g["errores"]:    # 12.155: una página se quiere ver
+                J._open_doc(g["ruta"])
         except J.AIError as e:
             msg = J.ai_error_reply(e)
         except Exception as e:
@@ -241,6 +282,8 @@ def _cd_gen_job(desc, lang):
 
 
 def code_review_voice(text, t):
+    if web155_voice(text, t):
+        return True
     g = _CODE_GEN.match(t)
     if g:
         noun, lang_w, conn = g.group(1), g.group(2) or "", g.group(3)
@@ -284,4 +327,4 @@ def code_attach_action(it, action):
         _cd_run(code_review, code, it["nombre"], "revisar")
 
 
-__all__ = ['_CODE_ASK', '_CODE_EX', '_CODE_GEN', '_CodeTask', '_cd_gen_job', 'code_attach_action', 'code_exercises', 'code_generate', 'code_generate_text', 'code_review', 'code_review_data', 'code_review_voice']
+__all__ = ['_CODE_ASK', '_CODE_EX', '_CODE_GEN', '_CodeTask', '_cd_gen_job', 'web155', 'web155_voice', 'code_attach_action', 'code_exercises', 'code_generate', 'code_generate_text', 'code_review', 'code_review_data', 'code_review_voice']

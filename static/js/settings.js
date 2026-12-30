@@ -1140,7 +1140,7 @@
     if (!sel || !c || !c.items) return;
     const keep = sel.value;
     sel.innerHTML = "";
-    sel.add(new Option("Automático (la integrada; si no, Ollama)", ""));
+    sel.add(new Option("Automático (la mejor para cada trabajo)", ""));
     const loc = c.items.filter((i) => i.tipo !== "nube");
     loc.forEach((i) => sel.add(new Option(`${i.nombre} — ${i.tipo === "integrada" ? "IA integrada" : "Ollama"}${i.gb ? ` · ${i.gb} GB` : ""}`, i.id)));
     if (!loc.length) sel.add(new Option("(aún no hay ninguna descargada)", "__none", false, false));

@@ -33,7 +33,7 @@ def _vision_json(prompt, img_path):
     if not cfg:
         raise ValueError(err)
     if cfg["kind"] == "ollama":
-        r = J.ollama.Client(host=cfg["ollama_host"], timeout=240).chat(model=J.settings["vision_model"].strip() or "moondream", format="json",
+        r = J.oll_client(cfg["ollama_host"], 240).chat(model=J.settings["vision_model"].strip() or "moondream", format="json",
                                                                         messages=[{"role": "user", "content": prompt, "images": [img_path]}])
         raw = r["message"]["content"]
     else:

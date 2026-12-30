@@ -1090,6 +1090,15 @@
     if (c.ahora) $("#aipick-now").textContent = c.ahora.donde === "ninguna" ? c.ahora.texto : `Respondiendo ahora: ${c.ahora.donde === "nube" ? c.ahora.proveedor + (c.ahora.modelo ? " · " + c.ahora.modelo : "") : c.ahora.modelo + " (tu equipo)"}`;
     $("#aipick-sub").textContent = c.ahora && c.ahora.sin_internet ? "Sin internet" : "Con internet";
     const groups = [["nube", "En la nube", "Necesitan internet"], ["local", "En tu equipo", "Funcionan sin internet · Ollama se enciende solo"]];
+    if (c.auto !== undefined) {                        // 12.155: que la escoja Jarvis
+      const row = mk("div", "ap-row" + (c.auto ? " on" : "")), pick = mk("button", "ap-pick");
+      pick.type = "button"; pick.setAttribute("role", "menuitemradio"); pick.setAttribute("aria-checked", String(!!c.auto));
+      const txt = mk("span", "ap-t"); txt.append(mk("b", "", "Automática"), mk("small", "", "Escojo según el cupo, la conexión y el trabajo"));
+      pick.append(mk("span", "ap-i", "✦"), txt);
+      if (c.auto) pick.append(mk("em", "ap-cur", "Activa"));
+      pick.addEventListener("click", () => { pick.classList.add("busy"); socket.emit("ai_pick", { id: "auto" }, (r) => { if (r && r.msg) setPreview(r.msg, "dim"); socket.emit("ai_choices", {}, drawAiPick); }); });
+      row.append(pick); list.append(row);
+    }
     groups.forEach(([g, title, hint]) => {
       const items = c.items.filter((i) => (g === "nube") === (i.tipo === "nube"));
       const h = mk("div", "ap-h"); h.append(mk("b", "", title), mk("small", "", hint)); list.append(h);
@@ -1104,7 +1113,7 @@
         pick.append(mk("span", "ap-i", tag));
         const txt = mk("span", "ap-t"); txt.append(mk("b", "", i.nombre), mk("small", "", i.detalle + (i.gb ? ` · ${i.gb} GB` : "")));
         pick.append(txt);
-        if (i.id === c.actual) pick.append(mk("em", "ap-cur", "En uso"));
+        if (i.id === c.actual) pick.append(mk("em", "ap-cur", c.auto ? "Preferida" : "En uso"));
         pick.addEventListener("click", () => { pick.classList.add("busy"); socket.emit("ai_pick", { id: i.id }, (r) => { if (r && r.msg) setPreview(r.msg, "dim"); drawAiPick({ ...r, ahora: null }); socket.emit("ai_now", {}, (a) => { drawAiNow(a); if (!aiPick.hidden) socket.emit("ai_choices", {}, drawAiPick); }); }); });
         row.append(pick);
         if (i.tipo !== "nube") {

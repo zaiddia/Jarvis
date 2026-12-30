@@ -112,7 +112,7 @@ def _mt_alive():
 
 def _health(timeout=1.5):
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{motorlocal.PORT}/health", timeout=timeout) as r:
+        with J.abre155(f"http://127.0.0.1:{motorlocal.PORT}/health", timeout) as r:
             return r.status == 200
     except Exception:
         return False
@@ -131,7 +131,8 @@ def motor_start(wait=120):
         mm = motor_mmproj()
         if not _mt_alive():
             threads, n, draft, kv = _speed_opts()
-            engine["proc"] = subprocess.Popen(motorlocal.server_args(exe, model, ctx=8192 if mm else 4096, threads=threads,
+            engine["ctx"] = max(8192 if mm else 4096, engine.get("ctx_min", 0))      # 12.155: más espacio si el trabajo lo pidió
+            engine["proc"] = subprocess.Popen(motorlocal.server_args(exe, model, ctx=engine["ctx"], threads=threads,
                                                                      threads_batch=max(threads, os.cpu_count() or threads), gpu=gpu,
                                                                      mmproj=mm, draft=draft, draft_n=n, kv=kv),
                                               cwd=os.path.dirname(exe), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -228,7 +229,7 @@ def _mini_alive():
 
 def _mini_health(timeout=1.0):
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{motorlocal.MINI_PORT}/health", timeout=timeout) as r:
+        with J.abre155(f"http://127.0.0.1:{motorlocal.MINI_PORT}/health", timeout) as r:
             return r.status == 200
     except Exception:
         return False

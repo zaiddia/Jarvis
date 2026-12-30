@@ -22,7 +22,7 @@ def _proc_vision_json(prompt, path, max_tokens=3000):
     J.refresh_mode()
     try:
         if cfg["kind"] == "ollama":
-            r = J.ollama.Client(host=cfg["ollama_host"], timeout=300).chat(
+            r = J.oll_client(cfg["ollama_host"], 300).chat(
                 model=J.settings["vision_model"].strip() or "moondream", format="json", options={"num_predict": 1500},
                 messages=[{"role": "user", "content": prompt, "images": [path]}])
             raw = r["message"]["content"]

@@ -93,7 +93,8 @@ def apply_settings(data):
         if "copilot_enabled" in changed:
             J.log_terminal("Copiloto " + (f"activado: miraré tu pantalla cada {J.settings['copilot_interval']} min."
                                         if J.settings["copilot_enabled"] else "desactivado."), "COPILOTO")
-    if changed & J.AI_SETTING_KEYS:
+    J.au155_ajustes(changed)                           # 12.155: una clave nueva se prueba ya
+    if changed & (J.AI_SETTING_KEYS | {"ai_auto"}):
         J.chat_history.clear()
         threading.Thread(target=J.check_ai, args=(True,), daemon=True).start()
     if "hud_on_top" in changed and J.hud["window"] is not None:

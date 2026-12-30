@@ -116,7 +116,7 @@ def _http(method, url, headers=None, payload=None, timeout=120, stream=False):
     try:
         r = J.cx_open(method, url, h, data, timeout)    # 12.93: por la conexión que ya está abierta (si se puede)
         if r is None:
-            r = urllib.request.urlopen(req, timeout=timeout)
+            r = J.abre155(req, timeout)                # 12.155: lo de este equipo, nunca por el proxy
     except urllib.error.HTTPError as e:
         body = e.read().decode("utf-8", "replace")
         kind, why, msg = J._classify(e.code, body)
@@ -262,6 +262,10 @@ def _ai_cfg(override=None):
     if pid not in J.PROVIDERS:
         pid = "ollama"
     sp = J.PROVIDERS[pid]
+    if override is None:                               # 12.155: la que conviene ahora (con cupo; sin internet, la de tu equipo)
+        a = getattr(J._tl, "forzada155", None) or J.au155_cfg()
+        if a:
+            return J.pr122_safe(dict(a))
 
     def get(k):
         return str(o.get(k, J.settings.get(k, "")) or "").strip()
@@ -280,7 +284,7 @@ def _ai_cfg(override=None):
     out = {"ai_provider": pid, "kind": sp["kind"], "spec": sp, "label": sp["short"],
             "model": fast or strong or get(f"{pid}_model"), "fast": bool(fast), "key": "" if pid == "ollama" else get(f"{pid}_api_key"),
             "base": base.rstrip("/"),
-            "ollama_host": get("ollama_host").rstrip("/") or J.DEFAULT_SETTINGS["ollama_host"]}
+            "ollama_host": J.autoia.host_ollama(get("ollama_host"), J.DEFAULT_SETTINGS["ollama_host"])}
     return J.pr122_safe(out) if override is None else out      # 12.122: en la práctica de estudiantes, nunca una IA sin censura
 
 
@@ -496,6 +500,8 @@ def _oa_body(cfg, messages, max_tokens, json_mode=False, stream=False, image_pat
 
 
 def openai_chat(cfg, messages, json_mode=False, max_tokens=1024, image_path=None):
+    if cfg.get("ai_provider") == "motor" and not image_path and (max_tokens or 0) > 1200:
+        return J.motor155_largo(cfg, messages, json_mode, max_tokens)      # 12.155: por partes, sin límite de tiempo
     body, opt = J._oa_body(cfg, messages, max_tokens, json_mode, image_path=image_path)
     data = J._post(cfg["base"] + "/chat/completions", J._oa_headers(cfg), body, opt,
                    timeout=600 if cfg.get("ai_provider") == "motor" or cfg["spec"].get("thinks") else 180)      # 12.8: la IA del equipo, con fotos, tarda más
@@ -563,12 +569,14 @@ def ai_list_models(cfg):
             raise J.AIError("Falta la librería 'ollama' (pip install ollama).", kind="config")
         J.ollama_ensure(cfg["ollama_host"])            # 12.19: si está cerrado, lo enciende escondido
         try:
-            resp = J.ollama.Client(host=cfg["ollama_host"], timeout=8).list()
+            resp = J.oll_client(cfg["ollama_host"], 8).list()
         except Exception as e:
-            raise J.AIError(f"Ollama no responde en {cfg['ollama_host']}: {e}", kind="net",
-                          why="Ollama no está abierto en este equipo")
+            why = "Ollama no está abierto en este equipo" if J._ollama_exe() else "Ollama no está instalado en este equipo"
+            raise J.AIError(f"Ollama no responde en {cfg['ollama_host']}: {e}", kind="net", why=why)
         models = resp.models if hasattr(resp, "models") else resp["models"]
-        return sorted(filter(None, (J._model_name(m) for m in models)))
+        names = sorted(filter(None, (J._model_name(m) for m in models)))
+        J.au155_nombres(names)
+        return names
     J._need_key(cfg)
     if kind == "gemini":
         data = J._http("GET", f"{J.GEMINI_BASE}/models?pageSize=200", J._gemini_headers(cfg), timeout=10)
@@ -788,7 +796,13 @@ def _try_other_models(cfg, fn, err, tries=2):
 
 
 def _cloud_chat(cfg, messages, json_mode=False, image_path=None, max_tokens=None):
-    out = J._cloud_chat_go(cfg, messages, json_mode, image_path, max_tokens)
+    motor = cfg.get("ai_provider") == "motor"
+    J.au155["uso"] += motor
+    try:
+        out = J._cloud_chat_go(cfg, messages, json_mode, image_path, max_tokens)
+    finally:
+        J.au155["uso"] -= motor
+    J.c73_ok(cfg)
     J.ia125_note(cfg)                                  # 12.125: el HUD muestra la que respondió de verdad
     return out
 
@@ -796,6 +810,8 @@ def _cloud_chat(cfg, messages, json_mode=False, image_path=None, max_tokens=None
 def _cloud_chat_go(cfg, messages, json_mode=False, image_path=None, max_tokens=None):
     J.pr122_guard(cfg)
     if cfg.get("ai_provider") == "motor":              # 12.6: la IA integrada se enciende sola si hace falta
+        if not image_path:
+            max_tokens = J.motor155_prepara(cfg, messages, max_tokens)
         J.motor_ensure()
         if image_path and not J.motor_sees():
             raise J.AIError("La IA integrada no ve imágenes.", kind="config",
@@ -819,6 +835,7 @@ def _cloud_chat_go(cfg, messages, json_mode=False, image_path=None, max_tokens=N
 
 def _cloud_stream(cfg, messages, image_path=None):
     it = J._cloud_stream_go(cfg, messages, image_path)
+    J.c73_ok(cfg)
     J.ia125_note(cfg)
     return it
 
@@ -922,15 +939,21 @@ def heavy_pick(max_tokens, cfg):
 
 
 def ai_chat(messages, json_mode=False, max_tokens=None):
+    """Una pregunta a la IA. 12.155: escoge la que conviene para ese trabajo y, si no puede, sigue con otra."""
+    return J.au155_chat(messages, json_mode, max_tokens)
+
+
+def _ai_chat_una(messages, json_mode=False, max_tokens=None):
     J.en128_check()                                    # 12.128: si cancelaste esa tarea, no pregunta más
     messages = J.esc_messages(messages)                # 12.76: si se leyó algo de afuera, la regla del escudo
     orig = messages                                    # 12.126: si hay que repetir con otra IA, desde lo original (para devolver los nombres)
     cfg = J._ai_cfg()
     if not J._is_local_ai(cfg) and J.net_preflight():  # 12.20: se cayó el internet: cambia ya, sin esperar a la nube
         cfg = J._ai_cfg()
-    cfg = J.bat_cloud(cfg) or cfg                      # 12.76: con batería, la IA de la nube en vez de la del PC
-    hv = None if J._is_local_ai(cfg) and cfg.get("offline") else J.heavy_pick(max_tokens, cfg)
-    cp = None if hv else J.code_pick(cfg, messages)    # 12.74: para programar, la mejor para código que tengas
+    fija = bool(getattr(J._tl, "forzada155", None))    # 12.155: ya se probó otra: esta es la que sigue
+    cfg = cfg if fija else J.bat_cloud(cfg) or cfg     # 12.76: con batería, la IA de la nube en vez de la del PC
+    hv = None if fija or J._is_local_ai(cfg) and cfg.get("offline") else J.heavy_pick(max_tokens, cfg)
+    cp = None if hv or fija else J.code_pick(cfg, messages)    # 12.74: para programar, la mejor para código que tengas
     if hv or cp:
         cfg = hv or cp
     if cfg["kind"] == "ollama" and not cfg["model"]:
@@ -944,6 +967,8 @@ def ai_chat(messages, json_mode=False, max_tokens=None):
             cfg = loc                                  # elegiste que no salgan: la IA de tu equipo
         else:
             messages, mp = J.privacy_scrub(messages)   # salen como «Estudiante 1», «Estudiante 2»…
+    if J._is_local_ai(cfg):
+        messages = J.compacto155(messages, max_tokens)
     J.thinking += 1
     J.refresh_mode()
     try:
@@ -955,13 +980,16 @@ def ai_chat(messages, json_mode=False, max_tokens=None):
             # num_predict limita la longitud -> responde/habla antes.
             opts = {"temperature": J.settings["ai_temperature"],
                     "num_predict": max_tokens or (120 if json_mode else 220)}
+            opts = J.oll155_opts(messages, opts)       # 12.155: que quepan la pregunta y la respuesta
             J.pr122_guard(cfg)
             J.ollama_ensure(cfg["ollama_host"])
             try:
                 r = J._ollama_chat(cfg, model=cfg["model"], messages=messages, options=opts, keep_alive=J._keep_alive(), **kwargs)
             except Exception as e:
                 J.usage_add(cfg, messages, "", ok=False, kind="net")
-                raise J.AIError(str(e), kind="net", why="Ollama no responde")
+                if type(e).__name__ == "EncargoCancelado":
+                    raise
+                raise J.oll155_error(e, cfg)           # 12.155: qué pasó de verdad (no está, no arrancó, le falta el modelo, la memoria)
             out = J.motorlocal.clean_reply(r["message"]["content"] or "")
             J.usage_add(cfg, messages, out)
             return out
@@ -982,7 +1010,7 @@ def ai_chat(messages, json_mode=False, max_tokens=None):
                 J.log_terminal(f"{cfg['label']} no pudo con el código ({e.why if hasattr(e, 'why') else e}); lo hago con tu IA de siempre.", "IA")
                 J._tl.no_code = True
                 try:
-                    return J.ai_chat(orig, json_mode, max_tokens)
+                    return J._ai_chat_una(orig, json_mode, max_tokens)
                 finally:
                     J._tl.no_code = False
             if cfg.get("heavy"):                       # 12.46: la de trabajos pesados falló o se llenó: lo hace tu IA de siempre
@@ -990,17 +1018,17 @@ def ai_chat(messages, json_mode=False, max_tokens=None):
                     heavy_pause(cfg["ai_provider"], e.kind)
                     if e.kind != "net" and J.settings.get("ai_heavy_provider", "auto") == "auto" and J.heavy_pick(max_tokens, J._ai_cfg()):
                         J.log_terminal(f"{cfg['label']} no pudo ({e.why if hasattr(e, 'why') else e}); lo intento con otra IA para trabajos pesados.", "IA")
-                        return J.ai_chat(orig, json_mode, max_tokens)
+                        return J._ai_chat_una(orig, json_mode, max_tokens)
                 J.log_terminal(f"{cfg['label']} no pudo ({e.why if hasattr(e, 'why') else e}); lo hago con tu IA de siempre.", "IA")
                 J._tl.no_heavy = True
                 try:
-                    return J.ai_chat(orig, json_mode, max_tokens)
+                    return J._ai_chat_una(orig, json_mode, max_tokens)
                 finally:
                     J._tl.no_heavy = False
             # Se cayó el internet a mitad de la petición: se repite con la IA del equipo.
-            if e.kind == "net" and J.net_recheck() and J._ai_cfg()["kind"] == "ollama":
+            if e.kind == "net" and not fija and J.net_recheck() and J._ai_cfg()["kind"] == "ollama":
                 J.log_terminal("Sin internet: respondo con la IA de tu equipo.", "RED")
-                return J.ai_chat(orig, json_mode, max_tokens)
+                return J._ai_chat_una(orig, json_mode, max_tokens)
             raise
     finally:
         J.thinking -= 1
@@ -1029,7 +1057,7 @@ def _ai_test_go(override, cfg, models, rec, model, msgs):
     t0 = time.time()
     try:
         if cfg["kind"] == "ollama":
-            out = J.ollama.Client(host=cfg["ollama_host"], timeout=60).chat(
+            out = J.oll_client(cfg["ollama_host"], 60).chat(
                 model=model, messages=msgs, options={"num_predict": 8})["message"]["content"]
         else:
             out = J._cloud_chat(dict(cfg, model=model), msgs)
@@ -1056,7 +1084,17 @@ def _ai_test_go(override, cfg, models, rec, model, msgs):
 
 
 def check_ai(verbose=False):
-    cfg = J._ai_cfg()
+    """¿Hay una IA que responda? 12.155: en automático, si la que toca no contesta se mira la siguiente."""
+    for _ in range(4 if J.au155_on() else 1):
+        cfg, err = J._ai_cfg(), []
+        if _check_una(cfg, verbose, err):
+            return True
+        if not err or not J.au155_otra(cfg, err[0]):
+            break
+    return False
+
+
+def _check_una(cfg, verbose, err):
     label = cfg["label"]
     try:
         models = J.ai_list_models(cfg)
@@ -1064,6 +1102,7 @@ def check_ai(verbose=False):
         if e.code == 404 and cfg["kind"] != "ollama":   # el servicio no publica su lista
             J.set_state(ai="ok", ai_label=f"{label} · {cfg['model'] or 'auto'}")
             return True
+        err.append(e)
         J.set_state(ai="error", ai_label=f"{label} · {J._SHORT_REASON.get(e.kind, 'sin conexión')}")
         if verbose:
             J.log_terminal(f"{label}: {e}", "AVISO")
@@ -1221,16 +1260,23 @@ def _think_failed(e, model):
 
 def _ollama_chat(cfg, timeout=180, **kw):
     """Una llamada a Ollama con el pensamiento apagado; si no se puede, la repite normal."""
-    cli = J.ollama.Client(host=cfg["ollama_host"], timeout=timeout)
+    cli = J.oll_client(cfg["ollama_host"], timeout)
+    if ((kw.get("options") or {}).get("num_predict") or 0) > 1200:
+        kw["stream"] = True                            # 12.155: lo largo, por partes: un equipo lento no se queda a medias
+        cli = J.oll_client(cfg["ollama_host"], 600)
     J.ia125_note(dict(cfg, model=kw.get("model") or cfg.get("model")))
     extra = J._no_think(kw.get("model", ""))
     if extra:
         try:
-            return cli.chat(**kw, **extra)
+            r = J.oll155_junta(cli.chat(**kw, **extra), cfg)
+            J.oll155_mide(cfg, r)
+            return r
         except Exception as e:
             if not J._think_failed(e, kw.get("model", "")):
                 raise
-    return cli.chat(**kw)
+    r = J.oll155_junta(cli.chat(**kw), cfg)
+    J.oll155_mide(cfg, r)
+    return r
 
 
 def local_ai_model(refresh=False):
@@ -1261,6 +1307,7 @@ def _net_set(online):
                 return False
             mins = (time.time() - J.net["since"]) / 60
             J.net.update(offline=False)
+            J.au155_volvio()
         else:
             J.net["fails"] += 1
             if not J.net["offline"] and J.net["fails"] == 1:
@@ -1337,6 +1384,10 @@ def ai_error_reply(e):
     """Frase hablada cuando la IA falla: dice el motivo real, no un genérico."""
     cfg = J._ai_cfg()
     why = getattr(e, "why", "") or "no respondió"
+    if len(getattr(e, "probadas", ())) > 1:            # 12.155: probé varias y ninguna pudo
+        return f"Ninguna IA pudo responder. {J.autoia.resumen(e.probadas)}."
+    if getattr(e, "probadas", ()):
+        return f"No pude usar {e.probadas[0][0]}: {why}."
     return f"No pude usar {cfg['label']}: {why}."
 
 
@@ -1377,6 +1428,7 @@ def clear_memory():
 
 # Resumen de todo lo que Jarvis sabe hacer (para mostrarlo en Ajustes › Acerca de).
 CAPABILITIES = [
+    ("La IA se escoge sola (12.155)", ["elige tú la IA", "¿qué IA usas para cada cosa?", "¿qué IA tienen cupo?", "crea una página web de una panadería"]),
     ("Enséñame con tus palabras (12.154)", ["cuando te diga «me voy», apaga la música y bloquea el equipo", "no era eso, quería que abrieras Word", "¿qué no me entendiste?", "¿qué te he enseñado?"]),
     ("Repaso de cada noche (12.154)", ["haz tu repaso", "¿cómo amaneciste?"]),
     ("Autocompletar en cualquier programa (12.154)", ["activa el autocompletado", "no autocompletes en Chrome", "¿cómo funciona el autocompletado?"]),
@@ -1668,13 +1720,15 @@ def _stream_chunks(cfg, msgs):
                 if first:
                     first = False
                     J.rapidez.ai_note("responder", cfg, time.time() - t0, msgs)
+                    if J.ia125.get("id") == cfg.get("ai_provider"):
+                        J.au155_mide(cfg, "charla", time.time() - t0)
                 yield ch
         return timed()
 
     def oll():
         J.ollama_ensure(cfg["ollama_host"])
         J.ia125_note(cfg)
-        cli = J.ollama.Client(host=cfg["ollama_host"], timeout=180)
+        cli = J.oll_client(cfg["ollama_host"], 180)
         kw = dict(model=cfg["model"], messages=msgs, stream=True, keep_alive=J._keep_alive(),
                   options={"temperature": J.settings["ai_temperature"], "num_predict": 240})
         extra = J._no_think(cfg["model"])              # 12.20: sin «pensar en voz alta»
@@ -1722,7 +1776,7 @@ def _skip_think(chunks):
                 yield rest
 
 
-def answer_question_streaming(prompt, dual=None):
+def answer_question_streaming(prompt, dual=None, vuelta=0):
     """Responde una pregunta hablando por frases a medida que el modelo las genera.
     dual (12.107): (frases de Jarvis parecidas, una de cada habilidad). Entender y responder en una sola llamada: si la
     frase era una orden, la IA empieza con «ORDEN:»/«ACLARAR:» y se devuelve ese dict (sin decir nada). Si no, True."""
@@ -1821,6 +1875,8 @@ def answer_question_streaming(prompt, dual=None):
     except Exception as e:
         ack.done()
         J.log_terminal(f"Error de IA (streaming): {e}", "ERROR")
+        if not full.strip() and not spoke and vuelta < 5 and type(e).__name__ != "EncargoCancelado" and J.au155_otra(cfg, e):
+            return answer_question_streaming(prompt, dual, vuelta + 1)     # 12.155: aún no había dicho nada: responde otra IA
         if (not full.strip() and getattr(e, "kind", "") == "net" and cfg["kind"] != "ollama"
                 and J.net_recheck() and J._ai_cfg()["kind"] == "ollama"):
             J.reply(J.ask_ai(prompt, route=False)[1])     # sin internet: responde la IA del equipo
@@ -1917,7 +1973,7 @@ __all__ = [
     '_version_key',
     'HELIUM', '_heavy_off126', 'heavy_pause', 'heavy_free', 'vision_fina', '_with_fallback', '_cloud_chat_go', '_cloud_stream_go', '_ai_test_go',
     '_alt', '_try_other_models',
-    'ai_chat',
+    'ai_chat', '_ai_chat_una',
     'ai_error_reply',
     'ai_list_models',
     'ai_test',

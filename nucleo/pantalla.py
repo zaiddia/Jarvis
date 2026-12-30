@@ -104,7 +104,7 @@ def _vision_chunks(cfg, prompt, path, history=()):
     vmodel = J.settings["vision_model"].strip() or "moondream"
 
     def oll():
-        st = J.ollama.Client(host=cfg["ollama_host"], timeout=180).chat(
+        st = J.oll_client(cfg["ollama_host"], 180).chat(
             model=vmodel, stream=True, keep_alive="30m",
             messages=[*history, {"role": "user", "content": prompt, "images": [path]}],
             options={"num_predict": 260})

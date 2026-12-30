@@ -13,7 +13,8 @@ import time
 import enrutador as EN
 from nucleo import J
 
-c73 = {"down": {}}
+c73 = {"down": {}, "why": {}, "n": {}}
+_CUPO155 = (120, 900, 3600)          # 12.155: si sigue sin cupo, descansa cada vez más (no se le pregunta en vano)
 C73_MAX_BACKUPS = 4
 
 
@@ -28,7 +29,17 @@ def c73_is_down(pid):
 def c73_mark(cfg, kind):
     pid = (cfg or {}).get("ai_provider")
     if pid and kind in EN.DOWN_SECS and cfg.get("kind") and not J._is_local_ai(cfg):
-        c73["down"][pid] = EN.down_until(kind)
+        n = c73["n"][pid] = c73["n"].get(pid, 0) + 1
+        c73["why"][pid] = kind
+        c73["down"][pid] = max(EN.down_until(kind), time.time() + _CUPO155[min(n, 3) - 1] if kind == "quota" else 0)
+
+
+def c73_ok(cfg):
+    """Respondió: ya no descansa."""
+    pid = (cfg or {}).get("ai_provider")
+    if pid in c73["n"] or pid in c73["down"]:
+        for k in ("n", "down", "why"):
+            c73[k].pop(pid, None)
 
 
 def code_pick(cfg, messages):
@@ -99,4 +110,4 @@ def c73_status():
             "respaldo": [J.PROVIDERS[p]["short"] for p in EN.backup_chain(cur, keys, "", local=False)][:6]}
 
 
-__all__ = ["C73_MAX_BACKUPS", "c73", "c73_backups", "c73_is_down", "c73_keys", "c73_mark", "c73_status", "code_pick"]
+__all__ = ["C73_MAX_BACKUPS", "c73", "c73_backups", "c73_is_down", "c73_keys", "c73_mark", "c73_ok", "c73_status", "code_pick"]

@@ -607,6 +607,10 @@
     <header class="pane-head"><svg class="ph-ic" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/></svg><div><h2>Inteligencia artificial</h2><p>Con qué IA habla, cómo responde y qué hace sin internet</p></div></header>
     <div class="sgroup" id="g-conexion">
       <div class="group">Con qué IA habla Jarvis</div>
+      <div class="field">
+        <div class="ft"><label for="f-ai-auto">Que Jarvis escoja la IA</label><p>Con internet responde la que elijas abajo mientras tenga cupo; si se llena, falla o va muy lenta, sigue otra con clave, sin que hagas nada. Sin internet, o si ninguna tiene cupo, usa la de tu equipo que mejor haga cada trabajo: una rápida para conversar y la que mejor programe para código y páginas web. Apagado: siempre la de abajo.</p></div>
+        <label class="switch"><input type="checkbox" id="f-ai-auto" data-key="ai_auto"><span></span></label>
+      </div>
       <div class="field stack">
         <div class="ft"><label for="f-provider">Proveedor de IA</label><p>«Jarvis local» (la IA integrada) y Ollama funcionan sin internet en tu equipo. Los de la nube necesitan internet y una clave de API de esa empresa; lo que dices se envía a ella.</p></div>
         <select class="inp" id="f-provider" data-key="ai_provider">
@@ -795,7 +799,7 @@
       <div class="field stack">
         <div class="ft"><label for="f-offline-model">IA de tu equipo para ese caso</label><p>Escoge entre las que ya descargaste: la IA integrada de Jarvis o los modelos de Ollama. <b>No hace falta abrir Ollama</b>: si hace falta, Jarvis lo enciende solo y escondido. También puedes cambiarla en el botón de IA del HUD o por voz: «cambia a la IA qwen», «¿qué IA tengo?».</p></div>
         <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
-          <select class="inp" id="f-offline-model" data-key="offline_model" style="max-width:420px"><option value="">Automático (la integrada; si no, Ollama)</option></select>
+          <select class="inp" id="f-offline-model" data-key="offline_model" style="max-width:420px"><option value="">Automático (la mejor para cada trabajo)</option></select>
           <button type="button" class="btn btn-ghost" id="btn-ai-check">Comprobar IA local</button>
         </div>
         <ul class="offline-list" id="ai-check-list"></ul>

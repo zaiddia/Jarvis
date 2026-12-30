@@ -65,7 +65,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.154"
+VERSION = "12.155"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -826,6 +826,7 @@ DEFAULT_SETTINGS = {
     "assistant_style": "normal",   # 12.52: estilo de respuesta: normal, breve, amable, divertido o formal
     "ai_heavy_provider": "auto",
     "ai_heavy_model": "",
+    "ai_auto": True,               # 12.155: Jarvis escoge la IA: con internet, la que tenga cupo; sin internet, la de tu equipo que mejor haga cada trabajo
     "ai_backup_provider": "auto",  # 12.48: si tu IA se llena o se cae: "auto" (otra gratis con clave: Gemini, NVIDIA, IteraCompute), "off" o un proveedor          # 12.47: modelo para los trabajos pesados (vacío = el del proveedor)   # 12.46: IA para trabajos pesados en segundo plano: "auto" (Kimi en NVIDIA si hay clave), "off" o un proveedor
     "ollama_host": "http://127.0.0.1:11434",
     "ollama_model": "llama3.2",
@@ -3034,6 +3035,8 @@ from nucleo.listo71 import *  # noqa: F401,F403,E402
 from nucleo.auto72 import *  # noqa: F401,F403,E402
 from nucleo.imagen73 import *  # noqa: F401,F403,E402
 from nucleo.cerebro73 import *  # noqa: F401,F403,E402
+import autoia  # noqa: E402
+from nucleo.auto155 import *  # noqa: F401,F403,E402
 from nucleo.estudio73 import *  # noqa: F401,F403,E402
 from nucleo.ligero74 import *  # noqa: F401,F403,E402
 from nucleo.diagrama75 import *  # noqa: F401,F403,E402

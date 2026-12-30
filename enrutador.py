@@ -16,7 +16,7 @@ STRONG_CODERS = ("anthropic", "chatgpt", "deepseek", "kimi")
 # nombres de estudiantes; y la IA de tu PC de última
 EXTRA_BACKUP = ("deepseek", "anthropic", "chatgpt", "kimi", "mistral", "groq", "openrouter", "xai")
 CN_BACKUP = ("zai", "sensenova")
-DOWN_SECS = {"quota": 120, "server": 90, "balance": 3600, "key": 3600, "perm": 3600, "region": 6 * 3600}
+DOWN_SECS = {"quota": 120, "server": 90, "balance": 3600, "key": 3600, "perm": 3600, "region": 6 * 3600, "net": 45, "model": 900, "config": 600}
 
 _CODE_WORDS = re.compile(r"```|\b(?:codigo|programa|script|funcion|clase|python|javascript|html|css|java|arduino|sql|c\+\+|depura|"
                          r"compila|sintaxis|algoritmo|bucle|variable)\b", re.I)

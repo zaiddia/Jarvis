@@ -126,7 +126,7 @@ def _vision_read(img_bytes, n_q):
               '{"codigo": "12345-07", "respuestas": ["A", null, "C", …]}')
     try:
         if cfg["kind"] == "ollama":
-            r = J.ollama.Client(host=cfg["ollama_host"], timeout=240).chat(
+            r = J.oll_client(cfg["ollama_host"], 240).chat(
                 model=J.settings["vision_model"].strip() or "moondream", format="json",
                 messages=[{"role": "user", "content": prompt, "images": [path]}])
             raw = r["message"]["content"]

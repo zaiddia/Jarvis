@@ -144,7 +144,7 @@ def _vision_text(prompt, img_path, max_tokens=2500):
     if not cfg:
         raise ValueError(err)
     if cfg["kind"] == "ollama":
-        r = J.ollama.Client(host=cfg["ollama_host"], timeout=300).chat(model=J.settings["vision_model"].strip() or "moondream",
+        r = J.oll_client(cfg["ollama_host"], 300).chat(model=J.settings["vision_model"].strip() or "moondream",
                                                                         messages=[{"role": "user", "content": prompt, "images": [img_path]}])
         return r["message"]["content"]
     J._need_key(cfg)
