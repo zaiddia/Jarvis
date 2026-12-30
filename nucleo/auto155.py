@@ -353,11 +353,12 @@ def ollama_busca155():
             au155["exe"] = p
             return p
     try:                                               # está abierto ahora mismo: su propia ruta
-        for pr in J.psutil.process_iter(["name", "exe"]):
-            exe = pr.info.get("exe") or ""
-            if (pr.info.get("name") or "").lower() == name and os.path.isfile(exe):
-                au155["exe"] = exe
-                return exe
+        for pr in J.psutil.process_iter(["name"]):     # solo el nombre: pedir la ruta de todos es lento en Windows
+            if (pr.info.get("name") or "").lower() == name:
+                exe = pr.exe() or ""
+                if os.path.isfile(exe):
+                    au155["exe"] = exe
+                    return exe
     except Exception:                                  # noqa: BLE001
         pass
     return ""

@@ -23,6 +23,8 @@ def nl(jv, monkeypatch):
     monkeypatch.setitem(jv.settings, "assistant_mode", "general")
     monkeypatch.setitem(jv.state, "ai", "ok")
     monkeypatch.setattr(jv, "_is_local_ai", lambda cfg=None: False)       # como con Gemini (12.34: la local ve menos ejemplos)
+    import nucleo.puente96
+    monkeypatch.setitem(nucleo.puente96.lan96, "oui", {})                 # que no baje la lista de fabricantes de internet
     asked, cur = [], {"d": {"tipo": "pregunta"}}
     monkeypatch.setattr(jv, "request_approval", lambda tipo, titulo, detalle="", on_ok=None, **k: (jv._rec.other.append("aprobacion"), cur.update(ok=on_ok)))
 
@@ -53,6 +55,7 @@ def _reset():
     vd._pausa["on"] = False
 
 
+@pytest.mark.timeout(400)                    # 12.155: son cientos de frases; en el Windows de GitHub roza los 2 minutos
 def test_banco_de_frases_naturales(nl, ask, monkeypatch):
     monkeypatch.setattr(nl.webbrowser, "open", lambda *a, **k: None)      # lo que abren los trabajos en segundo plano no cuenta
     monkeypatch.setattr(nl, "start_job", lambda label, fn, name="", *a, **k: fn())
