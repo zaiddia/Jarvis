@@ -1428,6 +1428,12 @@ def clear_memory():
 
 # Resumen de todo lo que Jarvis sabe hacer (para mostrarlo en Ajustes › Acerca de).
 CAPABILITIES = [
+    ("Investigar en YouTube (12.156)", ["busca en YouTube cómo explican las fracciones con material concreto", "compara videos sobre el ciclo del agua", "abre el mejor"]),
+    ("Convocatorias para docentes (12.156)", ["busca convocatorias para mí", "¿qué becas hay para docentes?", "vigila convocatorias para mí", "prepara los papeles de la convocatoria 1"]),
+    ("Mapa de lo que sé (12.156)", ["muéstrame el mapa de lo que sabes"]),
+    ("Automatizaciones que se revisan solas (12.156)", ["revisa mis automatizaciones", "deja la automatización como estaba"]),
+    ("Preguntar en el pódcast (12.156)", ["¿qué preguntaron en el pódcast?", "cierra las preguntas del pódcast", "abre las preguntas del pódcast"]),
+    ("Callarme con un «shhh» (12.156)", ["cállate", "(mientras hablo) shhh"]),
     ("La IA se escoge sola (12.155)", ["elige tú la IA", "¿qué IA usas para cada cosa?", "¿qué IA tienen cupo?", "crea una página web de una panadería"]),
     ("Enséñame con tus palabras (12.154)", ["cuando te diga «me voy», apaga la música y bloquea el equipo", "no era eso, quería que abrieras Word", "¿qué no me entendiste?", "¿qué te he enseñado?"]),
     ("Repaso de cada noche (12.154)", ["haz tu repaso", "¿cómo amaneciste?"]),

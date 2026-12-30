@@ -638,6 +638,8 @@ def audio_loop():
                 if J.live["active"] or J.live["connecting"]:
                     # 12.18.1: mientras habla en vivo, su voz no va a Gemini; el reconocimiento local solo
                     # busca «Jarvis, …» o «basta» para interrumpirlo.
+                    if J.live["active"] and J.live_speaking() and J.ch156_oye(data):      # 12.156: «shhh»
+                        J.live_barge("basta")
                     if J.live["active"] and J.settings["barge_in"] and J.live_speaking():
                         heard = engine.feed(data, peak)
                         if heard:
@@ -651,6 +653,8 @@ def audio_loop():
                     continue
                 if J.tts_playing.is_set() and not J.tts_prompt.is_set():
                     was_speaking = True
+                    if J.ch156_calla(data):            # 12.156: «shhh»
+                        continue
                     if not J.settings["barge_in"] or J.dictation_on.is_set():
                         continue
                     # Sigue escuchando mientras habla, pero solo le hace caso si lo llamas
@@ -660,6 +664,7 @@ def audio_loop():
                         J._barge_in(text, getattr(engine, "last_audio", b""))
                     continue
                 if was_speaking:
+                    J.ch156_reset()
                     engine.reset()                  # descarta el eco de su propia voz
                     was_speaking = False
                 text = engine.feed(data, peak)

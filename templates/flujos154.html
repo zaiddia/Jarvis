@@ -33,8 +33,8 @@
   const btn = (txt, fn, cls) => { const b = el("button", cls, txt); b.type = "button"; b.addEventListener("click", fn); return b; };
 
   const par = new URLSearchParams(location.search), DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"], NOM = { de: "De quién", asunto: "Que hable de", carpeta: "Carpeta", contiene: "Que diga", ext: "Tipo (pdf, docx…)", cuando: "Hora y días (07:30 lun-vie)", min: "Minutos",
-    curso: "Curso (vacío: todos)", nombre: "Programa", red: "Nombre de la red", como: "Cómo", texto: "Texto", donde: "Dónde", idea: "Qué quieres contestar (opcional)" };
-  const OPC = { donde: [["pc", "Aquí"], ["celular", "Al celular"], ["ambos", "Aquí y al celular"]], "guardar.como": [["mover", "Mover"], ["copiar", "Copiar"]], "cargador.como": [["on", "Al conectarlo"], ["off", "Al quitarlo"]] };
+    curso: "Curso (vacío: todos)", nombre: "Programa", red: "Nombre de la red", como: "Cómo", texto: "Texto", donde: "Dónde", filtro: "Cuándo avisar", idea: "Qué quieres contestar (opcional)" };
+  const OPC = { filtro: [["", "Siempre"], ["urgente", "Solo si es urgente"], ["cambia", "Solo si dice algo nuevo"]], donde: [["pc", "Aquí"], ["celular", "Al celular"], ["ambos", "Aquí y al celular"]], "guardar.como": [["mover", "Mover"], ["copiar", "Copiar"]], "cargador.como": [["on", "Al conectarlo"], ["off", "Al quitarlo"]] };
   let st = { flujos: [] }, f = null, sucio = false, abierto = "", pide = par.get("f"), dichos = null;
   const send = (d, cb) => socket.emit("flujos154", d || {}, (r) => { if (r.msg != null) $("msg").textContent = r.msg; if (r.flujos) { st = r; if (cb) cb(r); draw(); } else if (cb) cb(r); });
   const copia = (x) => JSON.parse(JSON.stringify(x));

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}" data-win="practica">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ p.titulo }}</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 18px 16px 48px; background: #03060c; color: #e6f6ff; font: 16px/1.5 system-ui, "Segoe UI", sans-serif; max-width: 640px; margin-inline: auto; }
+  h1 { font-size: 22px; margin: 0 0 2px; } .sub { color: #8fa6bb; font-size: 14px; margin: 0 0 14px; }
+  audio { width: 100%; margin: 6px 0 14px; }
+  .card { background: #0a1522; border: 1px solid #1d3344; border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+  button { width: 100%; min-height: 48px; padding: 12px 16px; font: inherit; font-weight: 600; border: 0; border-radius: 12px; background: #2ee6ff; color: #03060c; }
+  button.ghost { background: none; border: 1px solid #2a4458; color: #e6f6ff; font-weight: 500; } button:disabled { opacity: .55; }
+  button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2px solid #ffb547; outline-offset: 2px; }
+  textarea { width: 100%; min-height: 84px; padding: 12px; font: inherit; border-radius: 10px; border: 1px solid #2a4458; background: #050d16; color: inherit; margin: 6px 0 10px; resize: vertical; }
+  label { font-weight: 600; } .fila { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .l { margin: 0 0 10px; } .l b { color: #ffb547; } .l.Mateo b { color: #6fe3ff; } .q { color: #8fa6bb; margin: 0 0 8px; }
+  #msg { min-height: 1.5em; color: #ffcf87; margin: 8px 0 0; font-size: 15px; } summary { cursor: pointer; font-weight: 600; } [hidden] { display: none !important; }
+</style>
+<style>{% include "_aurora.css" %}</style>
+</head>
+<body class="page">
+<h1>{{ p.titulo }}</h1>
+<p class="sub">{{ p.curso.replace(' · ', ' – ') }}{% if p.curso %}. {% endif %}Pódcast de repaso</p>
+{% if p.mp3 %}<audio id="a" controls preload="metadata" src="/a/{{ code }}.mp3"></audio>{% else %}<p>Este pódcast no tiene audio: aquí está el guion.</p>{% endif %}
+{% if pregunta %}
+<section class="card" aria-label="Preguntar">
+  <button type="button" id="pide">Tengo una pregunta</button>
+  <form id="f" hidden>
+    <label for="q">¿Qué quieres preguntarles a Laura y Mateo?</label>
+    <textarea id="q" maxlength="300" placeholder="No entendí por qué…"></textarea>
+    <div class="fila"><button type="button" class="ghost" id="no">Seguir oyendo</button><button type="submit" id="va">Preguntar</button></div>
+  </form>
+  <div id="r" hidden><p class="q" id="rq"></p><div id="rl"></div><audio id="ra" controls hidden></audio>
+    <div class="fila"><button type="button" class="ghost" id="otra">Otra pregunta</button><button type="button" id="sigue">Seguir el pódcast</button></div></div>
+  <p id="msg" role="status"></p>
+</section>
+{% endif %}
+<details class="card"{% if not p.mp3 %} open{% endif %}><summary>Leer el guion</summary>{% for l in p.guion.lineas %}<p class="l {{ l.quien }}"><b>{{ l.quien }}:</b> {{ l.texto }}</p>{% endfor %}</details>
+<script>
+  const $ = (id) => document.getElementById(id), a = $("a");
+  if ($("pide")) {
+    const ver = (que) => ["pide", "f", "r"].forEach((k) => { $(k).hidden = k !== que; });
+    const sigue = () => { $("ra").pause(); $("msg").textContent = ""; ver("pide"); if (a) a.play().catch(() => {}); };
+    const abre = () => { if (a) a.pause(); $("ra").pause(); $("msg").textContent = ""; ver("f"); $("q").focus(); };
+    $("pide").addEventListener("click", abre); $("otra").addEventListener("click", () => { $("q").value = ""; abre(); });
+    $("no").addEventListener("click", sigue); $("sigue").addEventListener("click", sigue);
+    $("f").addEventListener("submit", async (e) => {
+      e.preventDefault(); const q = $("q").value.trim(); if (!q) return;
+      $("va").disabled = true; $("msg").textContent = "Laura y Mateo están pensando la respuesta…";
+      try {
+        const x = await (await fetch(location.pathname + "/pregunta", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ texto: q, parte: a && a.duration ? a.currentTime / a.duration : 0 }) })).json();
+        if (!x.ok) { $("msg").textContent = x.msg || "No se pudo. Inténtalo de nuevo."; return; }
+        $("msg").textContent = ""; $("rq").textContent = "Preguntaste: " + q; const l = $("rl"); l.textContent = "";
+        x.lineas.forEach((y) => { const p = document.createElement("p"), b = document.createElement("b"); p.className = "l " + (y.quien === "Mateo" ? "Mateo" : ""); b.textContent = y.quien + ": "; p.append(b, y.texto); l.append(p); });
+        const ra = $("ra"); ra.hidden = !x.mp3; if (x.mp3) { ra.src = x.mp3; ra.play().catch(() => {}); } else ra.removeAttribute("src"); ver("r");
+      } catch (_) { $("msg").textContent = "No hay conexión con el computador del profe. Revisa la wifi."; }
+      finally { $("va").disabled = false; }
+    });
+  }
+</script>
+</body>
+</html>

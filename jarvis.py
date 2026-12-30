@@ -65,7 +65,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.155"
+VERSION = "12.156"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1088,6 +1088,9 @@ DEFAULT_SETTINGS = {
     "battery_alerts": True,        # 12.9: avisar con la batería baja
     "battery_low": 20,
     "gemini_video_cap": 5,                      # 12.145: dólares al mes, como máximo, en videos con las API de Gemini y Grok
+    "auto_review": True,           # 12.156: las automatizaciones y tareas se revisan solas (proponen; tú decides)
+    "shh_stop": True,              # 12.156: callarlo con un «shhh»
+    "podcast_ask": True,           # 12.156: los estudiantes pueden preguntar en el pódcast
     "daily_check": True,           # 12.154: el repaso de cada noche
     "suggest_on": False,           # 12.154: autocompletar en cualquier programa
     "suggest_daily": 200,          # …como mucho tantas consultas a la IA al día
@@ -1952,6 +1955,8 @@ def process_command(text):
     if salon79_voice(text, t):                    # 12.79: candado (va primero: lo privado pide el PIN), paneles, fotos, música
         return
     if interprete87_voice(text, t):               # 12.87: con el intérprete encendido, lo que digas se traduce
+        return
+    if revisa156_voice(text, t) or youtube156_voice(text, t) or convocatorias156_voice(text, t) or podcast156_voice(text, t) or saber156_voice(text, t):   # 12.156
         return
     if repaso154_voice(text, t) or timbre154_voice(text, t) or sugerir154_voice(text, t) or vistos154_voice(text, t) or bandeja154_voice(text, t) or flujos154_voice(text, t):   # 12.154
         return
@@ -3096,6 +3101,11 @@ from nucleo.vistos154 import *  # noqa: F401,F403,E402
 from nucleo.bandeja154 import *  # noqa: F401,F403,E402
 from nucleo.flujos154 import *  # noqa: F401,F403,E402
 from nucleo.timbre154 import *  # noqa: F401,F403,E402
+from nucleo.revisa156 import *  # noqa: F401,F403,E402
+from nucleo.youtube156 import *  # noqa: F401,F403,E402
+from nucleo.convocatorias156 import *  # noqa: F401,F403,E402
+from nucleo.podcast156 import *  # noqa: F401,F403,E402
+from nucleo.saber156 import *  # noqa: F401,F403,E402
 from nucleo.honesto135 import *  # noqa: F401,F403,E402
 from nucleo.criterio136 import *  # noqa: F401,F403,E402
 from nucleo.capa137 import *  # noqa: F401,F403,E402
@@ -3372,6 +3382,8 @@ def main():
         novedades_start()                 # 12.22: el reporte de la mañana aunque abras tarde
         repaso154_start()                 # 12.154: el repaso de cada noche
         flujos154_start()                 # 12.154: automatizaciones en bloques
+        revisa156_start()                 # 12.156: se revisan solas
+        convocatorias156_start()          # 12.156: convocatorias (si pediste vigilarlas)
         sugerir154_start()                # 12.154: autocompletar (si lo encendiste)
         vistos154_start()                 # 12.154: la memoria de pantalla (si la encendiste)
         auto_start()                      # 12.32: avisos por evento y proyectos que se repiten

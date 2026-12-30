@@ -157,6 +157,15 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Seis habilidades nuevas (v12.156)
+- **Automatizaciones que se revisan solas**: si callas seguido un aviso, si falla o si siempre dice lo mismo, Jarvis propone un cambio («que solo te avise si es urgente») y tú decides. Como mucho una propuesta al día. «Revisa mis automatizaciones», «eso no me sirve», «deja la automatización como estaba».
+- **Investigar en YouTube**: «busca en YouTube cómo explican las fracciones con material concreto». Lee los subtítulos de varios videos, los compara y con «abre el mejor» te lleva al minuto. Si no puede leer los subtítulos, Gemini ve hasta dos videos con tu clave.
+- **Convocatorias para docentes**: «busca convocatorias para mí», «vigila becas para docentes», «prepara los papeles de la convocatoria 1». La fecha de cierre solo se da por cierta si está escrita en la página. Jarvis no inscribe ni paga: eso lo haces tú.
+- **Preguntar en el pódcast**: en la página del celular, el estudiante lo pausa, escribe su duda y Laura y Mateo le responden con su voz. Las preguntas se guardan sin nombre: «¿qué preguntaron en el pódcast?».
+- **El mapa de lo que sé**: «muéstrame el mapa de lo que sabes». Cada dato con su origen y con qué se relaciona, para corregirlo o borrarlo. Solo se abre en el equipo.
+- **«Shhh»**: mientras Jarvis habla, un «shhh» de medio segundo lo calla. Sin internet y sin guardar audio.
+- Se apagan en *Ajustes*: «Callarlo con un shhh», «Que mis automatizaciones se revisen solas» y «Preguntas en el pódcast».
+
 ## La IA se escoge sola, de verdad (v12.155)
 - **Con internet**, responde la IA que elegiste mientras tenga cupo. Si se llena, falla, la clave dejó de servir o va muy lenta, sigue otra de las que tengan clave, en la misma pregunta. La que se quedó sin cupo descansa cada vez más tiempo, para no preguntarle en vano.
 - **Sin internet**, o si ninguna de la nube tiene cupo, responde una IA de tu equipo (la integrada o cualquiera de Ollama) y se escoge por trabajo: una rápida para conversar, la que mejor programa para código y páginas web, la más capaz que quepa en la memoria para lo largo. Si una no puede, prueba la siguiente.

@@ -506,6 +506,7 @@ def stop_speech(log=True):
     if log:
         J.log_terminal("Reproducción de audio detenida.", "SISTEMA")
         J.av126_cut()                                      # 12.126: si callaste un aviso, ese tema interesa menos
+        J.rv156_corte()                                    # 12.156: y si era de una automatización, cuenta para revisarla
 
 
 _tl = threading.local()                 # _tl.quiet: este hilo ejecuta una rutina (no hablar cada paso)

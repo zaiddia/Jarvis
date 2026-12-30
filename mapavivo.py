@@ -12,10 +12,10 @@ from collections import Counter, defaultdict
 
 AREAS = [
     ("voz", "Voz y oído", r"^(escucha|voz|vozlocal|kokoro_voz|descargar_voz|fish68|parakeet.*|humano.*|transcribir|subtitulos|dictadolimpio|"
-     r"cortesia|interprete87|vivo|vivo4|vivoqr|envivo|audio_compat|agilidad|agil|guiavoz)$"),
-    ("ia", "Cerebro (IA)", r"^(ia|cerebro.*|enrutador|ialocal|motor|motorlocal|nvmodelos|ligero.*|estadoia|iaencasa|autoia|auto155|comprension|frasesnl|razonar|"
+     r"cortesia|interprete87|vivo|vivo4|vivoqr|podcast156|envivo|audio_compat|agilidad|agil|guiavoz)$"),
+    ("ia", "Cerebro (IA)", r"^(ia|cerebro.*|enrutador|ialocal|sabermapa|saber156|motor|motorlocal|nvmodelos|ligero.*|estadoia|iaencasa|autoia|auto155|comprension|frasesnl|razonar|"
      r"calidad|respcache|rapido.*|afinar|afina\d+|verificar|escudo|seguro76|envios|mcp_cliente|jarvis_mcp|conectores|conectar|herramientas|"
-     r"habilidades|guias|investigar|buscar|motores\d*|agentes|biblio76|biblioref|fuentes|aprende|aprendizaje|errores|confianza|instante|instantes|"
+     r"habilidades|guias|investigar|buscar|motores\d*|agentes|biblio76|biblioref|fuentes|ytinvestiga|youtube156|aprende|aprendizaje|errores|confianza|instante|instantes|"
      r"cerebrolocal|visual|claro81|conexion\d*|excelencia77|choques|pulir57|nuevas52|funciones70|listo71|auto72|general66|modos|reglas|mapavivo.*|personas|mejora|misiones|agenteweb|memoria123|mejora123|misiones123|web123|centro123|manos|manos124|alto124|encargos|encargos128|tramites|tramites128|vozid|vozid129|oidos130|aprendidos129)$"),
     ("aula", "Aula y docencia", r"^(practica122|aula.*|clase.*|docente.*|estudiantes|seguimiento|horario|boletin.*|examenes|icfes|saber|tecnoreto|retos|zeti|"
      r"calificar|revision|maestria|maestro|tutoria|lecciones|planeacion|periodos|recuperacion|convivencia|colegio.*|cole67|festivos|"
@@ -30,7 +30,7 @@ AREAS = [
     ("vida", "Vida diaria y hogar", r"^(hogar.*|casa|salud|panelsalud|dinero|divisas|compras|comprador|diaadia|vidadiaria|vidapractica|familia|"
      r"personal|agenda|notas|calendario|rutinas|renta|nocturno|turnonoche|memorianoche|nomolestar|sismos|estafas|infodia|tendencias|momento|"
      r"animo|perfil|recuerdos|atencion|diario|bitacora|eventos|proactivo|novedades|temporizadores|vigilante|retro|secreto|automaticos|"
-     r"automatico|puente\d*|tele\d*|telesam|puntero\d*|velada\d*|ajedrez\d*|tarjetas|asistente\d*|plandia\d*|interrumpir|avisos126|iniciativa|iniciativa138|foco|temas|atento137|habitos|habitos129|vistos|vistos154|flujos|flujos154)$"),
+     r"automatico|puente\d*|tele\d*|telesam|puntero\d*|velada\d*|ajedrez\d*|tarjetas|asistente\d*|plandia\d*|interrumpir|avisos126|autorevisa|revisa156|chist|convocatorias|convocatorias156|iniciativa|iniciativa138|foco|temas|atento137|habitos|habitos129|vistos|vistos154|flujos|flujos154)$"),
     ("comunica", "Comunicación", r"^(correo|gmail|gcorreo|whatsapp|celular|avisos|conecta|colegas|compartir|reunion|aprobaciones|bandeja|atento|"
      r"compromisos|gservicios|alcance|copianube|sincel|sincel126|reunionpc|grabapc128|grabacel128|responder|responder129|unabandeja|bandeja154|timbre154)$"),
     ("pc", "Computador y seguridad", r"^(equipo.*|pcsalud|medicopc|windows_shell|ventanaactiva|misapps|aplicaciones|atajos|actualizar|respaldo|"

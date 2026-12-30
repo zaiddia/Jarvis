@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}" data-win="saber">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lo que sé</title>
+<style>{% include "_paginas154.css" %}
+  main { max-width: 1320px; } .zona { display: grid; grid-template-columns: 1fr 330px; gap: 18px; align-items: start; }
+  #mapa { width: 100%; height: min(72vh, 720px); display: block; border-radius: 18px; border: 1px solid rgba(150, 170, 210, .16); touch-action: none; cursor: grab; background: rgba(6, 10, 20, .35); } #mapa.mueve { cursor: grabbing; }
+  .barra { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin: 12px 0; } .ley { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+  .ley button { padding: 4px 11px; font-size: 13px; display: inline-flex; gap: 7px; align-items: center; } .ley i { width: 10px; height: 10px; border-radius: 50%; } .ley button[aria-pressed="false"] { opacity: .45; }
+  .lazo { stroke: rgba(160, 185, 225, .28); stroke-width: 1; } .lazo.igual { stroke-dasharray: 3 4; } .lazo.v { stroke: #cfe6ff; stroke-width: 1.8; }
+  .n { cursor: pointer; } .n circle { stroke: rgba(255, 255, 255, .5); stroke-width: 0; } .n text { fill: #d5dfec; font-size: calc(12px * var(--t, 1)); paint-order: stroke; stroke: #0a0f18; stroke-width: 3px; pointer-events: none; }
+  .n.gr text { font-size: calc(14px * var(--t, 1)); font-weight: 650; fill: #fff; } .n.sel circle { stroke-width: 3; stroke: #fff; } .n:focus { outline: none; } .n:focus-visible circle { stroke-width: 3; stroke: #ffc24b; }
+  .hay .n:not(.v):not(.gr) { opacity: .16; } .hay .lazo:not(.v) { opacity: .12; } .n:not(.v):not(.gr):not(.cerca) text { display: none; }
+  #ficha h2 { margin: 0 0 6px; font-size: 17px; overflow-wrap: anywhere; } #ficha p { margin: 0 0 10px; overflow-wrap: anywhere; } #ficha .rel { display: block; width: 100%; text-align: left; margin: 0 0 6px; }
+  @media (max-width: 860px) { .zona { grid-template-columns: 1fr; } #mapa { height: 56vh; } }
+</style>
+<style>{% include "_aurora.css" %}</style>
+</head>
+<body>
+<main>
+  <div class="top"><div><h1>Lo que sé</h1><p class="hint">Todo esto está solo en este equipo. Toca un punto para ver de dónde salió, corregirlo o borrarlo.</p></div></div>
+  <p id="msg" role="status"></p>
+  <form class="barra" id="f"><input id="q" type="search" placeholder="Busca un nombre, un tema, un documento…" aria-label="Buscar en lo que sé" autocomplete="off"><button type="button" id="centra">Ver todo</button></form>
+  <div class="ley" id="ley" role="group" aria-label="Grupos"></div>
+  <div class="zona"><svg id="mapa" role="group" aria-label="Mapa de lo que sé"><g id="g"></g></svg><aside class="c" id="ficha"></aside></div>
+</main>
+<script src="{{ url_for('static', filename='vendor/socket.io.min.js', v=asset_v) }}"></script>
+<script>
+  const socket = io(), $ = (id) => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
+  const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+  const sv = (tag, at) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); return n; };
+  const btn = (txt, fn, cls) => { const b = el("button", cls, txt); b.type = "button"; b.addEventListener("click", fn); return b; };
+  const COL = { ti: "#ffc24b", reglas: "#ff9e80", ensenado: "#f48fb1", personas: "#b8a5ff", cursos: "#7aa7ff", temas: "#5fd4ff", biblioteca: "#5fe0b7", metas: "#b6e36a" };
+  let D = null, P = {}, sel = "", fuera = new Set(), vista = { x: 0, y: 0, k: 1 };
+  const send = (d) => socket.emit("saber156", d || {}, llega);
+
+  function coloca() {                                    // cada grupo en su sector; adentro, los datos se separan solos
+    const gs = Object.keys(D.grupos), viejo = P, c0 = $("mapa").getBoundingClientRect(), pr = Math.max(.55, Math.min(1.7, c0.width / c0.height)), R = 170 + Math.sqrt(D.nodos.length) * 24; P = {};
+    gs.forEach((g, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / gs.length; P["g:" + g] = { x: R * Math.cos(a) * Math.sqrt(pr) * 1.12, y: R * Math.sin(a) / Math.sqrt(pr), f: 1 }; });
+    const c = {}; D.nodos.forEach((n) => { const o = P["g:" + n.g], i = c[n.g] = (c[n.g] || 0) + 1, a = i * 2.4, r = 34 + 17 * Math.sqrt(i) * 1.6; P[n.id] = viejo[n.id] ? { ...viejo[n.id] } : { x: o.x + r * Math.cos(a), y: o.y + r * Math.sin(a) }; });
+    const L = D.nodos.map((n) => [n.padre && P[n.padre] ? n.padre : "g:" + n.g, n.id, n.padre && P[n.padre] ? 46 : 92]), ks = Object.keys(P);
+    for (let v = 0; v < (Object.keys(viejo).length ? 40 : 190); v++) {
+      const f = 1 - v / 200, M = {}; ks.forEach((k) => { M[k] = [0, 0]; });
+      for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) { const a = P[ks[i]], b = P[ks[j]]; let dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy || 1; if (d2 > 26000) continue; const s = Math.min(9, 1500 / d2) * f, d = Math.sqrt(d2); M[ks[i]][0] += dx / d * s; M[ks[i]][1] += dy / d * s; M[ks[j]][0] -= dx / d * s; M[ks[j]][1] -= dy / d * s; }
+      L.forEach(([a, b, l]) => { const p = P[a], q = P[b], dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1, s = (d - l) * .09 * f; M[b][0] -= dx / d * s; M[b][1] -= dy / d * s; });
+      ks.forEach((k) => { if (!P[k].f) { P[k].x += M[k][0]; P[k].y += M[k][1]; } });
+    }
+  }
+  const visto = (n) => !fuera.has(n.g);
+  const corto = (s, n) => s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s;
+  function pinta() {
+    const g = $("g"); g.textContent = ""; const V = new Set(D.nodos.filter(visto).map((n) => n.id));
+    const linea = (a, b, c) => { const l = sv("line", { x1: P[a].x, y1: P[a].y, x2: P[b].x, y2: P[b].y, class: "lazo " + c }); l.dataset.a = a; l.dataset.b = b; g.append(l); };
+    D.nodos.forEach((n) => { if (V.has(n.id) && !(n.padre && P[n.padre])) linea("g:" + n.g, n.id, ""); });
+    D.lazos.forEach(([a, b, t]) => { if (V.has(a) && V.has(b)) linea(a, b, t); });
+    Object.keys(D.grupos).filter((k) => !fuera.has(k)).forEach((k) => { const p = P["g:" + k], x = sv("g", { class: "n gr", transform: `translate(${p.x} ${p.y})` }); x.append(sv("circle", { r: 17, fill: COL[k] }), Object.assign(sv("text", { "text-anchor": "middle", y: -25 }), { textContent: D.grupos[k].nombre })); g.append(x); });
+    D.nodos.filter(visto).forEach((n) => {
+      const p = P[n.id], x = sv("g", { class: "n", transform: `translate(${p.x} ${p.y})`, tabindex: 0, role: "button", "aria-label": n.t }); x.dataset.id = n.id;
+      x.append(sv("circle", { r: n.puede.includes("ficha") || n.g === "cursos" ? 9 : 6, fill: COL[n.g] }), Object.assign(sv("text", p.x < P[n.padre && P[n.padre] ? n.padre : "g:" + n.g].x ? { x: -11, y: 4, "text-anchor": "end" } : { x: 11, y: 4 }), { textContent: corto(n.t, 26) }));
+      x.addEventListener("click", () => elige(n.id)); x.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); elige(n.id); } }); g.append(x);
+    });
+    marca();
+  }
+  const vecinos = (id) => { const s = new Set([id]); D.lazos.forEach(([a, b]) => { if (a === id) s.add(b); if (b === id) s.add(a); }); return s; };
+  const plano = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  function marca() {
+    const q = plano($("q").value.trim()), ver = q ? new Set(D.nodos.filter((n) => plano(n.t + " " + n.txt + " " + n.de).includes(q)).map((n) => n.id)) : sel ? vecinos(sel) : null;
+    $("mapa").classList.toggle("hay", !!ver);
+    document.querySelectorAll(".n[data-id]").forEach((x) => { x.classList.toggle("v", !!ver && ver.has(x.dataset.id)); x.classList.toggle("sel", x.dataset.id === sel); x.classList.toggle("cerca", vista.k > 1.05 || (D.nodos.length <= 45 && vista.k > .6)); });
+    document.querySelectorAll(".lazo").forEach((l) => l.classList.toggle("v", !!ver && !q && (l.dataset.a === sel || l.dataset.b === sel)));
+    if (q) lista(D.nodos.filter((n) => ver.has(n.id)));
+  }
+  function lista(L) { const f = $("ficha"); f.textContent = ""; f.append(el("h2", "", L.length ? `${L.length} resultado${L.length > 1 ? "s" : ""}` : "No sé nada de eso")); L.slice(0, 40).forEach((n) => f.append(btn(corto(n.t, 60), () => { $("q").value = ""; elige(n.id, true); }, "rel"))); }
+  function elige(id, ir) {
+    const n = D.nodos.find((x) => x.id === id), f = $("ficha"); sel = n ? id : ""; f.textContent = "";
+    if (!n) { f.append(el("h2", "", D.nodos.length ? "Escoge un punto" : "Todavía no sé mucho de ti"), el("p", "hint", D.nodos.length ? `Recuerdo ${D.nodos.length} cosas. Las líneas punteadas unen lo que habla del mismo tema.` : "Cuéntame cosas: «soy profe de matemáticas», «mi hermana se llama Ana», «los quices siempre con 5 preguntas».")); marca(); return; }
+    if (ir) { vista.x = -P[id].x * vista.k; vista.y = -P[id].y * vista.k; mueve(); }
+    f.append(el("h2", "", n.txt), el("p", "src", [D.grupos[n.g].nombre, n.de, n.f && new Date(n.f + "T00:00").toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric" })].filter(Boolean).join(". ") + "."));
+    const b = el("div", "fila");
+    if (n.puede.includes("corregir")) b.append(btn("Corregir", () => { f.textContent = ""; const t = el("textarea"); t.value = n.txt; t.setAttribute("aria-label", "Cómo debe quedar"); const h = el("div", "fila"); h.style.marginTop = "10px"; h.append(btn("Guardar", () => send({ accion: "corregir", id, texto: t.value }), "go"), btn("Cancelar", () => elige(id), "sutil")); f.append(el("h2", "", "Corregir"), t, h); t.focus(); }));
+    if (n.puede.includes("borrar")) b.append(btn("Borrar", () => confirm("¿Lo borro de mi memoria? No se puede deshacer.") && send({ accion: "borrar", id }), "sutil"));
+    f.append(b); const v = [...vecinos(id)].filter((x) => x !== id).map((x) => D.nodos.find((m) => m.id === x)).filter(Boolean);
+    if (v.length) { const h = el("h2", "", "Se relaciona con"); h.style.marginTop = "18px"; f.append(h); v.slice(0, 14).forEach((m) => f.append(btn(corto(m.t, 60), () => elige(m.id, true), "rel"))); }
+    marca();
+  }
+  function mueve() { const r = $("mapa").getBoundingClientRect(); $("g").setAttribute("transform", `translate(${r.width / 2 + vista.x} ${r.height / 2 + vista.y}) scale(${vista.k})`); $("g").style.setProperty("--t", Math.min(2, Math.max(1, .95 / vista.k)).toFixed(2)); }
+  function centra() { const r = $("mapa").getBoundingClientRect(), ps = Object.values(P); if (!ps.length) return; const x0 = Math.min(...ps.map((p) => p.x)), x1 = Math.max(...ps.map((p) => p.x)), y0 = Math.min(...ps.map((p) => p.y)), y1 = Math.max(...ps.map((p) => p.y)); vista.k = Math.min(1.4, r.width / (x1 - x0 + (r.width > 600 ? 330 : 150)), r.height / (y1 - y0 + 110)); vista.x = -(x0 + x1) / 2 * vista.k; vista.y = -(y0 + y1) / 2 * vista.k + 8; mueve(); marca(); }
+  function llega(r) {
+    $("msg").textContent = r.msg || ""; if (!r.nodos) return; const primera = !D; D = r; coloca();
+    const l = $("ley"); l.textContent = ""; Object.keys(D.grupos).forEach((k) => { const b = btn(`${D.grupos[k].nombre} (${D.grupos[k].n})`, () => { fuera.has(k) ? fuera.delete(k) : fuera.add(k); b.setAttribute("aria-pressed", String(!fuera.has(k))); pinta(); }); const i = el("i"); i.style.background = COL[k]; b.prepend(i); b.setAttribute("aria-pressed", String(!fuera.has(k))); l.append(b); });
+    pinta(); if (primera) centra(); else mueve(); if (!$("q").value) elige(D.nodos.some((n) => n.id === sel) ? sel : "");
+  }
+  const zoom = (k, cx, cy) => { const n = Math.max(.25, Math.min(3, vista.k * k)), f = n / vista.k; vista.x = cx - (cx - vista.x) * f; vista.y = cy - (cy - vista.y) * f; vista.k = n; mueve(); marca(); };
+  $("mapa").addEventListener("wheel", (e) => { e.preventDefault(); const r = $("mapa").getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2); }, { passive: false });
+  let ag = null; $("mapa").addEventListener("pointerdown", (e) => { if (!e.target.closest(".n")) { ag = [e.clientX - vista.x, e.clientY - vista.y]; $("mapa").setPointerCapture(e.pointerId); $("mapa").classList.add("mueve"); } });
+  $("mapa").addEventListener("pointermove", (e) => { if (ag) { vista.x = e.clientX - ag[0]; vista.y = e.clientY - ag[1]; mueve(); } }); ["pointerup", "pointercancel"].forEach((t) => $("mapa").addEventListener(t, () => { ag = null; $("mapa").classList.remove("mueve"); }));
+  $("q").addEventListener("input", () => { if ($("q").value.trim()) marca(); else elige(sel); }); $("f").addEventListener("submit", (e) => e.preventDefault()); $("centra").addEventListener("click", () => { $("q").value = ""; elige(""); centra(); }); window.addEventListener("resize", () => D && centra());
+  socket.on("connect", () => send());
+</script>
+<script src="{{ url_for('static', filename='js/vidrio.js', v=asset_v) }}"></script>
+</body>
+</html>

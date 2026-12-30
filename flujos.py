@@ -20,7 +20,7 @@ SI = {"correo": "Llega un correo", "archivo": "Aparece un archivo", "hora": "A u
 HAZ = {"avisar": "Avisarme", "guardar": "Guardar", "resumir": "Resumir con la IA", "borrador": "Preparar la respuesta", "pendiente": "Anotar un pendiente", "orden": "Hacer una orden", "esperar": "Esperar"}
 CAMPOS_SI = {"correo": ("de", "asunto"), "archivo": ("carpeta", "contiene", "ext"), "hora": ("cuando",), "clase": ("min", "curso"), "evento": ("min", "contiene"), "app": ("nombre",), "wifi": ("red",),
              "cargador": ("como",), "encender": ()}
-CAMPOS_HAZ = {"avisar": ("texto", "donde"), "guardar": ("carpeta", "como"), "resumir": (), "borrador": ("idea",), "pendiente": ("texto",), "orden": ("texto",), "esperar": ("min",)}
+CAMPOS_HAZ = {"avisar": ("texto", "donde", "filtro"), "guardar": ("carpeta", "como"), "resumir": (), "borrador": ("idea",), "pendiente": ("texto",), "orden": ("texto",), "esperar": ("min",)}
 _lock = threading.RLock()
 _path = None
 data = {"flujos": [], "vistos": {}}
@@ -91,6 +91,8 @@ def valida(x):
             continue
         if b["tipo"] == "avisar" and b["donde"] not in ("pc", "celular", "ambos"):
             b["donde"] = "pc"
+        if b["tipo"] == "avisar" and b["filtro"] not in ("", "urgente", "cambia"):      # 12.156
+            b["filtro"] = ""
         if b["tipo"] == "guardar":
             b["como"] = "copiar" if b["como"] == "copiar" else "mover"
         if b["tipo"] == "esperar":
@@ -163,7 +165,7 @@ def dice_si(si):
 def dice_haz(a, si=None):
     t = a["tipo"]
     if t == "avisar":
-        return {"pc": "Avisarte aquí", "celular": "Avisarte al celular", "ambos": "Avisarte aquí y al celular"}[a["donde"]] + (f": «{a['texto']}»" if a["texto"] else "")
+        return {"pc": "Avisarte aquí", "celular": "Avisarte al celular", "ambos": "Avisarte aquí y al celular"}[a["donde"]] + (f": «{a['texto']}»" if a["texto"] else "") + {"urgente": ", solo si es urgente", "cambia": ", solo si cambió"}.get(a.get("filtro"), "")
     if t == "guardar":
         v = "Guardarlo" if not si or si["tipo"] != "archivo" else "Copiarlo" if a["como"] == "copiar" else "Moverlo"
         return f"{v} {'a' if v == 'Moverlo' else 'en'} la carpeta {a['carpeta'] or 'Automatizaciones'}"
@@ -336,7 +338,7 @@ def prompt(texto):
     return ("Convierte lo que pide la persona en una automatización de un asistente de computador. Responde SOLO JSON con esta forma:\n"
             '{"nombre": "…", "si": {"tipo": "…", …}, "solo": {"dias": [0-6, lunes=0], "desde": "HH:MM", "hasta": "HH:MM"}, "haz": [{"tipo": "…", …}]}\n'
             "Tipos de «si»: " + "; ".join(f"{k} ({SI[k]}; campos: {', '.join(CAMPOS_SI[k]) or 'ninguno'})" for k in SI) + ". En «hora», «cuando» es como «07:30 lun-vie» o «18:00 lun,mie». «min» es un número.\n"
-            "Tipos de «haz»: " + "; ".join(f"{k} ({HAZ[k]}; campos: {', '.join(CAMPOS_HAZ[k]) or 'ninguno'})" for k in HAZ) + ". En «avisar», «donde» es pc, celular o ambos. En «orden» va una orden corta y directa para el asistente («abre Word», «pon música suave»).\n"
+            "Tipos de «haz»: " + "; ".join(f"{k} ({HAZ[k]}; campos: {', '.join(CAMPOS_HAZ[k]) or 'ninguno'})" for k in HAZ) + ". En «avisar», «donde» es pc, celular o ambos, y «filtro» va vacío, o urgente (solo si es urgente) o cambia (solo si dice algo nuevo). En «orden» va una orden corta y directa para el asistente («abre Word», «pon música suave»).\n"
             "Si no hay un momento claro para empezar, o pide algo que estos tipos no cubren, responde {\"no\": \"qué falta, en una frase\"}. No inventes nombres, horas ni carpetas.\n"
             f"Pide: «{texto[:600]}»")
 

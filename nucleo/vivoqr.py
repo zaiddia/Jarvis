@@ -164,15 +164,8 @@ def podcast_page(code):
     p = guiaviva.data["podcasts"].get(str(code))
     if not p:
         abort(404)
-    import html
-    lines = "".join(f"<p><b>{html.escape(l['quien'])}:</b> {html.escape(l['texto'])}</p>" for l in p["guion"]["lineas"])
-    return (f"<!DOCTYPE html><html lang='es'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1'>"
-            f"<title>{html.escape(p['titulo'])}</title><style>body{{margin:0;padding:18px;background:#03060c;color:#e6f6ff;font-family:system-ui,sans-serif;"
-            "line-height:1.5}h1{color:#2ee6ff;font-size:21px}audio{width:100%;margin:12px 0 18px}p{font-size:15px;margin:0 0 10px}b{color:#ffb547}"
-            f"details{{background:#071320;border:1px solid #1d3344;border-radius:12px;padding:12px}}</style></head><body><h1>🎧 {html.escape(p['titulo'])}</h1>"
-            f"<p style='color:#7d95ab'>{html.escape(p['curso'].replace(' · ', ' – '))} · podcast de repaso</p>"
-            + (f"<audio controls preload='none' src='/a/{code}.mp3'></audio>" if p.get("mp3") else "<p>(Sin audio: aquí está el guion.)</p>")
-            + f"<details><summary>Leer el guion</summary>{lines}</details></body></html>")
+    from flask import render_template
+    return render_template("podcast.html", p=p, code=code, pregunta=bool(J.settings.get("podcast_ask", True)))      # 12.156: se puede preguntar
 
 
 @J.mobile_app.route("/a/<code>.mp3", methods=["GET"])

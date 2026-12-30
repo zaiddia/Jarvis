@@ -352,6 +352,11 @@ def run_task(task, why="a su hora"):
     msg = f"Tarea programada «{task['orden']}»: {result}"
     diario.log("tarea", task["orden"])
     sent = False
+    igual = not J.rv156_filtra("t:" + str(task.get("id")), task.get("filtro", ""), result)      # 12.156: «solo si dice algo distinto»
+    J.rv156_corrio("t:" + str(task.get("id")), not result.startswith("No pude"), result, "" if igual or task.get("entrega") == "celular" else msg)
+    if igual:
+        J.log_terminal(f"Tarea sin novedad, no te la cuento: {task['orden']}", "TAREA")
+        return msg
     if task.get("entrega") in ("celular", "ambos") and (telegram_ready() or J.whatsapp_ready()):
         sent = J.phone_send("🗓 " + msg)
     if task.get("entrega") in ("voz", "ambos") or not sent:

@@ -115,6 +115,10 @@ def _fl_accion154(a, x, ctx):
             s += " " + ctx["resumen"]
         if ctx.get("guardado") and not a["texto"]:
             s += f" Lo guardé en {os.path.basename(os.path.dirname(ctx['guardado']))}."
+        ctx["dicho"] = s
+        if not J.rv156_filtra("f:" + x["id"], a.get("filtro", ""), s if a.get("filtro") == "cambia" else f"{s} {ctx.get('asunto', '')} {ctx.get('texto', '')}"):      # 12.156
+            return "no te avisé: " + ("no es urgente" if a["filtro"] == "urgente" else "dice lo mismo")
+        ctx["aviso"] = a["donde"]
         _fl_avisa154(s, a["donde"])
         return "te avisé"
     for p in FL._trozos(a["texto"]) or [a["texto"]]:   # una orden que escribiste tú; nunca lleva texto de un correo
@@ -171,6 +175,7 @@ def fl154_corre(x, ctx, prueba=False):
             except Exception as e:                      # noqa: BLE001
                 out.append((False, f"{FL.HAZ[a['tipo']].lower()}: {str(getattr(e, 'why', e))[:120]}"))
         mal = [s for ok, s in out if not ok]
+        J.rv156_corrio("f:" + x["id"], not mal, ctx.get("dicho") or (mal[0] if mal else ""), ctx.get("dicho", "") if ctx.get("aviso") in ("pc", "ambos") else "")      # 12.156
         FL.nota(x, not mal, f"{ctx.get('titulo') or FL.dice_si(x['si'])}: " + ", ".join(s for _o, s in out))
         J.log_terminal(f"Automatización «{x['nombre']}»: " + ", ".join(s for _o, s in out), "AUTOMATIZACIÓN")
         if mal:
