@@ -92,6 +92,8 @@ def guia76_voice(text, t):
     if len(goal) < 2:
         J.reply("¿Qué quieres hacer? Por ejemplo: «¿dónde le doy clic para guardar como PDF?».", "GUÍA")
         return True
+    if J.donde158(goal):                              # 12.158: el círculo sale sobre tu propia pantalla
+        return True
     J.reply("Miro tu pantalla y te lo marco…", "GUÍA")
 
     def work():

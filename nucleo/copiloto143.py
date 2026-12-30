@@ -161,6 +161,8 @@ def _hace143(a, que, texto):
         k = CP3.tecla(texto or que)
         if not k:
             return f"Esa tecla no la uso. Puedo con: {', '.join(CP3.TECLAS)}."
+        if J.pa158_pregunta(h, t):
+            return f"Pulsar {texto or que} en {t[:60]}", lambda: (b.tecla(h, k), f"Pulsé {texto or que} en {t[:40]}.")[1]
         if k == ["enter"] and (CP3.enter_envia(t, exe) or any(i["activo"] and MN.permiso(i) != "ok" for i in b.escanear(h, U.BOTONES, 400, 1.2))):
             return f"Pulsar Enter en {t[:60]}", lambda: (b.tecla(h, k), f"Pulsé Enter en {t[:40]}.")[1]
         b.tecla(h, k)
@@ -171,6 +173,8 @@ def _hace143(a, que, texto):
             raise RuntimeError("ese campo es de una clave o una tarjeta: lo llena el usuario")
         if not puede:
             return "El cursor no está en un campo donde se pueda escribir: primero pulsa el campo."
+        if J.pa158_pregunta(h, t):
+            return f"Escribir «{texto[:40]}» en {t[:50]}", lambda: (skills.focus_window(h), r.escribe(h, texto), f"Escribí «{texto[:60]}».")[2]
         r.escribe(h, texto)
         return f"Escribí «{texto[:60]}»."
     items = b.escanear(h, U.CAMPOS if a == "escribir" else U.BOTONES + U.CAMPOS)
@@ -184,10 +188,12 @@ def _hace143(a, que, texto):
     if a == "escribir":
         if it.get("clave") or MN.AW.es_secreto({"texto": it["nombre"]}):
             raise RuntimeError("ese campo es de una clave o una tarjeta: lo llena el usuario")
-        r.mueve(it["x"] + it["w"] // 2, it["y"] + it["h"] // 2)
-        now = b.escribir(h, it, texto)
-        return f"Escribí en «{it['nombre'][:50]}»" + ("." if MN.norm(texto) in MN.norm(now) else ", pero no pude comprobar cómo quedó.")
-    p = MN.permiso(it)
+        def pone():
+            r.mueve(it["x"] + it["w"] // 2, it["y"] + it["h"] // 2)
+            now = b.escribir(h, it, texto)
+            return f"Escribí en «{it['nombre'][:50]}»" + ("." if MN.norm(texto) in MN.norm(now) else ", pero no pude comprobar cómo quedó.")
+        return (f"Escribir «{texto[:40]}» en «{it['nombre'][:40]}»", pone) if J.pa158_pregunta(h, t) else pone()
+    p = J.pa158_permiso(h, t, it)
     if p == "tuyo":
         raise RuntimeError(f"«{it['nombre']}» es un pago o una clave: eso lo hace el usuario")
 
@@ -217,6 +223,8 @@ def _busca143(a, que):
         return f"No veo «{que}» en la pantalla. {r.get('nota') or ''}".strip()
     n = r.get("que") or que
     p = "tuyo" if "tuyo" in (MN.permiso({"nombre": n}), MN.permiso({"nombre": que})) else "permiso" if "permiso" in (MN.permiso({"nombre": n}), MN.permiso({"nombre": que})) else "ok"
+    if p == "ok" and MA._run124(lambda: J.pa158_pregunta(*MA._back124().ventana())):
+        p = "permiso"
     if p == "tuyo":
         raise RuntimeError(f"«{n}» es un pago o una clave: eso lo hace el usuario")
     w, h = skills.pyautogui.size()

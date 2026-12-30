@@ -864,6 +864,18 @@
         <div class="ft"><label for="f-seen-x">Lo que nunca debe anotar</label><p>Programas, sitios o palabras del título, separados por comas.</p></div>
         <input class="inp" type="text" id="f-seen-x" data-key="seen_exclude">
       </div>
+      <div class="field stack">
+        <div class="ft"><label for="f-app-rules">Permisos por programa</label><p>Uno por línea. <code>WhatsApp = nunca</code>: no lo miro ni lo toco, y en las capturas va tapado de negro. <code>Excel = pregunta</code>: te pido permiso antes de cada clic y de escribir. Los bancos, los pagos y las claves ya van protegidos.</p></div>
+        <textarea class="inp" id="f-app-rules" rows="3" data-key="app_rules" placeholder="WhatsApp = nunca&#10;Excel = pregunta"></textarea>
+      </div>
+      <div class="field">
+        <div class="ft"><label for="f-tr-precisa">Transcripciones más precisas</label><p>Usa Gemini Transcribe con tu clave: separa hasta 8 voces. En el nivel gratis, Google puede usar lo que le mandas para mejorar sus productos: si se oyen estudiantes, di «transcríbelo solo en mi PC».</p></div>
+        <label class="switch"><input type="checkbox" id="f-tr-precisa" data-key="tr_precisa"><span></span></label>
+      </div>
+      <div class="field stack">
+        <div class="ft"><label for="f-tr-vocab">Palabras que debe reconocer al transcribir</label><p>Nombres de lugares, siglas o términos de tu materia, separados por comas. Se mandan a Google con el audio.</p></div>
+        <input class="inp" type="text" id="f-tr-vocab" data-key="tr_vocab" placeholder="Quilichao, PIAR, DBA">
+      </div>
     </div>
     <div class="sgroup" id="g-vision-de-pantalla">
       <div class="group">Visión de pantalla</div>

@@ -307,7 +307,7 @@ def _tg_screenshot(chat):
     if title and J.SENSITIVE_TITLES.search(title):
         return "La ventana abierta parece privada (contraseñas, banco o pagos): no la capturo."
     import io
-    img = skills.pyautogui.screenshot()
+    img = J.pa158_tapa(skills.pyautogui.screenshot())
     if img.width > 1600:
         img = img.resize((1600, round(img.height * 1600 / img.width)))
     buf = io.BytesIO()

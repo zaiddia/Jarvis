@@ -157,6 +157,14 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Botones numerados, permisos por programa e internet lento (v12.158)
+
+- **«Numera los botones»** pone un número sobre cada botón de la ventana. «Clic en el 2», «doble clic en el 5» o «escribe hola en el 3» lo usan, sin gastar IA. Enviar, borrar o instalar sigue pidiendo tu «sí»; los pagos y las claves son tuyos. «Quita los números» los borra.
+- **«¿Dónde está el botón de imprimir?»** lo encierra en un círculo rojo sobre tu propia pantalla. Para llevarte por todos los pasos está «guíame para…».
+- **Permisos por programa**: «nunca mires mi WhatsApp» (no lo mira ni lo toca, y va tapado de negro en las capturas que ve la IA) o «pídeme permiso en cada clic en Excel». También en Ajustes › Inteligencia artificial.
+- **Transcripciones más precisas** con Gemini Transcribe y tu clave: separa hasta 8 voces y conoce tus palabras («aprende la palabra Quilichao»). En el nivel gratis Google puede usar lo que se le manda: si se oyen estudiantes, di «transcríbelo solo en mi PC».
+- **«¿Por qué está lento el internet?»** mide la señal, el router, internet y la velocidad, y dice dónde está el problema.
+
 ## Copiar y pegar, YouTube y respuestas completas (v12.157)
 - **Clic derecho**: cortar, copiar, pegar y seleccionar todo en el chat, en Ajustes y en las demás ventanas. Sobre un mensaje, «Copiar todo el mensaje». Un texto de más de 1.000 letras entra al chat como archivo, completo. Jarvis solo lee el portapapeles cuando tocas «Pegar».
 - **«Abre en YouTube…»** dicho de cualquier forma: «abre en YouTube música de vallenato», «busca en YouTube cómo hacer arepas», «abre otra cosa en YouTube» (y pregunta qué). Para que lea y compare los videos: «busca en YouTube cómo explican las fracciones».

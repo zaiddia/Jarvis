@@ -231,7 +231,7 @@ def _en_captura137(puntos, pantalla):
     J._pt_hide_overlays(True)
     time.sleep(0.3)
     try:
-        img = ImageGrab.grab(bbox=box, all_screens=True).convert("RGB")
+        img = J.pa158_tapa(ImageGrab.grab(bbox=box, all_screens=True).convert("RGB"), box[0], box[1])
     finally:
         J._pt_hide_overlays(False)
     ImageDraw.Draw(img).line([(x - box[0], y - box[1]) for x, y in puntos], fill=(229, 57, 53), width=4, joint="curve")

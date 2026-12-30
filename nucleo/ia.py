@@ -1428,6 +1428,11 @@ def clear_memory():
 
 # Resumen de todo lo que Jarvis sabe hacer (para mostrarlo en Ajustes › Acerca de).
 CAPABILITIES = [
+    ("Botones numerados (12.158)", ["numera los botones", "clic en el 2", "escribe hola en el 3", "quita los números"]),
+    ("Enséñame dónde (12.158)", ["¿dónde está el botón de imprimir?", "enséñame dónde está guardar como", "guíame para poner bordes en Word"]),
+    ("Permisos por programa (12.158)", ["nunca mires mi WhatsApp", "pídeme permiso en cada clic en Excel", "¿qué programas no puedes ver?", "ya puedes ver WhatsApp"]),
+    ("Transcripciones más precisas (12.158)", ["aprende la palabra Quilichao", "¿cuáles son mis palabras para transcribir?", "transcríbelo solo en mi PC"]),
+    ("¿Por qué está lento el internet? (12.158)", ["¿por qué está lento el internet?", "se cae mucho el wifi", "¿qué tan rápido es mi internet?"]),
     ("Investigar en YouTube (12.156)", ["busca en YouTube cómo explican las fracciones con material concreto", "compara videos sobre el ciclo del agua", "abre el mejor"]),
     ("Convocatorias para docentes (12.156)", ["busca convocatorias para mí", "¿qué becas hay para docentes?", "vigila convocatorias para mí", "prepara los papeles de la convocatoria 1"]),
     ("Mapa de lo que sé (12.156)", ["muéstrame el mapa de lo que sabes"]),

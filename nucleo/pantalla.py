@@ -13,6 +13,7 @@ import time
 import uuid
 
 from nucleo import J
+from nucleo.permisos158 import Privadas158
 
 
 # =============================================================================
@@ -21,10 +22,10 @@ from nucleo import J
 #   · Copiloto: cada pocos minutos mira la pantalla y, SOLO si tiene algo útil, sugiere.
 #   Nunca captura ventanas sensibles (contraseñas, bancos, pagos, navegación privada).
 # =============================================================================
-SENSITIVE_TITLES = re.compile(
+SENSITIVE_TITLES = Privadas158(re.compile(                 # 12.158: y los programas que tú prohibiste
     r"contrase|password|clave|iniciar sesi|inicio de sesi|sign.?in|log.?in|banco|bank|bancolombia|"
     r"davivienda|nequi|daviplata|paypal|pago|payment|checkout|tarjeta|inprivate|inc[oó]gnit|"
-    r"privad[ao]|bitwarden|1password|keepass|lastpass", re.I)
+    r"privad[ao]|bitwarden|1password|keepass|lastpass", re.I))
 copilot = {"last_run": 0.0, "thumb": None, "recent": deque(maxlen=6), "skipped_sensitive": 0.0}
 
 
@@ -64,7 +65,7 @@ def _capture_screen(hide_hud=True, max_w=1280):
         J._temp_hide(True)
         time.sleep(0.35)
     try:
-        img = skills.pyautogui.screenshot()
+        img = J.pa158_tapa(skills.pyautogui.screenshot())      # 12.158: los programas que prohibiste van de negro
     finally:
         if hide_hud:
             J._temp_hide(False)

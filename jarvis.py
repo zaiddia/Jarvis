@@ -65,7 +65,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.157"
+VERSION = "12.158"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1090,6 +1090,9 @@ DEFAULT_SETTINGS = {
     "gemini_video_cap": 5,                      # 12.145: dólares al mes, como máximo, en videos con las API de Gemini y Grok
     "auto_review": True,           # 12.156: las automatizaciones y tareas se revisan solas (proponen; tú decides)
     "shh_stop": True,              # 12.156: callarlo con un «shhh»
+    "app_rules": "",              # 12.158: «Programa = nunca» o «Programa = pregunta», uno por línea
+    "tr_precisa": True,
+    "tr_vocab": "",
     "podcast_ask": True,           # 12.156: los estudiantes pueden preguntar en el pódcast
     "daily_check": True,           # 12.154: el repaso de cada noche
     "suggest_on": False,           # 12.154: autocompletar en cualquier programa
@@ -1955,6 +1958,8 @@ def process_command(text):
     if salon79_voice(text, t):                    # 12.79: candado (va primero: lo privado pide el PIN), paneles, fotos, música
         return
     if interprete87_voice(text, t):               # 12.87: con el intérprete encendido, lo que digas se traduce
+        return
+    if permisos158_voice(text, t) or numeros158_voice(text, t) or redlenta158_voice(text, t) or transcribe158_voice(text, t):   # 12.158
         return
     if revisa156_voice(text, t) or youtube156_voice(text, t) or convocatorias156_voice(text, t) or podcast156_voice(text, t) or saber156_voice(text, t):   # 12.156
         return
@@ -3107,6 +3112,10 @@ from nucleo.convocatorias156 import *  # noqa: F401,F403,E402
 from nucleo.podcast156 import *  # noqa: F401,F403,E402
 from nucleo.saber156 import *  # noqa: F401,F403,E402
 from nucleo.menu157 import *  # noqa: F401,F403,E402
+from nucleo.permisos158 import *  # noqa: F401,F403,E402
+from nucleo.numeros158 import *  # noqa: F401,F403,E402
+from nucleo.redlenta158 import *  # noqa: F401,F403,E402
+from nucleo.transcribe158 import *  # noqa: F401,F403,E402
 from nucleo.honesto135 import *  # noqa: F401,F403,E402
 from nucleo.criterio136 import *  # noqa: F401,F403,E402
 from nucleo.capa137 import *  # noqa: F401,F403,E402

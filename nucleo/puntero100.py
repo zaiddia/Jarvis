@@ -80,7 +80,7 @@ def pt_capture():
     J._pt_hide_overlays(True)
     time.sleep(0.3)
     try:
-        img = ImageGrab.grab(bbox=box, all_screens=True).convert("RGB")
+        img = J.pa158_tapa(ImageGrab.grab(bbox=box, all_screens=True).convert("RGB"), box[0], box[1])
     finally:
         J._pt_hide_overlays(False)
     px, py = cx - box[0], cy - box[1]

@@ -138,6 +138,9 @@ def quita(fid):
 def busca(ref):
     n = norm(ref)
     L = data["flujos"]
+    exacto = next((x for x in L if x["id"] == ref), None)      # 12.158: un código puede salir solo con números
+    if exacto:
+        return exacto
     if n.isdigit():
         return L[int(n) - 1] if 0 < int(n) <= len(L) else None
     return next((x for x in L if x["id"] == ref), None) or next((x for x in L if n and n in norm(x["nombre"])), None)

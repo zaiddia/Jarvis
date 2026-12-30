@@ -72,7 +72,7 @@ def vi154_mira(ve, ahora=None):
         return False
     h, titulo, exe = ve.frente()
     lista = J.settings.get("seen_exclude", "")
-    if not h or not VI.se_guarda(exe, titulo, "", J.SENSITIVE_TITLES, lista):
+    if not h or J.pa158_de(exe, titulo) == "nunca" or not VI.se_guarda(exe, titulo, "", J.SENSITIVE_TITLES, lista):
         vi154["ult"] = None
         return False
     if vi154["ult"] != (exe, titulo):                   # hay que verla dos miradas seguidas: lo que pasó de largo no se anota

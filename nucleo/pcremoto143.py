@@ -24,7 +24,7 @@ class Pantalla143:
 
     def foto(self):
         from PIL import ImageGrab
-        return ImageGrab.grab().convert("RGB")
+        return J.pa158_tapa(ImageGrab.grab().convert("RGB"))
 
     def titulo(self):
         h = skills.user32.GetForegroundWindow() if skills.user32 else 0

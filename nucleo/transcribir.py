@@ -174,7 +174,7 @@ def subtitle_media(it, progress=None, idioma="es"):
     tmp = tempfile.mkdtemp(prefix="jarvis_srt_")
     try:
         parts = J.media_chunks(it["ruta"], tmp)
-        cfg = None if J.is_offline() else J._gemini_for_stt()
+        cfg = None if J.is_offline() or it.get("local") else J._gemini_for_stt()
         stamped, ends, how, exact, rough = [], [], "", True, 0
         for n, p in enumerate(parts, 1):
             if progress:
@@ -233,10 +233,13 @@ tr_last = {"text": "", "notes": "", "path": "", "kind": ""}      # lo último qu
 
 def transcribe_media(it, progress=None):
     """→ (texto, cómo se hizo, minutos). Lanza ValueError si no se pudo."""
+    r158 = J.tr158_todo(it, progress)                       # 12.158: Gemini Transcribe 1, si se puede
+    if r158:
+        return r158
     tmp = tempfile.mkdtemp(prefix="jarvis_tr_")
     try:
         parts = J.media_chunks(it["ruta"], tmp)
-        cfg = None if J.is_offline() or getattr(J._tl, "tr_local", False) else J._gemini_for_stt()      # 12.128: «solo en mi PC»
+        cfg = None if J.is_offline() or getattr(J._tl, "tr_local", False) or it.get("local") else J._gemini_for_stt()      # 12.128: «solo en mi PC»
         out, how, hint = [], "", ""
         for n, p in enumerate(parts, 1):
             if progress:
@@ -251,7 +254,7 @@ def transcribe_media(it, progress=None):
             if text is None:
                 text = J._tr_whisper(p)
                 if text is None:
-                    raise ValueError("para transcribir solo en este PC necesito Whisper instalado" if getattr(J._tl, "tr_local", False) else "para transcribir necesito la clave de Gemini (Ajustes › Inteligencia artificial) con internet, "
+                    raise ValueError("para transcribir solo en este PC necesito Whisper instalado" if getattr(J._tl, "tr_local", False) or it.get("local") else "para transcribir necesito la clave de Gemini (Ajustes › Inteligencia artificial) con internet, "
                                      "o Whisper instalado en tu equipo" if not cfg else "Gemini no respondió y no hay Whisper en tu equipo para seguir")
                 how = "Whisper en tu equipo" if how in ("", "Whisper en tu equipo") else "Gemini y Whisper"
             text = text.strip()
@@ -316,6 +319,8 @@ def media_run(it, with_minutes=True):
     text, how, mins = J.transcribe_media(it, progress)
     words = len(text.split())
     notes = ""
+    if it.get("local") and with_minutes and not J._is_local_ai(J._ai_cfg()):
+        with_minutes = False                                # 12.158: «solo en mi PC»: el acta la haría una IA de internet
     if with_minutes:
         try:
             notes = J.media_minutes(text)
@@ -449,6 +454,10 @@ def media_voice(text, t):
     if last["tipo"] in adjuntos.MEDIA:
         if not (fresh or _M_REF.search(t)):
             return False
+        last["local"] = bool(re.search(r"\b(?:solo|solamente|unicamente) (?:en|con) (?:mi|este) (?:pc|computador|equipo)\b|\bsin (?:internet|mandarlo|subirlo)\b", t))      # 12.158
+        if last["local"] and J._whisper_refiner["failed"]:
+            J.reply("Para transcribir solo en este computador falta Whisper. No lo mandé a internet.", "TRANSCRIPCIÓN")
+            return True
         if _M_SRT.search(t):
             J.reply(f"Hago los subtítulos de «{last['nombre']}»; puede tardar unos minutos. Te aviso al terminar.", "SUBTÍTULOS")
             J._attach_go([last], "subtitulos", text)

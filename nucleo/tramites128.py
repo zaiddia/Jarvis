@@ -305,6 +305,9 @@ def tw128_run(pedido, plan, receta=None):
                 return _fin128((why or "Me falta un dato.") + " Pídemelo otra vez con ese dato.")
             if ver == "tuyo":
                 return _fin128(f"Hasta aquí llego yo: {why}")
+            if ver not in ("no", "aprobar") and str(d.get("accion")) not in ("ver", "ventana", "abrir", "excel_ver") and MA._run124(
+                    lambda pan=pan, d=d: J.pa158_de("excel") == "pregunta" if str(d.get("accion")).startswith("excel") else bool(pan["h"]) and J.pa158_pregunta(pan["h"], pan["titulo"])):
+                ver, why = "aprobar", str(d.get("por") or d.get("accion"))[:120]      # 12.158: programa en el que pediste aprobar cada clic
             if ver == "aprobar" and not _ask128(why):
                 return _fin128(f"No tuve tu permiso para {why}, así que paré ahí")
             if ver == "no":

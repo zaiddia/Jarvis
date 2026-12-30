@@ -211,7 +211,7 @@ def mn124_press(que):
         return f"Hay {len(it)} que se llaman así: " + "; ".join(f"{i['nombre']} ({i['tipo']})" for i in it[:4]) + f". Repítelo diciendo cuál: «pulsa el segundo {que}»."
     if not it["activo"]:
         return f"«{it['nombre']}» está apagado en este momento, así que no se puede pulsar."
-    p = MN.permiso(it)
+    p = J.pa158_permiso(h, title, it)
     if p == "tuyo":
         return f"«{it['nombre']}» es un pago o una clave: eso lo haces tú."
 
@@ -251,6 +251,15 @@ def mn124_type(texto, campo):
         return f"Hay {len(it)} campos que se llaman así: repítelo con «el primer {campo}» o «el segundo {campo}»."
     if it["clave"] or MN.AW.es_secreto({"texto": it["nombre"]}):
         return "Ese campo es de una clave o una tarjeta: lo llenas tú."
+    if J.pa158_pregunta(h, title):                      # 12.158: pediste aprobar cada cosa en este programa
+        def ok():
+            try:
+                _run124(lambda: b.escribir(h, it, texto))
+                J.notify(f"Escribí en «{it['nombre']}».", "MANOS")
+            except Exception as e:                      # noqa: BLE001
+                J.notify(f"No lo escribí: {str(e)[:160]}.", "MANOS")
+        J.request_approval("manos", f"Escribir «{texto[:40]}» en {title[:60]}", "Pediste aprobar cada cosa que haga en este programa.", on_ok=ok, on_no=lambda: J.reply("Vale, no escribo.", "MANOS"), ttl=300)
+        return ""
     now = b.escribir(h, it, texto)
     return f"Escribí «{texto[:80]}» en «{it['nombre']}»." if MN.norm(texto) in MN.norm(now) else f"Escribí en «{it['nombre']}», pero no pude comprobar cómo quedó."
 

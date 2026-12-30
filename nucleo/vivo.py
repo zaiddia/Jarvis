@@ -783,7 +783,7 @@ def _live_screen_frame():
     if title and J.SENSITIVE_TITLES.search(title):
         return None
     import io
-    img = skills.pyautogui.screenshot()
+    img = J.pa158_tapa(skills.pyautogui.screenshot())
     if img.width > 1280:
         img = img.resize((1280, round(img.height * 1280 / img.width)))
     buf = io.BytesIO()
