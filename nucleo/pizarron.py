@@ -50,9 +50,9 @@ def render_new_strokes(pad=0.03):
     → (ruta png, (x0, y0, x1, y1) normalizado) o (None, None)."""
     from PIL import Image, ImageDraw
     pg = board["pages"][board["page"]]
-    new = [s for s in pg["strokes"] if s.get("n", 0) > board_meta["rec_n"] and s["p"]]
+    new = [s for s in pg["strokes"] if s.get("n", 0) > board_meta["rec_n"] and s["p"] and not str(s["id"]).startswith("tu")]
     if not new:
-        new = [s for s in pg["strokes"][-12:] if s["p"]]
+        new = [s for s in pg["strokes"][-12:] if s["p"] and not s.get("t")]
     if not new:
         return None, None
     xs = [p[0] for s in new for p in s["p"]]

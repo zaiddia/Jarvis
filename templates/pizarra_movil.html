@@ -53,6 +53,8 @@
   function px(p) { return [p[0] * cv.width, p[1] * cv.height]; }
   function sp(s) {
     if (!s.p.length) return; const k = cv.width / 1280;
+    if (s.t) { const T = s.s * cv.width / 1600, [x, y] = px(s.p[0]), L = '"Segoe Print", "Comic Sans MS", cursive'; ctx.fillStyle = s.c; ctx.textBaseline = "top"; ctx.font = `600 ${T}px ${L}`;      // 12.160
+      const w = ctx.measureText(s.t).width, c = s.t.length * T * .56; if (w > c) ctx.font = `600 ${T * c / w}px ${L}`; ctx.fillText(s.t, x, y); return; }
     ctx.strokeStyle = s.c; ctx.fillStyle = s.c; ctx.lineWidth = s.w * k; ctx.lineCap = "round"; ctx.lineJoin = "round";
     ctx.beginPath(); const [x0, y0] = px(s.p[0]); ctx.moveTo(x0, y0);
     if (s.p.length === 1) { ctx.arc(x0, y0, s.w * k / 2, 0, 7); ctx.fill(); return; }

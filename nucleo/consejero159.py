@@ -49,13 +49,13 @@ def handle_consejo159(data=None):
 def handle_consejo159_no(data=None):
     """Cerraste la pista. A la tercera, para ese trabajo no vuelve a salir."""
     k = str((data or {}).get("k") or "")
-    if k not in [t[0] for t in CO.TRABAJOS] + ["varias"]:
+    if k not in [t[0] for t in CO.TRABAJOS] + ["varias", "recordar"]:
         return {}
     co159["no"][k] = co159["no"].get(k, 0) + 1
     if co159["no"][k] < 3 or k in _calladas159():
         return {}
     J.apply_settings({"guide_mute": ",".join([*_calladas159(), k])})
-    return {"msg": "No te lo vuelvo a sugerir para eso. Se enciende otra vez con «sugiéreme qué usar»."}
+    return {"msg": ("No te vuelvo a ofrecer recordatorios." if k == "recordar" else "No te lo vuelvo a sugerir para eso.") + " Se enciende otra vez con «sugiéreme qué usar»."}
 
 
 @J.socketio.on("consejo159_usa")

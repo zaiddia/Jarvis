@@ -311,8 +311,8 @@ def nl_understand(text, t, early=False):
     if early and not nl_conversational(t):
         return False
     J._tl.nl_tried = t                                    # una sola vez por frase (si la primera pasada no la hizo, no repite)
-    d = None
-    if J.un107_ok(text, t):                               # 12.107: entender y responder en una sola llamada
+    d = J.de160_dict(text, t)                             # 12.160: el decisor dice a cuál habilidad se parece, en un instante
+    if d is None and J.un107_ok(text, t):                               # 12.107: entender y responder en una sola llamada
         try:
             r = J.un107_try(text)
         except Exception as e:                            # noqa: BLE001

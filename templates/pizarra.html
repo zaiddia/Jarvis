@@ -35,6 +35,12 @@
   #qr { position: absolute; right: 18px; bottom: 18px; background: #fff; border-radius: 14px; padding: 10px; text-align: center; color: #03060c; display: none; max-width: 240px; }
   #qr img { width: 200px; height: 200px; display: block; }
   #qr p { font-size: 13px; margin-top: 6px; word-break: break-all; }
+  #tutor { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid var(--line); background: rgba(7, 19, 32, .7); }
+  #tutor[hidden], #tutor [hidden] { display: none; }
+  #tpaso { color: var(--muted); font-size: 14px; white-space: nowrap; }
+  #tdi { flex: 1 1 340px; font-size: 20px; line-height: 1.35; }
+  #tpreg { display: flex; gap: 8px; flex: 1 1 320px; }
+  #tq { flex: 1; min-width: 0; font: inherit; font-size: 15px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
   #msg { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: var(--card); border: 1px solid var(--a2); color: var(--a2); padding: 8px 14px;
          border-radius: 10px; font-size: 15px; display: none; }
 </style>
@@ -61,6 +67,11 @@
 </header>
 <div id="stage"><div id="wrap"><canvas id="cv"></canvas><div id="items"></div>
   <div id="qr"><img id="qrimg" alt="QR"><p id="qrurl"></p></div><div id="msg"></div></div></div>
+<footer id="tutor" hidden>
+  <span id="tpaso"></span><p id="tdi" aria-live="polite"></p>
+  <button class="tool" id="tpausa">⏸ Pausa</button><button class="tool" data-t="repite">↺ Repetir</button><button class="tool" data-t="lento">🐢 Más despacio</button><button class="tool" data-t="para">✕ Terminar</button>
+  <form id="tpreg"><input id="tq" maxlength="300" autocomplete="off" placeholder="¿Una duda? Pregunta sobre el dibujo…" aria-label="Pregunta sobre el dibujo"><button class="tool main">Preguntar</button></form>
+</footer>
 <script src="{{ url_for('static', filename='vendor/socket.io.min.js', v=asset_v) }}"></script>
 <script src="{{ url_for('static', filename='vendor/katex/katex.min.js', v=asset_v) }}"></script>
 <script>
@@ -82,8 +93,19 @@
     draw();
   }
   function px(p) { return [p[0] * cv.width, p[1] * cv.height]; }
+  const LETRA = '"Segoe Print", "Ink Free", "Bradley Hand", "Comic Sans MS", cursive', nace = new Map(); let anima = 0;
+  function texto(s) {                                            // aparece letra por letra, como escrito a mano
+    if (!nace.has(s.id)) nace.set(s.id, primera ? 0 : performance.now());
+    const n = Math.floor((performance.now() - nace.get(s.id)) / 42), T = s.s * cv.width / 1600, [x, y] = px(s.p[0]);
+    ctx.fillStyle = s.c; ctx.textBaseline = "top"; ctx.font = `600 ${T}px ${LETRA}`;
+    const real = ctx.measureText(s.t).width, cabe = s.t.length * T * .56; if (real > cabe) ctx.font = `600 ${T * cabe / real}px ${LETRA}`;      // la letra de este equipo es más ancha: que no tape al vecino
+    ctx.fillText(s.t.slice(0, n), x, y);
+    if (n < s.t.length && !anima) anima = requestAnimationFrame(() => { anima = 0; draw(); });
+  }
+  let primera = true;
   function strokePath(s) {
     const pts = s.p; if (!pts.length) return;
+    if (s.t) return texto(s);                                    // 12.160: lo que escribe Jarvis
     const k = cv.width / 1280;
     ctx.strokeStyle = s.c; ctx.fillStyle = s.c; ctx.lineWidth = s.w * k; ctx.lineCap = "round"; ctx.lineJoin = "round";
     if (pts.length === 1) { const [x, y] = px(pts[0]); ctx.beginPath(); ctx.arc(x, y, s.w * k / 2, 0, 7); ctx.fill(); return; }
@@ -128,7 +150,7 @@
   }
   function apply(s) {
     snap = s; document.getElementById("pg").textContent = `${s.page + 1} / ${s.pages}`;
-    draw(); renderItems();
+    draw(); renderItems(); primera = false;
   }
   function msg(t, ms) { const m = document.getElementById("msg"); m.textContent = t; m.style.display = "block"; clearTimeout(msg.t); msg.t = setTimeout(() => (m.style.display = "none"), ms || 3500); }
 
@@ -185,6 +207,19 @@
   document.getElementById("qrver").onclick = () => socket.emit("board_action", { a: "proyectar_qr", q: "ver" });
   document.getElementById("qrpen").onclick = () => socket.emit("board_action", { a: "proyectar_qr", q: "lapiz" });
   document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); socket.emit("board_action", { a: "undo" }); } });
+  /* 12.160: Jarvis explicando */
+  const T = (id) => document.getElementById(id); let est = {}, oculto = 0;
+  function tutor(d) {
+    est = d || {}; const ver = est.on || est.busy || est.di, antes = T("tutor").hidden; clearTimeout(oculto);
+    T("tutor").hidden = !ver; T("tdi").textContent = est.busy && !est.di ? `Preparando la explicación: ${est.tema}…` : est.di || "";
+    T("tpaso").textContent = est.n ? `${Math.min(est.i, est.n)} / ${est.n}` : ""; T("tpausa").textContent = est.pausa || !est.on ? "▶ Seguir" : "⏸ Pausa";
+    T("tpausa").hidden = !est.on && est.i >= est.n; if (antes !== T("tutor").hidden) fit();
+    if (ver && !est.on && !est.busy) oculto = setTimeout(() => { T("tutor").hidden = true; fit(); }, 300000);
+  }
+  socket.on("tutor160", tutor); socket.on("connect", () => socket.emit("tutor160", {}));
+  T("tpausa").onclick = () => socket.emit("tutor160", { a: est.on && !est.pausa ? "pausa" : "sigue" });
+  document.querySelectorAll("[data-t]").forEach((b) => b.onclick = () => socket.emit("tutor160", { a: b.dataset.t }));
+  T("tpreg").onsubmit = (e) => { e.preventDefault(); const q = T("tq").value.trim(); if (q) { T("tq").value = ""; socket.emit("tutor160", { a: "pregunta", texto: q }); } };
   window.addEventListener("resize", fit); fit();
 })();
 </script>

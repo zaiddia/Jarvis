@@ -65,7 +65,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.159"
+VERSION = "12.160"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1090,6 +1090,9 @@ DEFAULT_SETTINGS = {
     "gemini_video_cap": 5,                      # 12.145: dólares al mes, como máximo, en videos con las API de Gemini y Grok
     "auto_review": True,           # 12.156: las automatizaciones y tareas se revisan solas (proponen; tú decides)
     "shh_stop": True,              # 12.156: callarlo con un «shhh»
+    "remind_offer": True,         # 12.160: «¿te lo recuerdo?»
+    "live_translate": True,       # 12.160: el intérprete traduce mientras hablas
+    "nl_decide": True,            # 12.160: el decisor de Gemini para entender órdenes
     "guide_on": True,             # 12.159: la pista de qué usar encima de donde escribes
     "guide_mute": "",
     "ai_relay": True,             # 12.159: si tu IA se demora, contesta la que llegue primero
@@ -1967,6 +1970,8 @@ def process_command(text):
         return
     if interprete87_voice(text, t):               # 12.87: con el intérprete encendido, lo que digas se traduce
         return
+    if tutor160_voice(text, t) or recuerda160_voice(text, t):     # 12.160: la explicación en la pizarra y «sí, recuérdamelo»
+        return
     if consejero159_voice(text, t) or cristal159_voice(text, t):   # 12.159
         return
     if permisos158_voice(text, t) or numeros158_voice(text, t) or redlenta158_voice(text, t) or transcribe158_voice(text, t):   # 12.158
@@ -2664,6 +2669,7 @@ def submit_command(text, source="texto"):
         if source != "voz":
             rapidez.begin(source)
         push_chat("user", text, source)
+        ra160_oye(text)                               # 12.160: «¿te lo recuerdo?»
         if source == "voz":
             co159_voz(text)                           # 12.159: una pista de qué usar, en el HUD
         diario.log("pregunta" if text.strip().endswith("?") else "orden", text)
@@ -3131,6 +3137,10 @@ from nucleo.transcribe158 import *  # noqa: F401,F403,E402
 from nucleo.consejero159 import *  # noqa: F401,F403,E402
 from nucleo.relevo159 import *  # noqa: F401,F403,E402
 from nucleo.cristal159 import *  # noqa: F401,F403,E402
+from nucleo.tutor160 import *  # noqa: F401,F403,E402
+from nucleo.simultaneo160 import *  # noqa: F401,F403,E402
+from nucleo.decide160 import *  # noqa: F401,F403,E402
+from nucleo.recuerda160 import *  # noqa: F401,F403,E402
 from nucleo.honesto135 import *  # noqa: F401,F403,E402
 from nucleo.criterio136 import *  # noqa: F401,F403,E402
 from nucleo.capa137 import *  # noqa: F401,F403,E402

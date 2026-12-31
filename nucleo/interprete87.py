@@ -20,7 +20,7 @@ from nucleo import J
 ip87 = {"on": False, "lang": "", "both": False, "last": 0.0, "n": 0}
 IP87_IDLE = 15 * 60
 
-_IP_LANGS = r"(ingles|frances|portugues|italiano|aleman|japones|chino|coreano|ruso|arabe|holandes|catalan)"
+_IP_LANGS = r"(ingles|frances|portugues|italiano|aleman|japones|chino|coreano|ruso|arabe|holandes|catalan|hindi|turco|polaco|ucraniano|griego|sueco|rumano|vietnamita|hebreo|indonesio)"
 _IP_ON = re.compile(rf"^(?:se|seas|actua como|hazme de|haz de|funciona como|sirveme de) (?:mi )?interprete (?:al|en|de|para el) {_IP_LANGS}$|"
                     rf"^(?:modo|activa el modo|pon el modo|inicia el modo) interprete(?: (?:al|en) {_IP_LANGS})?$|"
                     rf"^(?:traduce|traduceme|interpreta) (?:todo )?(?:lo que (?:diga|digo|hable|vaya diciendo)|todo) (?:al|en) {_IP_LANGS}$|"
@@ -66,6 +66,7 @@ def ip87_start(lang, both=False):
 
 def ip87_stop(why=""):
     n = ip87["n"]
+    J.si160_cierra()                                      # 12.160
     ip87.update(on=False, lang="", both=False)
     return (why or "Listo, dejé de interpretar.") + (f" Traduje {n} frase{'s' if n != 1 else ''}." if n else "")
 
@@ -97,7 +98,12 @@ def interprete87_voice(text, t):
     m = _IP_ON.match(t)
     if m:
         lang = next((g for g in m.groups() if g), "ingles")
-        J.reply(ip87_start(lang, both=" entre " in f" {t} " or bool(re.search(r"\bespanol (?:y|e)\b", t))), "INTÉRPRETE")
+        both = " entre " in f" {t} " or bool(re.search(r"\bespanol (?:y|e)\b", t))
+        msg = ip87_start(lang, both=both)
+        vivo = ip87["on"] and J.si160_puede(lang)               # 12.160: traduce mientras hablas
+        J.reply(msg + (" Traduzco mientras hablas" + (": para que no me oiga a mí mismo, usa audífonos o habla por turnos." if both and not J.settings.get("live_headset") else ".") if vivo else ""), "INTÉRPRETE")
+        if vivo:
+            threading.Thread(target=J.si160_abre, args=(lang, both), daemon=True).start()
         return True
     if not ip87["on"]:
         return False

@@ -23,5 +23,13 @@ window.guia159 = (socket, run, aviso) => {
     t = setTimeout(() => { if (v === visto) return; visto = v; socket.emit("consejo159", { texto: v }, (c) => { if (input.value.trim() === v) pon(c, v); }); }, 650);
   });
   bar.addEventListener("submit", () => { clearTimeout(t); visto = ""; quita(); });
+  /* 12.160: «¿Te lo recuerdo?»: contaste algo con fecha; no se guarda nada hasta que toques una opción */
+  socket.on("recuerda160", (p) => {
+    if (!p || !p.que) return quita();
+    box.replaceChildren(); const s = document.createElement("span"), q = document.createElement("b"); q.textContent = p.que; s.append("¿Te lo recuerdo? ", q, ` (${p.cuando})`); box.append(s);
+    p.opciones.forEach((o) => box.append(b(o.t, () => { quita(); run(o.orden); })));
+    const x = b("✕", () => { quita(); socket.emit("consejo159_no", { k: "recordar" }, (r) => { if (r && r.msg) aviso(r.msg); }); }, "x"); x.title = "No hace falta"; x.setAttribute("aria-label", "No recordar"); box.append(x);
+    box.hidden = false; clearTimeout(fin); fin = setTimeout(quita, 30000);
+  });
   socket.on("consejo159", (c) => { if (!input.value.trim()) pon(c, c.texto, true); });
 };

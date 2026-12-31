@@ -66,6 +66,22 @@ def add_points(b, sid, pts, color="", width=3, page=None):
         return st
 
 
+def add_text(b, sid, p, texto, tam, color=""):
+    """12.160: un texto escrito por Jarvis (letra a mano): un trazo con un solo punto (la esquina de arriba a la izquierda), «t» y «s» (tamaño en 1600×900)."""
+    pts = clean_points([p])
+    if not pts or not str(texto).strip():
+        return None
+    with _lock:
+        pg = b["pages"][b["page"]]
+        if len(pg["strokes"]) >= MAX_STROKES:
+            return None
+        b["seq"] = b.get("seq", 0) + 1
+        st = {"id": str(sid)[:40], "c": _color(color), "w": 3, "p": pts, "n": b["seq"], "t": str(texto)[:80], "s": int(_num(tam, 16, 90) or 40)}
+        pg["strokes"].append(st)
+        b["ver"] += 1
+        return st
+
+
 def undo(b):
     with _lock:
         pg = b["pages"][b["page"]]
@@ -222,7 +238,9 @@ def render_pdf(b, path, title="Pizarra", W=1600, H=900):
         for s in pg["strokes"]:
             pts = [(p[0] * W, p[1] * H) for p in s["p"]]
             col = _ink(s["c"])
-            if len(pts) == 1:
+            if s.get("t"):
+                d.text(pts[0], s["t"], font=animar.font("regular", max(14, int(s["s"] * W / 1600))), fill=col)
+            elif len(pts) == 1:
                 x, y = pts[0]
                 r = s["w"] / 2 + 1
                 d.ellipse([x - r, y - r, x + r, y + r], fill=col)

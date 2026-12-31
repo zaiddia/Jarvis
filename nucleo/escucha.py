@@ -635,6 +635,10 @@ def audio_loop():
                     J.dk129_feed(engine, data, peak)
                     was_speaking = True
                     continue
+                if J.si160["on"]:                      # 12.160: el intérprete simultáneo
+                    J.si160_feed(data)
+                    was_speaking = True
+                    continue
                 if J.live["active"] or J.live["connecting"]:
                     # 12.18.1: mientras habla en vivo, su voz no va a Gemini; el reconocimiento local solo
                     # busca «Jarvis, …» o «basta» para interrumpirlo.

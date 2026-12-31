@@ -207,6 +207,9 @@ LANGS = {  # idioma → (nombre para la IA, voz de Edge)
     "chino": ("chino mandarín", "zh-CN-YunxiNeural"), "coreano": ("coreano", "ko-KR-InJoonNeural"), "ruso": ("ruso", "ru-RU-DmitryNeural"),
     "arabe": ("árabe", "ar-SA-HamedNeural"), "holandes": ("neerlandés", "nl-NL-MaartenNeural"), "espanol": ("español", ""),
     "latin": ("latín", "it-IT-DiegoNeural"), "catalan": ("catalán", "ca-ES-EnricNeural"),
+    "hindi": ("hindi", "hi-IN-MadhurNeural"), "turco": ("turco", "tr-TR-AhmetNeural"), "polaco": ("polaco", "pl-PL-MarekNeural"),     # 12.160
+    "ucraniano": ("ucraniano", "uk-UA-OstapNeural"), "griego": ("griego", "el-GR-NestorasNeural"), "sueco": ("sueco", "sv-SE-MattiasNeural"),
+    "rumano": ("rumano", "ro-RO-EmilNeural"), "vietnamita": ("vietnamita", "vi-VN-NamMinhNeural"), "hebreo": ("hebreo", "he-IL-AvriNeural"), "indonesio": ("indonesio", "id-ID-ArdiNeural"),
 }
 _LANG_ALT = "|".join(LANGS)
 _TR1 = re.compile(rf"\bcomo (?:se dice|se escribe|digo|dirias|se diria)\s+(.+?)\s+en\s+({_LANG_ALT})\b")

@@ -1428,6 +1428,9 @@ def clear_memory():
 
 # Resumen de todo lo que Jarvis sabe hacer (para mostrarlo en Ajustes › Acerca de).
 CAPABILITIES = [
+    ("Explicar en la pizarra (12.160)", ["explícame las fracciones en la pizarra", "explícales en la pizarra cómo se grafica una parábola", "usa la pizarra para explicar el ciclo del agua", "tengo una pregunta: ¿por qué el denominador no cambia?"]),
+    ("Intérprete simultáneo (12.160)", ["sé mi intérprete al inglés", "sé mi intérprete entre español e inglés", "para el intérprete"]),
+    ("¿Te lo recuerdo? (12.160)", ["sí, recuérdamelo", "recuérdamelo el día antes"]),
     ("Qué usar para cada trabajo (12.159)", ["¿qué IA me conviene para programar una página web?", "sugiéreme qué usar", "no me sugieras qué usar"]),
     ("Cristal (12.159)", ["pon el cristal más transparente", "pon el cristal menos transparente", "quita el fondo de escritorio del cristal", "muestra mi fondo de escritorio en las ventanas"]),
     ("Botones numerados (12.158)", ["numera los botones", "clic en el 2", "escribe hola en el 3", "quita los números"]),

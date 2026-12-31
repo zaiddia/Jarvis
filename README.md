@@ -157,6 +157,13 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Explicar en la pizarra, intérprete simultáneo y «¿te lo recuerdo?» (v12.160)
+
+- **«Explícame las fracciones en la pizarra»**: Jarvis dibuja paso a paso mientras habla. Se le puede preguntar en cualquier momento («tengo una pregunta: ¿por qué…?», o en la casilla de abajo): para, contesta sobre el mismo dibujo y sigue. Hay pausa, repetir y más despacio, y los estudiantes la ven en su celular con el QR. Las barras, los pasteles, las rectas y las gráficas se dibujan con cálculo, y antes de mostrarla se revisan las cuentas y que el dibujo coincida; aun así, dale una mirada antes de clase.
+- **Intérprete simultáneo**: «sé mi intérprete al inglés» ahora traduce mientras hablas, con tu clave de Gemini, y conoce diez idiomas más. En las dos direcciones, usa audífonos o hablen por turnos. Si no hay cupo o internet, sigue el intérprete de siempre.
+- **Entiende mejor lo que pides**: cuando una frase no calza con ninguna orden, el decisor de Gemini dice en un instante a cuál habilidad se parece. Las frases con nombres de tus estudiantes no se le mandan.
+- **«¿Te lo recuerdo?»**: si cuentas «el viernes tengo que entregar el informe», sale una tarjeta para recordártelo. No guarda nada sin tu «sí» y no usa internet.
+
 ## Cristal translúcido, qué usar para cada trabajo y relevo de IA (v12.159)
 
 - **Cristal de verdad**: detrás de cada ventana se ve tu fondo de escritorio, difuminado, y se queda quieto cuando la mueves. Las barras y los menús doblan la luz en el borde. «Pon el cristal más transparente», o Ajustes › Apariencia › Cristal. La imagen no sale del equipo, y en un PC lento los efectos bajan solos. Se ve tu fondo, no las otras ventanas abiertas.
