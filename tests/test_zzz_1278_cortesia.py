@@ -21,6 +21,8 @@ def test_toda_la_guia_con_cortesia(jv, ask, monkeypatch):
     monkeypatch.setattr(jv.webbrowser, "open", lambda *a, **k: None)
     monkeypatch.setattr(jv, "start_job", lambda label, fn, name="", *a, **k: None)
     monkeypatch.setattr(jv, "request_approval", lambda *a, **k: jv._rec.other.append("aprobacion"))
+    import nucleo.encargos128 as EN128
+    monkeypatch.setattr(EN128, "_en_run128", lambda it: it.update(estado="lista"))      # sin trabajo de fondo: su consulta a la IA se le apuntaba a la frase siguiente
     t0 = threading.active_count()
     bad, n = [], 0
     for c in jv.guide():
