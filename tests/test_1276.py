@@ -213,4 +213,4 @@ def test_guia_visual_no_mueve_nada(jv, ask, monkeypatch):
     got = []
     monkeypatch.setattr(jv, "start_job", lambda label, fn, name="": got.append(label))
     who, said = ask("¿dónde le doy clic para guardar como PDF?")
-    assert got and "marco" in said
+    assert got and ("marco" in said or "encierro" in said)      # 12.158: en Windows, el círculo sobre tu propia pantalla
