@@ -53,7 +53,7 @@ import java.util.concurrent.TimeUnit;
 
 /** Lo que la página le puede pedir al teléfono. Llamar y enviar mensajes solo se deja listo: el último toque es de la persona. */
 final class Puente {
-    private final MainActivity a;
+    private final Motor a;
     private final Caja caja;
     private final Voz voz;
     private final ExecutorService hilos = Executors.newCachedThreadPool();
@@ -61,7 +61,7 @@ final class Puente {
     private int sig = 100;
     volatile JSONObject lanzado;
 
-    Puente(MainActivity a, Caja caja) { this.a = a; this.caja = caja; voz = new Voz(a, a::evento); }
+    Puente(Motor a, Caja caja) { this.a = a; this.caja = caja; voz = new Voz(a, a::evento); }
 
     @JavascriptInterface
     public void pide(int id, String accion, String json) {
@@ -86,22 +86,27 @@ final class Puente {
 
     private boolean tiene(String p) { return a.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
 
-    private boolean permiso(String p) throws Exception {
+    Voz voz() { return voz; }
+    private MainActivity frente() throws IOException { MainActivity x = a.pantalla(); if (x == null) throw new IOException("Abre Jarvis completo para hacer eso."); return x; }
+
+    boolean permiso(String p) throws Exception {
         if (tiene(p)) return true;
+        MainActivity x = frente();
         CompletableFuture<Object> f = new CompletableFuture<>();
         int q = nueva(f);
-        a.runOnUiThread(() -> a.requestPermissions(new String[]{p}, q));
+        a.runOnUiThread(() -> x.requestPermissions(new String[]{p}, q));
         f.get(5, TimeUnit.MINUTES);
         return tiene(p);
     }
-    private void exige(String p, String para) throws Exception { if (!permiso(p)) throw new IOException("Necesito el permiso de " + para + ". Dáselo a Jarvis en Ajustes del celular › Aplicaciones."); }
+    void exige(String p, String para) throws Exception { if (!permiso(p)) throw new IOException("Necesito el permiso de " + para + ". Dáselo a Jarvis en Ajustes del celular › Aplicaciones."); }
     void permisos(int q) { CompletableFuture<Object> f = esperas.remove(q); if (f != null) f.complete(true); }
 
     /** Abre otra pantalla y espera lo que devuelva (null si se canceló). */
-    private Intent espera(Intent i) throws Exception {
+    Intent espera(Intent i) throws Exception {
+        MainActivity x = frente();
         CompletableFuture<Object> f = new CompletableFuture<>();
         int q = nueva(f);
-        a.runOnUiThread(() -> { try { a.startActivityForResult(i, q); } catch (RuntimeException e) { f.completeExceptionally(e); } });
+        a.runOnUiThread(() -> { try { x.startActivityForResult(i, q); } catch (RuntimeException e) { f.completeExceptionally(e); } });
         try {
             return (Intent) f.get(30, TimeUnit.MINUTES);
         } catch (java.util.concurrent.ExecutionException e) {
@@ -109,7 +114,7 @@ final class Puente {
         }
     }
     void resultado(int q, int r, Intent d) { CompletableFuture<Object> f = esperas.remove(q); if (f != null) f.complete(r == Activity.RESULT_OK ? (d == null ? new Intent() : d) : null); }
-    void pausa() { voz.dejarDeEscuchar(); }
+    void pausa() { voz.sueltaMicro(); }
     void cerrar() { voz.cerrar(); hilos.shutdownNow(); }
 
     private Object hace(String accion, JSONObject d) throws Exception {
@@ -119,8 +124,8 @@ final class Puente {
             case "secreto": caja.secreto(d.getString("nombre"), d.getString("valor"), d.getString("host")); return true;
             case "http": return Red.pedir(d, caja.secretos());
             case "pc": return Red.sobre(d, caja.secretos());
-            case "escuchar": exige(Manifest.permission.RECORD_AUDIO, "micrófono"); a.runOnUiThread(voz::escuchar); return true;
-            case "dejaDeEscuchar": a.runOnUiThread(voz::dejarDeEscuchar); return true;
+            case "escuchar": exige(Manifest.permission.RECORD_AUDIO, "micrófono"); { boolean sr = d.optBoolean("sinRed"); a.runOnUiThread(() -> voz.escuchar(sr)); } return true;
+            case "dejaDeEscuchar": a.runOnUiThread(voz::sueltaMicro); return true;
             case "hablar": { String t = d.getString("texto"); a.runOnUiThread(() -> voz.hablar(t)); return true; }
             case "callar": a.runOnUiThread(voz::callar); return true;
             case "alarma": a.startActivity(new Intent(AlarmClock.ACTION_SET_ALARM).putExtra(AlarmClock.EXTRA_HOUR, d.getInt("hora")).putExtra(AlarmClock.EXTRA_MINUTES, d.getInt("min"))
@@ -154,7 +159,9 @@ final class Puente {
             case "grabar": {
                 exige(Manifest.permission.RECORD_AUDIO, "micrófono");
                 if (Build.VERSION.SDK_INT >= 33) permiso(Manifest.permission.POST_NOTIFICATIONS);
-                a.runOnUiThread(voz::dejarDeEscuchar);
+                if (EnVivo.activo()) throw new IOException("Termina primero la conversación en vivo.");
+                a.runOnUiThread(voz::sueltaMicro);
+                Oido.pausa("graba");
                 Grabadora.empezar(a, d.getString("id"));
                 return true;
             }
@@ -178,8 +185,12 @@ final class Puente {
                 try (InputStream in = a.getContentResolver().openInputStream(r.getData())) { if (in == null) throw new IOException("No pude abrir el archivo."); return new String(Red.todo(in, 8_000_000), StandardCharsets.UTF_8); }
             }
             case "asistente": asistente(); return true;
-            case "salir": a.runOnUiThread(() -> a.moveTaskToBack(true)); return true;
-            default: throw new IOException("No sé hacer «" + accion + "».");
+            case "salir": a.runOnUiThread(() -> { MainActivity x = a.pantalla(); if (x != null) x.moveTaskToBack(true); else Burbuja.cierraPanel(); }); return true;
+            default: {
+                Object r = Telefono.hace(a, this, caja, accion, d);
+                if (r == Telefono.NADA) throw new IOException("No sé hacer «" + accion + "».");
+                return r;
+            }
         }
     }
 
@@ -317,7 +328,7 @@ final class Puente {
         long de = d.getLong("desde"), a1 = d.getLong("hasta");
         ContentUris.appendId(u, de);
         ContentUris.appendId(u, a1);
-        try (Cursor c = a.getContentResolver().query(u.build(), new String[]{CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY},
+        try (Cursor c = a.getContentResolver().query(u.build(), new String[]{CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.EVENT_ID},
                 CalendarContract.Instances.VISIBLE + "=1", null, CalendarContract.Instances.BEGIN + " ASC")) {
             while (c != null && c.moveToNext()) {
                 boolean todo = c.getInt(3) == 1;
@@ -328,7 +339,7 @@ final class Puente {
                     fin -= z.getOffset(fin);
                     if (fin <= de || ini >= a1) continue;
                 }
-                r.put(new JSONObject().put("titulo", c.getString(0) == null ? "Sin título" : c.getString(0)).put("a", ini).put("b", fin).put("todo", todo));
+                r.put(new JSONObject().put("titulo", c.getString(0) == null ? "Sin título" : c.getString(0)).put("a", ini).put("b", fin).put("todo", todo).put("id", c.getLong(4)));
             }
         }
         return r;

@@ -7,11 +7,18 @@ android {
         applicationId "co.zaiddia.jarvis"
         minSdk 26            // Android 8 o más nuevo
         targetSdk 35
-        versionCode 7
-        versionName "1.6"
+        versionCode 8
+        versionName "2.0"
+        ndk { abiFilters "arm64-v8a", "armeabi-v7a", "x86_64" }
     }
     buildTypes { release { minifyEnabled false } }   // la firma se pone al compilar en GitHub
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     buildFeatures { buildConfig true }
+    packaging { jniLibs { useLegacyPackaging true } }      // las librerías del oído van comprimidas: el APK pesa menos
     lint { abortOnError true; checkReleaseBuilds true; disable "UseTomlInstead", "AndroidGradlePluginVersion", "OldTargetApi", "GradleDependency", "ExactAlarm", "SetJavaScriptEnabled", "BatteryLife" }
+}
+
+dependencies {
+    implementation "com.alphacephei:vosk-android:0.3.47@aar"      // el oído sin internet (Apache 2.0)
+    implementation "net.java.dev.jna:jna:5.13.0@aar"
 }

@@ -83,6 +83,7 @@ public final class Grabadora extends Service {
             desde = System.currentTimeMillis();
             rec = r;
         } catch (Exception e) {
+            Oido.sigue("graba");
             fallo = "El celular no me dejó usar el micrófono. Si otra aplicación lo está usando, ciérrala.";
             stopSelf();
         }
@@ -95,6 +96,7 @@ public final class Grabadora extends Service {
             try { r.stop(); } catch (RuntimeException e) { /* paró sin alcanzar a grabar */ }
             r.release();
             rec = null;
+            Oido.sigue("graba");
         }
         super.onDestroy();
     }

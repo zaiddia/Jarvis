@@ -9,4 +9,9 @@
         <item name="android:navigationBarColor">@color/fondo</item>
         <item name="android:colorAccent">#4FC3F7</item>
     </style>
+    <style name="Transparente" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
 </resources>

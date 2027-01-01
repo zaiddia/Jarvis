@@ -1,0 +1,129 @@
+package co.zaiddia.jarvis;
+
+import android.annotation.SuppressLint;
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.Intent;
+import android.content.MutableContextWrapper;
+import android.graphics.Color;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.ViewGroup;
+import android.webkit.PermissionRequest;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import org.json.JSONObject;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.util.Collections;
+import java.util.Map;
+
+/**
+ * La página de Jarvis, una sola para todo: se ve en la app o en el panel de la burbuja, y sigue viva (sin verse) mientras
+ * «siempre despierto» esté encendido. Así lo que se pide desde cualquier parte usa los mismos datos y las mismas habilidades.
+ */
+final class Motor extends ContextWrapper {
+    static final String CASA = "https://jarvis.local/";
+    private static final Map<String, String> TIPOS = Map.of("html", "text/html", "js", "text/javascript", "css", "text/css", "txt", "text/plain");
+    @SuppressLint("StaticFieldLeak")                     // guarda el contexto de la aplicación, no el de una pantalla
+    private static Motor uno;
+
+    private final Handler mano = new Handler(Looper.getMainLooper());
+    private final MutableContextWrapper base;
+    private WebView web;
+    final Puente puente;
+    private MainActivity act;
+    boolean lista;
+
+    /** Siempre en el hilo principal. */
+    static Motor de(Context c) { if (uno == null) uno = new Motor(c.getApplicationContext()); return uno; }
+    static Motor actual() { return uno; }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private Motor(Context app) {
+        super(app);
+        base = new MutableContextWrapper(app);
+        web = new WebView(base);
+        web.setBackgroundColor(Color.rgb(8, 11, 17));
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
+        puente = new Puente(this, new Caja(this));
+        web.addJavascriptInterface(puente, "Android");
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(PermissionRequest r) { r.deny(); }      // el micrófono y la cámara los maneja la parte nativa
+        });
+        web.setWebViewClient(new WebViewClient() {
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                String u = r.getUrl().toString();
+                if (!u.startsWith(CASA)) return null;
+                String p = String.valueOf(r.getUrl().getPath()).substring(1);
+                String t = TIPOS.get(p.substring(p.lastIndexOf('.') + 1));
+                try {
+                    if (t == null || p.contains("..")) throw new IOException();
+                    return new WebResourceResponse(t, "utf-8", 200, "OK", Collections.singletonMap("Cache-Control", "no-store"), getAssets().open(p));
+                } catch (IOException e) {
+                    return new WebResourceResponse("text/plain", "utf-8", 404, "No", Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
+                }
+            }
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !r.getUrl().toString().startsWith(CASA); }   // la app nunca sale de sus páginas
+            @Override public void onPageFinished(WebView v, String u) { lista = true; }
+        });
+    }
+
+    void carga() { if (web.getUrl() == null) web.loadUrl(CASA + "index.html"); }
+
+    /** La pone en una pantalla (o en el panel de la burbuja, con «a» vacía). */
+    void mostrar(ViewGroup marco, MainActivity a) {
+        ViewGroup p = (ViewGroup) web.getParent();
+        if (p == marco) { act = a == null ? act : a; return; }
+        if (p != null) p.removeView(web);
+        base.setBaseContext(a == null ? getApplicationContext() : a);
+        if (a != null) act = a;
+        marco.addView(web, 0, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        web.requestFocus();
+    }
+    void soltar(ViewGroup marco) {
+        if (web != null && web.getParent() == marco) { marco.removeView(web); base.setBaseContext(getApplicationContext()); }
+    }
+
+    MainActivity pantalla() { MainActivity a = act; return a != null && a.visible ? a : null; }
+    MainActivity tarea() { return act; }
+    void entra(MainActivity a) { act = a; }
+    void sale(MainActivity a) {
+        if (act != a) return;
+        act = null;
+        siSobra();
+    }
+    /** Sin pantalla y sin «siempre despierto», se cierra del todo. */
+    void siSobra() {
+        if (act != null || Despierto.vivo()) return;
+        puente.cerrar();
+        WebView w = web;
+        web = null;
+        if (w.getParent() != null) ((ViewGroup) w.getParent()).removeView(w);
+        w.destroy();
+        if (uno == this) uno = null;
+    }
+
+    void runOnUiThread(Runnable r) { if (Looper.myLooper() == Looper.getMainLooper()) r.run(); else mano.post(r); }
+    void luego(Runnable r, long ms) { mano.postDelayed(r, ms); }
+    void js(String s) { runOnUiThread(() -> { if (web != null) web.evaluateJavascript(s.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029"), null); }); }
+    void evento(String n, String d) { js("window.Jv&&Jv.evento&&Jv.evento(" + JSONObject.quote(n) + "," + JSONObject.quote(d) + ")"); }
+
+    @Override public void startActivity(Intent i) {
+        MainActivity a = pantalla();
+        if (a != null) { a.startActivity(i); return; }
+        super.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        runOnUiThread(Burbuja::cierraPanel);              // lo que se abrió queda a la vista
+    }
+}

@@ -131,6 +131,98 @@ def volver():
     time.sleep(2)
 
 
+async def nuevas(p, bien):
+    """Los poderes de la 2.0, en un Android de verdad."""
+    volver()
+    n = lambda: adb("shell", "dumpsys", "notification", "--noredact")      # noqa: E731
+    for q in ("SYSTEM_ALERT_WINDOW", "WRITE_SETTINGS", "PROJECT_MEDIA", "USE_FULL_SCREEN_INTENT"):
+        adb("shell", "appops", "set", PKG, q, "allow", check=False)
+    adb("shell", "cmd", "notification", "allow_listener", f"{PKG}/{PKG}.Lector")
+    for q in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "WRITE_CALENDAR"):
+        adb("shell", "pm", "grant", PKG, f"android.permission.{q}")
+    await asyncio.sleep(2)
+    r = await p.js("Jv.nat('poderes')")
+    bien("ve los permisos que tiene", r["encima"] and r["brillo"] and r["notis"], r)
+    adb("shell", "cmd", "notification", "post", "-S", "bigtext", "-t", "Rosa", "prueba1", "'Tu código es 482913 y la reunión es a las 3'")
+    await asyncio.sleep(3)
+    r = await p.js("Jv.nat('notis')")
+    bien("lee las notificaciones y tapa los códigos", any("reunión" in x["texto"] and "482913" not in x["texto"] for x in r), r)
+    await p.js("Jv.nat('brillo', {a: 40})")
+    bien("cambia el brillo", 95 < int(adb("shell", "settings", "get", "system", "screen_brightness").strip()) < 110)
+    r = await p.js("Jv.nat('archivo', {nombre: 'prueba.pdf', tipo: 'application/pdf', b64: Jv.docs.b64(Jv.docs.hacer('pdf', {titulo: 'Hola', secciones: [{titulo: 'Uno', parrafos: ['Texto']}]}))})")
+    bien("guarda documentos", "prueba.pdf" in adb("shell", "ls", "/sdcard/Download/Jarvis"), r)
+    r = await p.js("Jv.nat('evento', {haz: 'crear', titulo: 'x', a: Date.now() + 1e7, b: Date.now() + 2e7}).then((x) => 'creada', (e) => e.message)")
+    bien("calendario", r == "creada" or "No encontré un calendario" in r, r)
+    # conversación en vivo y correo: llegan a Google de verdad y entienden el rechazo de una clave falsa
+    await p.js("Jv.nat('secreto', {nombre: 'clave_gemini', valor: 'clave-falsa', host: 'generativelanguage.googleapis.com'})")
+    await p.js("(() => { const e = Jv.evento; window.viv = []; Jv.evento = (n, x) => { if (n === 'vivo') window.viv.push(x); return e(n, x); }; return Jv.nat('vivo', {haz: 'empieza', modelo: 'gemini-3.8-live', voz: 'Charon', sistema: 'hola'}); })()")
+    await p.hasta("window.viv.some((x) => x.startsWith('fin|'))", 60)
+    r = await p.js("window.viv.filter((x) => !x.startsWith('nivel'))")
+    bien("conversación en vivo: llega a Google", any(k in r[-1].lower() for k in ("key", "clave")), r)
+    await p.js("Jv.nat('secreto', {nombre: 'correo', valor: 'abcdefghijklmnop', host: 'imap.gmail.com/nadie@example.com'})")
+    r = await p.error("Jv.nat('correo', {haz: 'ver', cuenta: 'nadie@example.com'})")
+    bien("correo: llega a Gmail", "no aceptó la clave" in r, r)
+    await p.js("Jv.nat('secreto', {nombre: 'correo', valor: '', host: ''}).then(() => Jv.nat('secreto', {nombre: 'clave_gemini', valor: '', host: ''}))")
+    # el oído sin internet
+    r = await p.js("Jv.nat('oidoBajar').then(() => 'bajó', (e) => e.message)")
+    bien("baja el oído", r == "bajó", r)
+    r = await p.js("Jv.nat('despierto', {oido: true, burbuja: true})")
+    await asyncio.sleep(6)
+    r = await p.js("Jv.nat('poderes')")
+    log = adb("logcat", "-d", check=False)
+    bien("espera la palabra Jarvis", r["oye"] and "FATAL EXCEPTION" not in log, r)
+    bien("conoce la palabra «jarvis»", "missing in vocabulary: 'jarvis'" not in log)
+    # la burbuja y su panel
+    adb("shell", "input", "keyevent", "3")
+    await asyncio.sleep(3)
+    captura("t8-burbuja")
+    t = adb("shell", "wm", "size").split()[-1].split("x")
+    de = int(adb("shell", "wm", "density").split()[-1]) / 160
+    adb("shell", "input", "tap", str(int(int(t[0]) - 37 * de)), str(int(int(t[1]) / 3 + 29 * de)))
+    await asyncio.sleep(4)
+    r = await p.js("document.body.classList.contains('panel')")
+    captura("t9-panel")
+    bien("la burbuja abre el panel", r is True, r)
+    await p.js("Jv.nat('dejaDeEscuchar').then(() => Jv.nat('cierraPanel'))")
+    r = await p.js("Jv.nat('pantalla').then((x) => x ? x.length : 0, (e) => e.message)")
+    bien("mira la pantalla", isinstance(r, int) and r > 5000, r)
+    volver()
+    await p.js("Jv.nat('despierto', {oido: false, burbuja: false})")
+    # alarma propia
+    await p.js("Jv.nat('alarmaPropia', {id: 'al1', texto: 'Prueba de alarma', t: Date.now() + 9000})")
+    adb("shell", "input", "keyevent", "223")
+    ok = False
+    for _ in range(25):
+        await asyncio.sleep(1)
+        ok = "Prueba de alarma" in n()
+        if ok:
+            break
+    await asyncio.sleep(3)
+    captura("t10-alarma")
+    bien("la alarma suena con la pantalla apagada", ok)
+    adb("shell", "am", "broadcast", "-n", f"{PKG}/.Avisos", "-a", f"{PKG}.CALLA", "--es", "id", "al1", check=False)
+    adb("shell", "input", "keyevent", "224")
+    adb("shell", "input", "keyevent", "82")
+    await asyncio.sleep(1)
+    adb("shell", "input", "keyevent", "4")
+    volver()
+    # el mapa, con internet de verdad
+    adb("emu", "geo", "fix", "-76.5320", "3.4516", check=False)
+    r = await p.pide("llévame a Chipichape")
+    print("aviso: mapa ·", r)
+    await asyncio.sleep(12)
+    adb("emu", "geo", "fix", "-76.5321", "3.4517", check=False)
+    await asyncio.sleep(6)
+    captura("t11-mapa")
+    r = await p.js("(() => { const m = Jv.nuevo.mapa; if (!m) return null; const E = m._E; return [!!E.yo, E.rutas.length, E.rutas[0] ? E.rutas[0].m : 0, m._mapa.isStyleLoaded(), m._mapa.queryRenderedFeatures().length]; })()")
+    bien("el mapa se abre y se dibuja", bool(r) and r[4] > 0, r)
+    if r and not r[1]:
+        print("aviso: no llegó la ruta (el buscador o el servicio de rutas no respondió)")
+    await p.js("Jv.mapaCierra()")
+    await p.js("document.querySelector('#dlg').open && document.querySelector('#dlg').close()")
+    bien("nada se cayó", "FATAL EXCEPTION" not in adb("logcat", "-d", "*:E", check=False))
+
+
 async def main():
     srv = http.server.ThreadingHTTPServer(("0.0.0.0", 5055), Pc)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -271,6 +363,7 @@ async def main():
     f = adb("shell", "dumpsys", "activity", "activities")
     arriba = next((x for x in f.splitlines() if "ResumedActivity" in x), "")
     bien("marca sin llamar", "dialer" in arriba, arriba)
+    await nuevas(p, bien)
     # lo guardado sigue ahí al cerrar del todo
     volver()
     await p.js("Jv._prueba.irA('aula')")

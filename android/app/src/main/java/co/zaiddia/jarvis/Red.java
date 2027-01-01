@@ -60,7 +60,8 @@ final class Red {
             }
             int st = c.getResponseCode();
             try (InputStream in = st >= 400 ? c.getErrorStream() : c.getInputStream()) {
-                return new JSONObject().put("status", st).put("text", in == null ? "" : new String(todo(in, TOPE), StandardCharsets.UTF_8));
+                String ir = st >= 300 && st < 400 ? c.getHeaderField("Location") : null;
+                return new JSONObject().put("status", st).put("ir", ir == null ? "" : ir).put("text", in == null ? "" : new String(todo(in, TOPE), StandardCharsets.UTF_8));
             }
         } catch (java.net.SocketTimeoutException e) {
             throw new IOException("No respondió a tiempo.");

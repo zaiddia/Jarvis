@@ -2,7 +2,7 @@
 "use strict";
 const test = require("node:test"), A = require("node:assert/strict"), path = require("node:path");
 const js = path.join(__dirname, "../app/src/main/assets/js/");
-["texto", "plan", "aula", "ia", "explica", "ordenes", "sincro", "responder"].forEach((f) => require(js + f + ".js"));
+["texto", "plan", "aula", "ia", "explica", "ordenes", "gps", "docs", "ordenes2", "sincro", "responder"].forEach((f) => require(js + f + ".js"));
 const Jv = globalThis.Jv;
 const L = new Date(2026, 10, 9, 8, 0);                  // lunes 9 de noviembre, 8 a. m.
 const datos = () => ({ ajustes: { ini: "07:00", fin: "18:00", ciudad: "" }, notas: [], apuntes: [], gastos: [], hist: [], cursos: { "7A": { est: ["Juan Pérez", "Ana Ruiz", "Ana Díaz"], asis: {}, notas: {} } }, cursoActivo: "7A", horario: [{ dia: 1, ini: "09:00", fin: "12:00", curso: "7A", materia: "Matemáticas" }] });
@@ -49,7 +49,7 @@ test("llamar y escribir nunca envía solo", async () => {
 });
 test("teléfono", async () => {
   const c = ctx();
-  for (const [f, a] of [["prende la linterna", "linterna"], ["sube el volumen", "volumen"], ["pon el volumen al 30", "volumen"], ["pausa la música", "musica"], ["siguiente canción", "musica"], ["abre YouTube", "abrirApp"], ["llévame al colegio Republicano", "abrirUrl"], ["busca fracciones en youtube", "abrirUrl"], ["¿cuánta batería tengo?", "bateria"]]) {
+  for (const [f, a] of [["prende la linterna", "linterna"], ["sube el volumen", "volumen"], ["pon el volumen al 30", "volumen"], ["pausa la música", "musica"], ["siguiente canción", "musica"], ["abre YouTube", "abrirApp"], ["llévame al colegio Republicano en Google Maps", "abrirUrl"], ["busca fracciones en youtube", "abrirUrl"], ["¿cuánta batería tengo?", "bateria"]]) {
     const r = await Jv.orden(f, c); A.ok(r, f); A.equal(c.hechos[c.hechos.length - 1][0], a, f); }
   A.equal(await Jv.orden("¿qué hora es?", c), "Son las 8 a. m.");
   A.match(await Jv.orden("abre el SAP", c), /No tienes/);

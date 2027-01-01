@@ -4,7 +4,7 @@
   "use strict";
   const Jv = G.Jv, A = () => Jv.aula, id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const L = [];                                        // [expresión sobre plano(texto), función(c, m, g)]
-  const di = (rx, fn) => L.push([rx, fn]);
+  const di = (rx, fn) => L.push([rx, fn]), L2 = [];
   const I = "^\\s*(?:(?:oye|hey|ok)\\s+)?(?:jarvis\\s+)?(?:por\\s+favor\\s+)?";
   const F = "(?:\\s+por\\s+favor)?\\s*$";
   const R = (s) => new RegExp((I + s + F).replace(/ \?/g, "\\s*").replace(/ /g, "\\s+"));
@@ -187,12 +187,12 @@
   Jv.orden = async function (texto, c) {
     texto = String(texto).trim();
     const t = Jv.plano(texto).replace(/\s+$/, "");
-    for (const [rx, fn] of L) { const m = rx.exec(t); if (!m) continue; const r = await fn(c, m, (k, fin) => { const x = Jv.grupo(texto, t, m, k); return fin && x && texto.indexOf(x) >= 0 ? texto.slice(texto.lastIndexOf(x)).trim() : x; }); if (r !== null) return typeof r === "string" ? r.replace(/m\.\./g, "m.") : r; }
+    for (const [rx, fn] of L2.concat(L)) { const m = rx.exec(t); if (!m) continue; const r = await fn(c, m, (k, fin) => { const x = Jv.grupo(texto, t, m, k); return fin && x && texto.indexOf(x) >= 0 ? texto.slice(texto.lastIndexOf(x)).trim() : x; }); if (r !== null) return typeof r === "string" ? r.replace(/m\.\./g, "m.") : r; }
     return null;
   };
   /** Lo que la IA puede pedirle al celular (una sola línea «ORDEN: …»). */
   const MENU = ["graba la clase", "termina la grabación", "pon una alarma a las <hora>", "temporizador de <n> minutos", "recuérdame <qué> <fecha y hora>", "anota <texto>", "¿qué tengo hoy?", "mis pendientes", "planea mi día", "llama a <contacto>",
     "escríbele a <contacto> por whatsapp que <mensaje>", "abre <aplicación>", "busca <algo> en <youtube|google|spotify|maps>", "llévame a <lugar>", "clima en <ciudad>", "enciende la linterna", "apaga la linterna",
     "sube el volumen", "baja el volumen", "pausa la música", "siguiente canción", "gasté <monto> en <qué>", "explícame con imágenes <tema>"];
-  Object.assign(Jv, { paraPc, recordar, hecho, pend, planDe: plan, eventos, MENU, nuevoId: id });
+  Object.assign(Jv, { R, antes: (rx, fn) => L2.push([rx, fn]), paraPc, recordar, hecho, pend, planDe: plan, eventos, MENU, nuevoId: id });
 })(typeof window !== "undefined" ? window : globalThis);

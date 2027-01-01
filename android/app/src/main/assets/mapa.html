@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; connect-src https://tiles.openfreemap.org; img-src 'self' data: blob: https://tiles.openfreemap.org; base-uri 'none'; form-action 'none'">
+<title>Mapa</title>
+<link rel="stylesheet" href="js/mapa/maplibre-gl.css"><link rel="stylesheet" href="mapa.css">
+</head>
+<body>
+<div id="m"></div>
+<div id="sigue" hidden role="status"><svg id="flecha" viewBox="0 0 48 48" aria-hidden="true"></svg><div><strong id="a"></strong><p id="calle"></p></div></div>
+<form id="busca" autocomplete="off"><button type="button" id="volver" aria-label="Cerrar el mapa"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><input id="q" placeholder="¿A dónde vamos?" aria-label="Buscar un lugar" enterkeyhint="search"></form>
+<div id="cats"></div>
+<div id="lado"><button type="button" id="aqui" aria-label="Volver a mi ubicación"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button><button type="button" id="tres" aria-label="Cambiar entre 2D y 3D">3D</button><button type="button" id="voz" aria-label="Silenciar la voz"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="ondas" d="M16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/></svg></button></div>
+<div id="vel" hidden><strong id="kmh">0</strong><small>km/h</small><span id="lim" hidden></span></div>
+<div id="hoja" hidden></div>
+<script src="js/mapa/maplibre-gl-csp.js"></script><script src="js/texto.js"></script><script src="js/gps.js"></script><script src="js/mapa.js"></script>
+</body>
+</html>
