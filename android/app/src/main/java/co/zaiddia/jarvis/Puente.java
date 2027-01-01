@@ -61,7 +61,7 @@ final class Puente {
     private int sig = 100;
     volatile JSONObject lanzado;
 
-    Puente(Motor a, Caja caja) { this.a = a; this.caja = caja; voz = new Voz(a, a::evento); }
+    Puente(Motor a, Caja caja) { this.a = a; this.caja = caja; voz = new Voz(a, a::evento); voz.prepara(); }
 
     @JavascriptInterface
     public void pide(int id, String accion, String json) {
@@ -123,6 +123,18 @@ final class Puente {
             case "guardar": caja.escribir("datos.bin", d.getString("json")); return true;
             case "secreto": caja.secreto(d.getString("nombre"), d.getString("valor"), d.getString("host")); return true;
             case "http": return Red.pedir(d, caja.secretos());
+            case "flujo": {                                 // la respuesta de la IA, a medida que la escribe
+                StringBuilder j = new StringBuilder();
+                long[] t = {0};
+                String q = d.getString("flujo");
+                Runnable suelta = () -> { if (j.length() > 0) { a.js("Jv.trozo(" + JSONObject.quote(q) + "," + JSONObject.quote(j.toString()) + ")"); j.setLength(0); } };
+                JSONObject r = Red.pedir(d, caja.secretos(), l -> { j.append(l).append('\n'); long n = SystemClock.uptimeMillis(); if (n - t[0] > 45) { t[0] = n; suelta.run(); } });
+                suelta.run();
+                return r;
+            }
+            case "flujoPara": Red.corta(d.getString("flujo")); return true;
+            case "calienta": Red.calienta(d.getString("host")); return true;
+            case "hablarTrozo": { String t = d.getString("texto"); boolean n = d.optBoolean("nuevo"), f = d.optBoolean("fin"); a.runOnUiThread(() -> voz.trozo(t, n, f)); return true; }
             case "pc": return Red.sobre(d, caja.secretos());
             case "escuchar": exige(Manifest.permission.RECORD_AUDIO, "micrófono"); { boolean sr = d.optBoolean("sinRed"); a.runOnUiThread(() -> voz.escuchar(sr)); } return true;
             case "dejaDeEscuchar": a.runOnUiThread(voz::sueltaMicro); return true;

@@ -39,6 +39,10 @@ final class Oido {
     private static volatile Thread hilo;
     private static volatile boolean on;
     private static volatile boolean bajando;
+    private static volatile byte[] ultimo;
+    private static volatile long ultimoT;
+    /** El segundo y medio en que lo llamaron: lo que se dijo pegado al nombre también cuenta. */
+    static byte[] tomaUltimo() { byte[] u = ultimo; ultimo = null; return u != null && System.currentTimeMillis() - ultimoT < 2500 ? u : null; }
 
     static File carpeta(Context c) { return new File(c.getFilesDir(), "oido"); }
     static boolean listo(Context c) { return new File(carpeta(c), "am/final.mdl").exists() || new File(carpeta(c), "final.mdl").exists(); }
@@ -119,6 +123,7 @@ final class Oido {
     /** Mientras alguien tenga el micrófono (o Jarvis esté hablando), la espera se detiene y lo suelta. */
     static void pausa(String quien) { ocupado.add(quien); }
     static void sigue(String quien) { ocupado.remove(quien); }
+    static boolean oyendo() { Thread t = hilo; return on && t != null && t.isAlive(); }
     static boolean esperando() { return on && ocupado.isEmpty(); }
 
     static synchronized void espera(Context c, Oye oye) {
@@ -146,7 +151,7 @@ final class Oido {
     }
 
     private static void bucle(Context c, Oye oye) {
-        short[] b = new short[HZ / 5];
+        short[] b = new short[HZ / 5], anillo = new short[HZ * 8 / 5];
         while (on && hilo == Thread.currentThread()) {
             try {
                 if (!ocupado.isEmpty() || !listo(c) || c.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { Thread.sleep(250); continue; }
@@ -157,6 +162,8 @@ final class Oido {
                     while (on && ocupado.isEmpty() && !si) {
                         int n = r.read(b, 0, b.length);
                         if (n <= 0) throw new IOException("micrófono");
+                        System.arraycopy(anillo, n, anillo, 0, anillo.length - n);
+                        System.arraycopy(b, 0, anillo, anillo.length - n, n);
                         boolean fin = k.acceptWaveForm(b, n);
                         boolean ve = NOMBRE.matcher(texto(fin ? k.getResult() : k.getPartialResult(), fin ? "text" : "partial")).find();
                         segs = ve ? segs + 1 : 0;
@@ -166,7 +173,7 @@ final class Oido {
                     try { r.stop(); } catch (IllegalStateException e) { /* ya estaba quieto */ }
                     r.release();
                 }
-                if (si) { ocupado.add("llamada"); oye.llamaron(); }
+                if (si) { byte[] u = new byte[anillo.length * 2]; for (int i = 0; i < anillo.length; i++) { u[2 * i] = (byte) anillo[i]; u[2 * i + 1] = (byte) (anillo[i] >> 8); } ultimo = u; ultimoT = System.currentTimeMillis(); ocupado.add("llamada"); oye.llamaron(); }
             } catch (InterruptedException e) {
                 return;
             } catch (IOException | RuntimeException e) {

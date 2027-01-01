@@ -16,10 +16,11 @@ window.Android = { pide(i, a, j) { const x = JSON.parse(j); window.hechos.push([
   else if (a === "guardar") { S.datos = x.json; pon(); }
   else if (a === "secreto") { if (x.valor) S.sec[x.nombre] = { v: x.valor, h: x.host }; else delete S.sec[x.nombre]; pon(); }
   else if (a === "http") { const r = await window.pyhttp(j, JSON.stringify(S.sec)); if (r.error) return Jv.vuelve(i, r); v = r; }
+  else if (a === "flujo") { const r = await window.pyhttp(j, JSON.stringify(S.sec)), o = typeof r === "string" ? JSON.parse(r) : r; if (o.error) return Jv.vuelve(i, o); if (o.status !== 200) return Jv.vuelve(i, { v: o }); const m = JSON.parse(o.text).choices[0].message, D = (d) => Jv.trozo(x.flujo, "data: " + JSON.stringify({ choices: [{ delta: d }] }) + "\\n"); if (m.tool_calls) D({ tool_calls: m.tool_calls }); for (const p of (m.content || "").match(/\\S+\\s*/g) || []) { D({ content: p }); await new Promise((r) => setTimeout(r, 12)); } v = { status: 200, text: "" }; }
   else if (a === "pc") { const r = await window.pypc(j, JSON.stringify(S.sec)); if (r.error) return Jv.vuelve(i, r); v = r; }
   else if (a === "contactos") v = [{ nombre: "Rosa Gil", numero: "3001234567" }]; else if (a === "apps") v = [{ nombre: "Calculadora", paquete: "c" }];
   else if (a === "eventos") v = []; else if (a === "foto") v = window.fotoFalsa; else if (a === "descargar") v = "Quedó en Descargas › Jarvis: " + x.nombre;
-  else if (a === "hablar") setTimeout(() => Jv.evento("dicho", ""), 150);
+  else if (a === "hablarTrozo") { if (x.fin) setTimeout(() => Jv.evento("dicho", ""), 50); } else if (a === "hablar") setTimeout(() => Jv.evento("dicho", ""), 150);
   else if (a === "grabar") { S.on = x.id; S.desde = Date.now(); S.ar = S.ar || {}; pon(); }
   else if (a === "timbre") { if ("on" in x) { S.tb = x.on; pon(); } v = { on: !!S.tb, libre: true }; }
   else if (a === "grabaciones" || a === "dejaDeGrabar") { S.ar = S.ar || {}; if (a === "dejaDeGrabar" && S.on) { S.ar[S.on] = 5000; S.on = ""; pon(); } v = { archivos: S.ar, on: S.on || "", desde: S.desde || 0 }; }
@@ -42,7 +43,12 @@ def http(j, sec):
             return {"status": 200, "text": json.dumps({"choices": [{"message": {"content": json.dumps({"quiere": "Saber por qué perdió la materia.", "riesgo": "medio", "porque": "viene molesta y puede escalar.",
                     "cuidado": "no prometas cambiar la nota.", "respuestas": [{"estilo": "Cordial", "texto": "Buenas tardes. Entiendo su preocupación; con gusto le explico cómo se calificó. ¿Puede venir el [día]?"},
                     {"estilo": "Breve", "texto": "Buenas tardes, revisemos juntos las notas el [día]."}, {"estilo": "Firme", "texto": "La nota corresponde a lo entregado; se la explico en persona."}]})}}]})}
-        r = "ORDEN: pon una alarma a las 5 de la mañana" if "madrugar" in str(q) else "Por la dispersión de la luz: el azul se reparte más por el cielo."
+        ms = json.loads(d["body"])["messages"]
+        if "madrugar" in str(q) and ms[-1]["role"] != "tool":
+            return {"status": 200, "text": json.dumps({"choices": [{"message": {"content": "", "tool_calls": [{"index": 0, "id": "a", "function": {"name": "alarma", "arguments": json.dumps({"accion": "poner", "hora": "05:00"})}}]}}]})}
+        if ms[-1]["role"] == "tool":
+            return {"status": 200, "text": json.dumps({"choices": [{"message": {"content": ms[-1]["content"]}}]})}
+        r = "Por la dispersión de la luz: el azul se reparte más por el cielo."
         return {"status": 200, "text": json.dumps({"choices": [{"message": {"content": r}}]})}
     if "wikipedia" in u:
         ex = ("La fotosíntesis es un proceso químico que ocurre en las plantas, las algas y algunas bacterias.\n== Cloroplastos ==\n"
@@ -111,6 +117,7 @@ def correr(url_pc, token, carpeta, qr="", respuesta="144", al_sincronizar=None):
         pg.click("text=Guardar y probar")
         pg.wait_for_selector("text=Funciona, con llama-9-versatile")
         foto("2-ajustes")
+        pg.wait_for_timeout(600)                          # se guarda por ráfagas
         assert "clave-de-prueba" not in pg.evaluate("JSON.parse(sessionStorage.s).datos")
         ir("aula")
         pg.click("text=Crear curso")
@@ -182,6 +189,7 @@ def correr(url_pc, token, carpeta, qr="", respuesta="144", al_sincronizar=None):
         pg.wait_for_selector("dialog >> text='Copiada'")
         assert ["copiar", {"texto": "Buenas tardes, revisemos juntos las notas el [día]."}] in pg.evaluate("window.hechos") and not pg.is_visible("#ayresp")
         pg.click("dialog >> text='Cerrar'")
+        pg.wait_for_timeout(600)
         pg.reload()                                       # lo guardado vuelve
         pg.wait_for_selector("body[data-listo]")
         assert pg.evaluate("Jv._prueba.d().cursos['7A'].notas.quiz['Juan Pérez']") == 4.5

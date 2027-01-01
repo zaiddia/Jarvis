@@ -99,6 +99,7 @@ final class Telefono {
             case "evento": return evento(a, p, d);
             case "archivo": return archivo(a, d);
             case "sonar": { byte[] b = Base64.decode(d.getString("b64"), Base64.DEFAULT); int hz = d.optInt("hz", 24000); a.runOnUiThread(() -> p.voz().sonar(b, hz)); return true; }
+            case "pip": a.runOnUiThread(() -> { try { android.media.ToneGenerator g = new android.media.ToneGenerator(AudioManager.STREAM_MUSIC, 45); g.startTone(d.optBoolean("baja") ? android.media.ToneGenerator.TONE_PROP_NACK : android.media.ToneGenerator.TONE_PROP_BEEP, 90); a.luego(g::release, 400); } catch (RuntimeException e) { /* sin sonido libre */ } }); return true;
             case "tono": a.runOnUiThread(() -> p.voz().tono((float) d.optDouble("tono", 1), (float) d.optDouble("ritmo", 1))); return true;
             default: return NADA;
         }
@@ -188,13 +189,17 @@ final class Telefono {
                 p.exige(Manifest.permission.RECORD_AUDIO, "micrófono");
                 if (Build.VERSION.SDK_INT >= 33) p.permiso(Manifest.permission.POST_NOTIFICATIONS);
                 a.runOnUiThread(() -> { p.voz().callar(); p.voz().sueltaMicro(); });
-                Thread.sleep(250);
+                Oido.pausa("vivo");
+                Thread.sleep(Oido.oyendo() ? 140 : 30);
                 EnVivo.empieza(a, c.getString("v"), d);
                 return true;
             }
             case "termina": EnVivo.termina(""); return true;
             case "mudo": return EnVivo.mudo(d.getBoolean("on"));
             case "texto": EnVivo.texto(d.getString("texto")); return true;
+            case "contexto": EnVivo.contexto(d.getString("texto")); return true;
+            case "calla": EnVivo.calle(); return true;
+            case "olvida": EnVivo.olvida(); return true;
             case "imagen": EnVivo.imagen(d.getString("img")); return true;
             case "respuesta": EnVivo.respuesta(d.getString("id"), d.getString("nombre"), d.getString("texto")); return true;
             default: return EnVivo.activo();

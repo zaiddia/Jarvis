@@ -78,6 +78,14 @@ class Pc(http.server.BaseHTTPRequestHandler):
         iv = b"123456789012"
         self._r({"iv": base64.b64encode(iv).decode(), "ct": base64.b64encode(CAJA.encrypt(iv, json.dumps(r).encode(), b"jarvis")).decode()})
 
+    def do_GET(self):                                  # una respuesta que va llegando
+        self.send_response(200)
+        self.end_headers()
+        for k in range(6):
+            self.wfile.write(f'data: {{"k":{k}}}\n\n'.encode())
+            self.wfile.flush()
+            time.sleep(0.2)
+
     def log_message(self, *a):
         pass
 
@@ -154,9 +162,18 @@ async def nuevas(p, bien):
     bien("guarda documentos", "prueba.pdf" in adb("shell", "ls", "/sdcard/Download/Jarvis"), r)
     r = await p.js("Jv.nat('evento', {haz: 'crear', titulo: 'x', a: Date.now() + 1e7, b: Date.now() + 2e7}).then((x) => 'creada', (e) => e.message)")
     bien("calendario", r == "creada" or "No encontré un calendario" in r, r)
+    # rapidez: la respuesta llega a pedazos, las conexiones se reutilizan y las órdenes sencillas salen al instante
+    r = await p.js("(async () => { const t0 = performance.now(), l = [], v = Jv.trozo; Jv.trozo = (q, t) => { l.push(Math.round(performance.now() - t0)); v(q, t); }; const x = await Jv.nat('flujo', {flujo: 'z', url: 'http://10.0.2.2:5055/pedazos'}); Jv.trozo = v; return [x.status, l]; })()")
+    bien("la IA se lee mientras escribe", r[0] == 200 and len(r[1]) >= 4 and r[1][-1] - r[1][0] > 700, r)
+    r = await p.js("(async () => { const o = []; for (let i = 0; i < 4; i++) { const t = performance.now(); await Jv.nat('http', {url: 'https://generativelanguage.googleapis.com/v1beta/models?k=' + i}); o.push(Math.round(performance.now() - t)); } return o; })()")
+    print("aviso: milisegundos por petición, la primera y las que siguen ·", r)
+    r = await p.js("(async () => { const t = performance.now(); await Jv._prueba.pedir('¿qué hora es?'); return Math.round(performance.now() - t); })()")
+    bien("una orden sencilla es inmediata", r < 400, f"{r} ms")
+    await p.js("(async () => { await Jv.nat('hablarTrozo', {texto: 'Hola profe. ', nuevo: true}); await Jv.nat('hablarTrozo', {texto: 'Esto es una prueba.'}); await Jv.nat('hablarTrozo', {texto: '', fin: true}); })()")
+    await asyncio.sleep(4)
     # conversación en vivo y correo: llegan a Google de verdad y entienden el rechazo de una clave falsa
     await p.js("Jv.nat('secreto', {nombre: 'clave_gemini', valor: 'clave-falsa', host: 'generativelanguage.googleapis.com'})")
-    await p.js("(() => { const e = Jv.evento; window.viv = []; Jv.evento = (n, x) => { if (n === 'vivo') window.viv.push(x); return e(n, x); }; return Jv.nat('vivo', {haz: 'empieza', modelo: 'gemini-3.8-live', voz: 'Charon', sistema: 'hola'}); })()")
+    await p.js("(() => { const e = Jv.evento; window.viv = []; Jv.evento = (n, x) => { if (n === 'vivo') window.viv.push(x); return e(n, x); }; return Jv.nat('vivo', {haz: 'empieza', modelos: ['gemini-3.8-live', 'gemini-4-live'], voz: 'Charon', sistema: 'hola', funciones: Jv.cerebro.paraGemini({voz: 1})}); })()")
     await p.hasta("window.viv.some((x) => x.startsWith('fin|'))", 60)
     r = await p.js("window.viv.filter((x) => !x.startsWith('nivel'))")
     bien("conversación en vivo: llega a Google", any(k in r[-1].lower() for k in ("key", "clave")), r)

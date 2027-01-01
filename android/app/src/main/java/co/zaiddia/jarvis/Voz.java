@@ -87,11 +87,35 @@ final class Voz {
     }
     void sueltaMicro() { dejarDeEscuchar(); Oido.sigue("voz"); Oido.sigue("llamada"); }
 
+    /** El motor de voz tarda en arrancar: se prepara al abrir y no con la primera respuesta. */
+    void prepara() { if (tts == null && !fallo) arranca(); }
+    private final java.util.ArrayDeque<String> fila = new java.util.ArrayDeque<>();
+    private int van;
+    private boolean cerrado;
+
+    /** Habla frase por frase mientras la IA sigue escribiendo. */
+    void trozo(String t, boolean nuevo, boolean fin) {
+        if (nuevo) { callar(); Oido.pausa("habla"); van = 0; cerrado = false; fila.clear(); prepara(); }
+        if (!t.trim().isEmpty() && !fallo) { van++; if (listo) di(t); else fila.add(t); }
+        if (fin) { cerrado = true; if (van <= 0) dicho(); }
+    }
+    private void di(String t) {
+        tts.setPitch(tono);
+        tts.setSpeechRate(ritmo);
+        if (tts.speak(t, TextToSpeech.QUEUE_ADD, null, "c" + n + ":" + van) != TextToSpeech.SUCCESS) uno();
+    }
+    private void uno() { if (--van <= 0 && cerrado) dicho(); }
+
     void hablar(String t) {
         Oido.pausa("habla");
         if (fallo) { dicho(); return; }
-        if (tts == null) {
-            pendiente = t;
+        if (tts == null) { pendiente = t; arranca(); return; }
+        if (!listo) { pendiente = t; return; }
+        tts.setPitch(tono);
+        tts.setSpeechRate(ritmo);
+        if (tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "u" + (++n)) != TextToSpeech.SUCCESS) dicho();
+    }
+    private void arranca() {
             tts = new TextToSpeech(a, st -> a.runOnUiThread(() -> {
                 if (tts == null) return;
                 fallo = st != TextToSpeech.SUCCESS;
@@ -108,21 +132,19 @@ final class Voz {
                 String p = pendiente;
                 pendiente = null;
                 if (p != null) hablar(p);
+                if (fallo && (van > 0 || !fila.isEmpty())) { fila.clear(); van = 0; dicho(); }
+                while (!fila.isEmpty()) di(fila.poll());
             }));
-            return;
-        }
-        if (!listo) { pendiente = t; return; }
-        tts.setPitch(tono);
-        tts.setSpeechRate(ritmo);
-        if (tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "u" + (++n)) != TextToSpeech.SUCCESS) dicho();
     }
 
-    private void fin(String id) { a.runOnUiThread(() -> { if (id.equals("u" + n)) dicho(); }); }
+    private void fin(String id) { a.runOnUiThread(() -> { if (id.equals("u" + n)) dicho(); else if (id.startsWith("c" + n + ":")) uno(); }); }
     private void dicho() { Oido.sigue("habla"); oye.evento("dicho", ""); }
 
     void callar() {
         n++;
         pendiente = null;
+        fila.clear();
+        van = 0;
         if (tts != null) tts.stop();
         AudioTrack p = pista;
         pista = null;

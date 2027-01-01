@@ -34,12 +34,33 @@ final class Red {
         return a == 10 || a == 127 || (a == 192 && b == 168) || (a == 172 && b >= 16 && b <= 31) || (a == 100 && b >= 64 && b <= 127);
     }
 
-    static JSONObject pedir(JSONObject d, JSONObject secretos) throws Exception {
+    interface Linea { void llega(String l); }
+    private static final java.util.Map<String, HttpURLConnection> abiertas = new java.util.concurrent.ConcurrentHashMap<>();
+    static JSONObject pedir(JSONObject d, JSONObject secretos) throws Exception { return pedir(d, secretos, null); }
+    /** Deja de recibir una respuesta que venía a pedazos. */
+    static void corta(String id) { HttpURLConnection c = abiertas.remove(id); if (c != null) new Thread(c::disconnect).start(); }
+    /** Saluda al servidor antes de necesitarlo: la primera respuesta se ahorra ese tiempo. */
+    static void calienta(String host) {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL("https://" + host + "/").openConnection();
+            c.setConnectTimeout(5000);
+            c.setReadTimeout(5000);
+            c.setInstanceFollowRedirects(false);
+            int st = c.getResponseCode();
+            try (InputStream in = st >= 400 ? c.getErrorStream() : c.getInputStream()) { if (in != null) todo(in, 400_000); }
+        } catch (IOException e) { /* sin internet: ya se verá al pedir */ }
+    }
+
+    /** Con «l», cada renglón de la respuesta se entrega apenas llega. */
+    static JSONObject pedir(JSONObject d, JSONObject secretos, Linea l) throws Exception {
         URL u = new URL(d.getString("url"));
         String host = u.getHost().toLowerCase(java.util.Locale.ROOT), pr = u.getProtocol();
         if (!pr.equals("https") && !(pr.equals("http") && privada(host))) throw new IOException("Esa dirección no es segura (http).");
         HttpURLConnection c = (HttpURLConnection) u.openConnection();
+        String fl = l == null ? "" : d.optString("flujo");
+        boolean bien = false;
         try {
+            if (!fl.isEmpty()) abiertas.put(fl, c);
             int t = d.optInt("espera", 25) * 1000;
             c.setConnectTimeout(Math.min(t, 10000));
             c.setReadTimeout(t);
@@ -60,15 +81,24 @@ final class Red {
             }
             int st = c.getResponseCode();
             try (InputStream in = st >= 400 ? c.getErrorStream() : c.getInputStream()) {
+                if (l != null && st == 200 && in != null) {
+                    java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(in, StandardCharsets.UTF_8));
+                    for (String x; (x = r.readLine()) != null; ) if (!x.isEmpty()) l.llega(x);
+                    bien = true;
+                    return new JSONObject().put("status", 200).put("text", "");
+                }
                 String ir = st >= 300 && st < 400 ? c.getHeaderField("Location") : null;
-                return new JSONObject().put("status", st).put("ir", ir == null ? "" : ir).put("text", in == null ? "" : new String(todo(in, TOPE), StandardCharsets.UTF_8));
+                JSONObject r = new JSONObject().put("status", st).put("ir", ir == null ? "" : ir).put("text", in == null ? "" : new String(todo(in, TOPE), StandardCharsets.UTF_8));
+                bien = true;
+                return r;
             }
         } catch (java.net.SocketTimeoutException e) {
             throw new IOException("No respondió a tiempo.");
         } catch (java.net.UnknownHostException | java.net.ConnectException | java.net.NoRouteToHostException e) {
             throw new IOException(privada(host) ? "No contesta en la wifi." : "Sin internet.");
         } finally {
-            c.disconnect();
+            if (!fl.isEmpty()) abiertas.remove(fl);
+            if (!bien) c.disconnect();                     // si salió bien, la conexión queda lista para la próxima y responde antes
         }
     }
 

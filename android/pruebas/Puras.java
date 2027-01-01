@@ -29,6 +29,14 @@ public final class Puras {
         Casa.PUERTO = casa; Casa.BUSCA = udp;
         ve(Casa.pide("127.0.0.1", 3, "{\"attr\":[1],\"data\":{\"1\":1}}").contains("\"res\":0"), "enchufe");
         ve(Casa.pide("127.0.0.1", 2, "{\"attr\":[0]}").contains("\"1\":1"), "estado del enchufe");
+        Puerta pu = new Puerta();                           // el eco de Jarvis no pasa; la voz de la persona sí, con su comienzo
+        java.util.function.BiFunction<Integer, Integer, byte[]> ruido = (amp, sem) -> { byte[] b = new byte[1920]; java.util.Random r = new java.util.Random(sem); for (int i = 0; i < 1920; i += 2) { int v = (int) (r.nextGaussian() * amp); b[i] = (byte) v; b[i + 1] = (byte) (v >> 8); } return b; };
+        int colado = 0;
+        for (int i = 0; i < 60; i++) for (byte[] b : pu.pasa(ruido.apply(700 + 120 * (i % 5), i), 60)) if (Puerta.rms(b, b.length) > 0) colado++;
+        ve(colado == 0 && !pu.abierta(), "el eco no lo interrumpe: " + colado);
+        int k = 0, pedazos = 0;
+        while (!pu.abierta() && k < 10) { byte[][] t = pu.pasa(ruido.apply(4000, 100 + k++), 60); pedazos = t.length; }
+        ve(k <= 2 && pedazos >= 3, "una voz encima sí lo interrumpe, en " + k * 60 + " ms y sin perder el comienzo (" + pedazos + ")");
         System.out.println("TODO BIEN");
     }
 }

@@ -117,7 +117,7 @@ def main():
     u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     u.bind(("0.0.0.0", 0))
     with tempfile.TemporaryDirectory() as t:
-        subprocess.run(["javac", "-encoding", "UTF-8", "-d", t] + [os.path.join(FUENTE, x + ".java") for x in ("Ws", "Correo", "Casa")] + [os.path.join(AQUI, "Puras.java")], check=True)
+        subprocess.run(["javac", "-encoding", "UTF-8", "-d", t] + [os.path.join(FUENTE, x + ".java") for x in ("Ws", "Correo", "Casa", "Puerta")] + [os.path.join(AQUI, "Puras.java")], check=True)
         r = subprocess.run(["java", "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-cp", t, "co.zaiddia.jarvis.Puras", str(list(srv.sockets)[0].getsockname()[1]), str(pone(Imap)), str(pone(Smtp)), str(pone(Enchufe)), str(u.getsockname()[1])],
                            capture_output=True, text=True, encoding="utf-8", timeout=120)
     print(r.stdout, r.stderr[-1500:] if r.returncode else "")

@@ -12,6 +12,8 @@ window.hechos = []; window.S = { pod: { encima: true, notis: false, brillo: fals
 window.Android = { pide(i, a, j) { const x = JSON.parse(j); window.hechos.push([a, x]); (async () => { let v = true; const P = window.S.pod;
   if (a === "info") v = { version: "2.0", datos: window.DATOS, secretos: ["clave_groq", "clave_gemini", "correo"], permisos: { calendario: true }, lanzado: null };
   else if (a === "http") { v = JSON.parse(await window.pyhttp(j)); if (v.error) return Jv.vuelve(i, v); }
+  else if (a === "flujo") { const r = await window.pyhttp(j), o = typeof r === "string" ? JSON.parse(r) : r; if (o.error) return Jv.vuelve(i, o); if (o.status !== 200) return Jv.vuelve(i, { v: o }); const m = JSON.parse(o.text).choices[0].message, D = (d) => Jv.trozo(x.flujo, "data: " + JSON.stringify({ choices: [{ delta: d }] }) + "\\n"); if (m.tool_calls) D({ tool_calls: m.tool_calls }); for (const p of (m.content || "").match(/\\S+\\s*/g) || []) { D({ content: p }); await new Promise((r) => setTimeout(r, 12)); } v = { status: 200, text: "" }; }
+  else if (a === "hablarTrozo") { if (x.fin) setTimeout(() => Jv.evento("dicho", ""), 50); }
   else if (a === "poderes") v = P; else if (a === "poder") { P[x.cual] = true; v = P; } else if (a === "despierto") { Object.assign(P, x); v = P; }
   else if (a === "oidoBajar") { Jv.evento("oido%", "40"); await new Promise((r) => setTimeout(r, 300)); P.oidoListo = true; }
   else if (a === "notis") v = [{ id: "n1", app: "WhatsApp", de: "Rosa Gil", texto: "Profe, ¿a qué hora es la reunión?", chat: true, resp: true }];
@@ -48,6 +50,7 @@ ESTILO = {"version": 8, "glyphs": "https://tiles.openfreemap.org/f/{fontstack}/{
           [[[C[0] + k * .0018, C[1] - .02], [C[0] + k * .0018, C[1] + .03]] for k in range(-9, 10)] + [[[C[0] - .02, C[1] + k * .0018], [C[0] + .03, C[1] + k * .0018]] for k in range(-9, 14)]]}}},
           "layers": [{"id": "f", "type": "background", "paint": {"background-color": "#10161f"}}, {"id": "calles", "type": "line", "source": "c", "paint": {"line-color": "#33415a", "line-width": 9}}]}
 pedidas = []
+conversa = []
 
 
 def http(j):
@@ -56,7 +59,21 @@ def http(j):
     pedidas.append(u)
     si = lambda t: json.dumps({"status": 200, "text": t if isinstance(t, str) else json.dumps(t), "ir": ""})      # noqa: E731
     if "api.groq.com" in u:
-        q = json.loads(b)["messages"][-1]["content"]
+        ms = json.loads(b)["messages"]
+        q = ms[-1]["content"]
+        usa = lambda *l: si({"choices": [{"message": {"content": "", "tool_calls": [{"index": i, "id": f"c{i}", "function": {"name": n, "arguments": json.dumps(a)}} for i, (n, a) in enumerate(l)]}}]})      # noqa: E731
+        conversa.append(ms)
+        if ms[-1]["role"] == "tool":
+            r = "Listo. " + " ".join(m["content"] for m in ms if m["role"] == "tool")[:300]
+            return si({"choices": [{"message": {"content": r}}]})
+        if isinstance(q, str) and "recuérdame llevar los libros" in q and "saca SOLO" not in q:
+            return usa(("alarma", {"accion": "poner", "hora": "05:00"}), ("recordatorio", {"texto": "llevar los libros", "fecha": "2027-01-02", "hora": "06:00"}))
+        if isinstance(q, str) and q.endswith("cámbiala a las 6"):
+            return usa(("alarma", {"accion": "poner", "hora": "06:00"}))
+        if isinstance(q, str) and "dile a Rosa que llego tarde" in q and "saca SOLO" not in q:
+            return usa(("responder_mensaje", {"a": "Rosa", "texto": "Llego tarde"}))
+        if isinstance(q, str) and "saca SOLO" in q:
+            return si({"choices": [{"message": {"content": json.dumps({"nuevos": ["Le gusta el vallenato"], "corrige": [], "resumen": "Organizó su madrugada."})}}]})
         if isinstance(q, list):
             r = "Hay un mensaje de error: falta espacio. Borra fotos viejas."
         elif "Prepara el contenido" in q:
@@ -185,26 +202,44 @@ def main(carpeta):
         pg.click("#nav [data-v=hablar]")
         di("prende la luz de la sala", "Luz de la sala: encendido")
         di("buenos días", "Rosa Gil")
+        # piensa, usa varias herramientas y entiende lo que sigue
+        di("pon una alarma a las 5 y recuérdame llevar los libros", "Anotado: Llevar los libros")
+        assert hechos("alarma")[-1]["hora"] == 5
+        pg.wait_for_function("() => Jv._prueba.d().chat.slice(-1)[0].t.startsWith('Listo. Alarma')")
+        di("mejor cámbiala a las 6", "puesta para las 6")
+        assert any("llevar los libros" in str(m["content"]) for m in conversa[-1][1:-3]) and "AHORA" in conversa[-1][0]["content"]
+        foto("b3-piensa")
+        pg.fill("#texto", "profe dile a Rosa que llego tarde porfa")
+        pg.press("#texto", "Enter")
+        pg.wait_for_selector("#sug >> text='Sí'")
+        antes = len(hechos("responderNoti"))
+        pg.click("#sug >> text='No'")
+        di("recuerda que tomo café sin azúcar", "Lo recordaré")
+        pg.evaluate("Jv.app.repasar(1)")
+        pg.wait_for_function("() => Jv._prueba.d().memoria.length === 2 && Jv._prueba.d().resumenes.length === 1")
+        di("cuéntame un chiste corto", "firmar")
+        assert "café sin azúcar" in conversa[-1][0]["content"] and "vallenato" in conversa[-1][0]["content"]
         # conversación en vivo
-        pg.click("#chip-vivo")
+        pg.click("#mic")
         pg.click("dialog >> text='Entendido, hablemos'")
-        pg.wait_for_function("() => document.querySelector('#vivo-estado').textContent === 'Te escucho'")
-        pg.wait_for_timeout(500)
-        foto("c1-vivo")
-        pg.evaluate("Jv.evento('vivo', 'yo|Respóndele a Rosa que ya voy'); Jv.evento('vivoOrden', { id: 'f1', nombre: 'orden', texto: 'respóndele a Rosa que ya voy' })")
+        pg.wait_for_function("() => document.querySelector('#viva-estado').textContent === 'Te escucho'")
+        x = next(h for h in hechos("vivo") if h["haz"] == "empieza")
+        assert len(x["funciones"]) > 20 and "café sin azúcar" in x["sistema"] and "VOZ EN VIVO" in x["sistema"]
+        res = lambda: [h for h in hechos("vivo") if h["haz"] == "respuesta"]      # noqa: E731
+        pg.evaluate("Jv.evento('vivo', 'yo|Respóndele a Rosa que ya voy'); Jv.evento('vivoOrden', { id: 'f1', nombre: 'responder_mensaje', args: { a: 'Rosa', texto: 'ya voy' } })")
         pg.wait_for_function("() => window.hechos.some((h) => h[0] === 'vivo' && h[1].haz === 'respuesta')")
-        r = [x for x in hechos("vivo") if x["haz"] == "respuesta"]
-        assert "TODAVÍA NO" in r[0]["texto"]
-        pg.evaluate("Jv.evento('vivo', 'jarvis|¿Lo envío?'); Jv.evento('vivo', 'turno|'); Jv.evento('vivoOrden', { id: 'f2', nombre: 'orden', texto: 'sí, confirmo' })")      # el modelo no puede confirmar solo
+        assert "TODAVÍA NO" in res()[0]["texto"]
+        pg.evaluate("Jv.evento('vivo', 'jarvis|¿Lo envío?'); Jv.evento('vivo', 'turno|'); Jv.evento('vivoOrden', { id: 'f2', nombre: 'confirmar', args: {} })")      # el modelo no puede confirmar solo
         pg.wait_for_function("() => window.hechos.filter((h) => h[0] === 'vivo' && h[1].haz === 'respuesta').length === 2")
-        assert "todavía no ha dicho que sí" in [x for x in hechos("vivo") if x["haz"] == "respuesta"][1]["texto"] and len(hechos("responderNoti")) == 2
-        pg.evaluate("Jv.evento('vivo', 'yo|Sí, dale'); Jv.evento('vivoOrden', { id: 'f3', nombre: 'orden', texto: 'sí, confirmo' })")
-        pg.wait_for_function("() => window.hechos.filter((h) => h[0] === 'responderNoti').length === 3")
-        pg.evaluate("Jv.evento('vivo', 'jarvis|Listo, ya le envié el mensaje a Rosa.'); Jv.evento('vivo', 'habla|60')")
-        pg.wait_for_timeout(300)
+        assert "todavía no ha dicho que sí" in res()[1]["texto"] and len(hechos("responderNoti")) == antes
+        pg.evaluate("Jv.evento('vivo', 'yo|Sí, dale'); Jv.evento('vivoOrden', { id: 'f3', nombre: 'confirmar', args: {} })")
+        pg.wait_for_function("(n) => window.hechos.filter((h) => h[0] === 'responderNoti').length === n + 1", arg=antes)
+        pg.evaluate("Jv.evento('vivo', 'jarvis|Listo, ya le envié el mensaje a Rosa.'); for (let k = 0; k < 8; k++) setTimeout(() => Jv.evento('vivo', 'habla|60'), k * 40)")
+        pg.wait_for_timeout(420)
         foto("c2-vivo-habla")
-        pg.click("#vivo >> text='Terminar'")
-        pg.wait_for_selector("#vivo", state="detached")
+        pg.evaluate("Jv.evento('vivo', 'turno|'); Jv.evento('vivo', 'oye|'); Jv.evento('vivoOrden', { id: 'f4', nombre: 'descansar', args: {} })")
+        pg.wait_for_selector("#viva", state="detached")
+        assert "Listo, ya le envié" in pg.evaluate("Jv._prueba.d().chat.slice(-1)[0].t")
         # mapa
         pg.fill("#texto", "llévame a Chipichape")
         pg.press("#texto", "Enter")
