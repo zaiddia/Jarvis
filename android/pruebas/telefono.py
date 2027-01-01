@@ -163,8 +163,16 @@ async def copiloto(p, bien, n):
     r = await p.js("Jv.nat('llamada', { haz: 'cuelga' }).then(() => 'ok', (e) => e.message)")
     await asyncio.sleep(3)
     bien("la cuelga", estado() == "LIBRE", (r, estado()))
+    # quien está en los contactos sí sale con su nombre
+    u = "content://com.android.contacts/"
+    adb("shell", f"content insert --uri {u}raw_contacts --bind account_type:n: --bind account_name:n:", check=False)
+    k = adb("shell", f"content query --uri {u}raw_contacts --projection _id", check=False).strip().split("_id=")[-1].strip()
+    adb("shell", f"content insert --uri {u}data --bind raw_contact_id:i:{k} --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:Mariela", check=False)
+    adb("shell", f"content insert --uri {u}data --bind raw_contact_id:i:{k} --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:3001112244 --bind data2:i:2", check=False)
+    await p.js("window.LL = []")
     adb("emu", "gsm", "call", "3001112244", check=False)
-    await asyncio.sleep(6)
+    await asyncio.sleep(8)
+    print("aviso: llama un contacto ·", await p.js("JSON.stringify(window.LL)"))
     r = await p.js("Jv.nat('llamada', { haz: 'rechaza' }).then(() => 'ok', (e) => e.message)")
     await asyncio.sleep(3)
     bien("la rechaza", estado() == "LIBRE", (r, estado()))

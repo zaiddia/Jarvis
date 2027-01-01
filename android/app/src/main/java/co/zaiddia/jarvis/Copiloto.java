@@ -9,6 +9,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Resources;
 import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
@@ -91,7 +92,7 @@ final class Copiloto {
         if (!entra) { if (s.getKey().equals(clave) || t == 2) { cuelga = h != null ? h : b; if (s.getKey().equals(clave)) fin(c); } return; }
         String rotulo = "";
         try { rotulo = String.valueOf(c.getPackageManager().getApplicationLabel(c.getPackageManager().getApplicationInfo(s.getPackageName(), 0))); } catch (PackageManager.NameNotFoundException z) { /* sin nombre */ }
-        String quien = Quien.es(rotulo, persona(e), txt(e, Notification.EXTRA_TITLE), txt(e, Notification.EXTRA_TEXT), txt(e, Notification.EXTRA_BIG_TEXT), txt(e, Notification.EXTRA_SUB_TEXT));
+        String quien = Quien.es(rotulo, tapado(), persona(e), txt(e, Notification.EXTRA_TITLE), txt(e, Notification.EXTRA_TEXT), txt(e, Notification.EXTRA_BIG_TEXT), txt(e, Notification.EXTRA_SUB_TEXT));
         si = a; no = b;
         if (s.getKey().equals(clave) && quien.equals(de)) return;
         clave = s.getKey(); de = quien;
@@ -101,6 +102,7 @@ final class Copiloto {
         if (m == null || !m.lista || Grabadora.grabando()) { Voz.decir(c, "Te llama " + quien + "."); return; }
         try { m.js("Jv.evento('llamada'," + new JSONObject().put("de", quien).put("app", app) + ")"); } catch (JSONException z) { /* sin datos */ }
     }
+    @SuppressLint("DiscouragedApi") private static String tapado() { int i = Resources.getSystem().getIdentifier("redacted_notification_message", "string", "android"); return i == 0 ? "" : Resources.getSystem().getString(i); }
     private static String txt(Bundle e, String k) { CharSequence t = e.getCharSequence(k); return t == null ? "" : t.toString(); }
     @SuppressWarnings("deprecation") private static String persona(Bundle e) { if (Build.VERSION.SDK_INT < 28) return ""; Object o = e.getParcelable("android.callPerson"); return o instanceof android.app.Person p && p.getName() != null ? p.getName().toString() : ""; }
     static void seFue(Context c, StatusBarNotification s) { if (s.getKey().equals(clave)) fin(c); }
