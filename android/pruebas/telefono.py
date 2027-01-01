@@ -226,6 +226,8 @@ async def nuevas(p, bien):
     captura("t11-mapa")
     r = await p.js("(() => { const m = Jv.nuevo.mapa; if (!m) return null; const E = m._E; return [!!E.yo, E.rutas.length, E.rutas[0] ? E.rutas[0].m : 0, m._mapa.isStyleLoaded(), m._mapa.queryRenderedFeatures().length]; })()")
     bien("el mapa se abre y se dibuja", bool(r) and r[4] > 0, r)
+    r2 = await p.js("Jv.nuevo.mapa._E.dest && Jv.nuevo.mapa._E.dest.n")
+    print("aviso: destino ·", r2)
     if r and not r[1]:
         print("aviso: no llegó la ruta (el buscador o el servicio de rutas no respondió)")
     await p.js("Jv.mapaCierra()")
