@@ -155,7 +155,8 @@ async def copiloto(p, bien, n):
         if await p.js("window.LL.length"):
             break
     r = await p.js("JSON.stringify(window.LL)")
-    bien("se entera de la llamada", "llamada" in r and "de" in r, r)
+    extras = [x.strip()[:160] for x in n().splitlines() if "android.title" in x or "android.text=" in x or "callPerson" in x or "category=call" in x]
+    bien("se entera de la llamada y de quién es", "llamada" in r and ("300" in r or "desconocido" in r), (r, extras[-8:]))
     r = await p.js("Jv.nat('llamada', { haz: 'contesta' }).then(() => 'ok', (e) => e.message)")
     await asyncio.sleep(3)
     bien("la contesta", estado() == "HABLANDO", (r, estado()))
@@ -198,7 +199,10 @@ async def copiloto(p, bien, n):
     r = await p.js("navigator.mediaDevices.getUserMedia({ video: true }).then((s) => { s.getTracks().forEach((t) => t.stop()); return 'abrió'; }, (e) => e.name)")
     bien("y cerrada no la presta", r == "NotAllowedError", r)
     # la base de Colombia
-    r = await p.js("Promise.all(['co_senales', 'co_carriles'].map((f) => fetch('js/mapa/' + f + '.json').then((x) => x.ok ? x.json() : null, () => null))).then(([a, b]) => { if (!a || !b) return null; const t = Date.now(); Jv.base.pon(a, b); const q = Jv.base.cerca([-76.532, 3.4516], 2500), c = {}; q.puntos.forEach((x) => { c[x.k] = (c[x.k] || 0) + 1; }); return { f: a.f, casillas: Object.keys(a.c).length, cali: c, carriles: q.vias.length, giros: q.vias.filter((v) => v.giros).length, ms: Date.now() - t }; })")
+    await p.js("Jv.nuevo.hacer({ hacer: 'mapa' })")
+    await asyncio.sleep(4)
+    r = await p.js("(() => { const W = document.querySelector('#mapa').contentWindow, fetch = W.fetch.bind(W); return Promise.all(['co_senales', 'co_carriles'].map((f) => fetch('js/mapa/' + f + '.json').then((x) => x.ok ? x.json() : null, () => null))).then(([a, b]) => { if (!a || !b) return null; const t = Date.now(); W.Jv.base.pon(a, b); const q = W.Jv.base.cerca([-76.532, 3.4516], 2500), c = {}; q.puntos.forEach((x) => { c[x.k] = (c[x.k] || 0) + 1; }); return { f: a.f, casillas: Object.keys(a.c).length, cali: c, carriles: q.vias.length, giros: q.vias.filter((v) => v.giros).length, ms: Date.now() - t }; }); })()")
+    await p.js("Jv.mapaCierra()")
     if r is None:
         print("aviso: este APK salió sin la base de Colombia")
     else:

@@ -89,18 +89,20 @@ final class Copiloto {
         if (x.actions != null) for (Notification.Action q : x.actions) { String n = String.valueOf(q.title); if (a == null && SI.matcher(n).find()) a = q.actionIntent; else if (b == null && NO.matcher(n).find()) b = q.actionIntent; }
         boolean entra = t == 1 || (t == 0 && a != null && b != null);
         if (!entra) { if (s.getKey().equals(clave) || t == 2) { cuelga = h != null ? h : b; if (s.getKey().equals(clave)) fin(c); } return; }
-        CharSequence n = e.getCharSequence(Notification.EXTRA_TITLE);
-        String quien = n == null ? "un número desconocido" : n.toString().trim();
+        String rotulo = "";
+        try { rotulo = String.valueOf(c.getPackageManager().getApplicationLabel(c.getPackageManager().getApplicationInfo(s.getPackageName(), 0))); } catch (PackageManager.NameNotFoundException z) { /* sin nombre */ }
+        String quien = Quien.es(rotulo, persona(e), txt(e, Notification.EXTRA_TITLE), txt(e, Notification.EXTRA_TEXT), txt(e, Notification.EXTRA_BIG_TEXT), txt(e, Notification.EXTRA_SUB_TEXT));
         si = a; no = b;
         if (s.getKey().equals(clave) && quien.equals(de)) return;
         clave = s.getKey(); de = quien;
         if (!Despierto.quiere(c, "llamadas") && !conduce) return;
-        String app = "";
-        try { if (!s.getPackageName().matches(".*(dialer|telecom|phone|incallui|contacts).*")) app = String.valueOf(c.getPackageManager().getApplicationLabel(c.getPackageManager().getApplicationInfo(s.getPackageName(), 0))); } catch (PackageManager.NameNotFoundException z) { /* sin nombre */ }
+        String app = s.getPackageName().matches(".*(dialer|telecom|phone|incallui|contacts).*") ? "" : rotulo;
         Motor m = Motor.actual();
         if (m == null || !m.lista || Grabadora.grabando()) { Voz.decir(c, "Te llama " + quien + "."); return; }
         try { m.js("Jv.evento('llamada'," + new JSONObject().put("de", quien).put("app", app) + ")"); } catch (JSONException z) { /* sin datos */ }
     }
+    private static String txt(Bundle e, String k) { CharSequence t = e.getCharSequence(k); return t == null ? "" : t.toString(); }
+    @SuppressWarnings("deprecation") private static String persona(Bundle e) { if (Build.VERSION.SDK_INT < 28) return ""; Object o = e.getParcelable("android.callPerson"); return o instanceof android.app.Person p && p.getName() != null ? p.getName().toString() : ""; }
     static void seFue(Context c, StatusBarNotification s) { if (s.getKey().equals(clave)) fin(c); }
     private static void fin(Context c) { clave = de = ""; si = no = null; timbre(c, false); Motor m = Motor.actual(); if (m != null) m.evento("llamadaFin", ""); }
     @SuppressWarnings("deprecation") private static PendingIntent pi(Bundle e, String k) { Object o = e.getParcelable(k); return o instanceof PendingIntent p ? p : null; }
