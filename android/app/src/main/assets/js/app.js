@@ -484,7 +484,7 @@
   $("#texto").addEventListener("focus", () => Jv.nuevo.calienta());
   Jv.evento = (n, x) => {
     if (!d) return;
-    if (Jv.nuevo.evento(n, x)) return;
+    if (Jv.copiloto.evento(n, x) || Jv.nuevo.evento(n, x)) return;
     if (n === "parcial") $("#texto").placeholder = x || "Te escucho…";
     else if (n === "oido") { finOir(); if (x) pedir(x, true); }
     else if (n === "noOido") { finOir(); if (x) decir(x, { mal: 1 }); else $("#texto").placeholder = "No te oí. Toca y repite"; }
@@ -496,6 +496,7 @@
   function lanzado(x) {
     if (!x) return;
     if (x.hablar) { irA("hablar"); Jv.nuevo.hablemos(); }
+    if (x.ver === "mapa" && !Jv.nuevo.mapa) Jv.nuevo.hacer({ hacer: "mapa" }).catch(() => {});
     if (x.rutina) Jv.nuevo.evento("rutina", x.rutina);
     if (x.texto) { irA("hablar"); $("#texto").value = x.texto; $("#enviar").hidden = false; $("#mic").hidden = true; $("#ayresp").hidden = false; }   // compartido desde otra app: tú decides si lo envías
   }

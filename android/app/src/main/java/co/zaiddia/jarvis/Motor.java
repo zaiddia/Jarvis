@@ -30,7 +30,7 @@ import java.util.Map;
  */
 final class Motor extends ContextWrapper {
     static final String CASA = "https://jarvis.local/";
-    private static final Map<String, String> TIPOS = Map.of("html", "text/html", "js", "text/javascript", "css", "text/css", "txt", "text/plain", "glb", "model/gltf-binary");
+    private static final Map<String, String> TIPOS = Map.of("html", "text/html", "js", "text/javascript", "css", "text/css", "txt", "text/plain", "glb", "model/gltf-binary", "json", "application/json");
     @SuppressLint("StaticFieldLeak")                     // guarda el contexto de la aplicación, no el de una pantalla
     private static Motor uno;
 
@@ -40,6 +40,7 @@ final class Motor extends ContextWrapper {
     final Puente puente;
     private MainActivity act;
     boolean lista;
+    volatile boolean ojos;
 
     /** Siempre en el hilo principal. */
     static Motor de(Context c) { if (uno == null) uno = new Motor(c.getApplicationContext()); return uno; }
@@ -55,17 +56,21 @@ final class Motor extends ContextWrapper {
         s.setJavaScriptEnabled(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
+        s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
         puente = new Puente(this, new Caja(this));
         web.addJavascriptInterface(puente, "Android");
         web.setWebChromeClient(new WebChromeClient() {
-            @Override public void onPermissionRequest(PermissionRequest r) { r.deny(); }      // el micrófono y la cámara los maneja la parte nativa
+            @Override public void onPermissionRequest(PermissionRequest r) {      // solo la cámara, solo para «ojos en vivo» y solo después de pedirla; el micrófono lo maneja la parte nativa
+                String[] q = r.getResources();
+                if (ojos && q.length == 1 && PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(q[0]) && (r.getOrigin() + "/").startsWith(CASA.substring(0, CASA.length() - 1))) r.grant(q); else r.deny();
+            }
         });
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 String u = r.getUrl().toString();
-                if (!u.startsWith(CASA)) return null;
+                if (!u.startsWith(CASA)) return Ciudad.sirve(Motor.this, u);
                 String p = String.valueOf(r.getUrl().getPath()).substring(1);
                 String t = TIPOS.get(p.substring(p.lastIndexOf('.') + 1));
                 try {

@@ -99,22 +99,49 @@ final class Telefono {
             case "evento": return evento(a, p, d);
             case "archivo": return archivo(a, d);
             case "sonar": { byte[] b = Base64.decode(d.getString("b64"), Base64.DEFAULT); int hz = d.optInt("hz", 24000); a.runOnUiThread(() -> p.voz().sonar(b, hz)); return true; }
-            case "leeMapa": { java.io.File f = calles(a, d.getString("k")); if (!f.exists()) return null; try (java.io.InputStream in = new java.io.FileInputStream(f)) { return new JSONObject().put("t", f.lastModified()).put("txt", new String(Red.todo(in, 8_000_000), java.nio.charset.StandardCharsets.UTF_8)); } }
+            case "leeMapa": { java.io.File fijo = Ciudad.calles(a, clave(d)); if (fijo.exists()) try (java.io.InputStream in = Ciudad.lee(fijo)) { return new JSONObject().put("t", fijo.lastModified()).put("fijo", true).put("txt", new String(Red.todo(in, 12_000_000), java.nio.charset.StandardCharsets.UTF_8)); } java.io.File f = calles(a, clave(d)); if (!f.exists()) return null; try (java.io.InputStream in = new java.io.FileInputStream(f)) { return new JSONObject().put("t", f.lastModified()).put("txt", new String(Red.todo(in, 8_000_000), java.nio.charset.StandardCharsets.UTF_8)); } }
             case "guardaMapa": {                              // las calles ya vistas quedan en el celular: la próxima vez salen al instante y sin internet
-                java.io.File f = calles(a, d.getString("k"));
+                if (d.optBoolean("fijo")) { Ciudad.escribe(Ciudad.calles(a, clave(d)), d.getString("txt").getBytes(java.nio.charset.StandardCharsets.UTF_8)); return true; }
+                java.io.File f = calles(a, clave(d));
                 java.io.File[] l = f.getParentFile().listFiles();
                 if (l != null && l.length > 160) { java.util.Arrays.sort(l, java.util.Comparator.comparingLong(java.io.File::lastModified)); for (int i = 0; i < 40; i++) if (!l[i].delete()) break; }
                 try (OutputStream o = new java.io.FileOutputStream(f)) { o.write(d.getString("txt").getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
                 return true;
             }
+            case "mapaBaja": return Ciudad.baja(a, d.getString("url"));
+            case "mapaOcupa": return Ciudad.ocupa(a);
+            case "mapaQuita": Ciudad.quitar(a); return true;
+            case "llamada": return Copiloto.hace(a, d.getString("haz"));
+            case "carro": {                                   // qué Bluetooth es el carro, y entrar o salir a mano
+                if (d.has("nombre")) { Despierto.sp(a).edit().putString("carro", d.getString("nombre")).apply(); a.runOnUiThread(() -> { Copiloto.vigila(a, false); Despierto.revisa(a); }); }
+                if (d.has("on")) { boolean on = d.getBoolean("on"); if (on) { p.exige(Manifest.permission.ACCESS_FINE_LOCATION, "ubicación"); p.permiso(Manifest.permission.RECORD_AUDIO); } a.runOnUiThread(() -> Copiloto.cambia(a, on)); }
+                return new JSONObject().put("conectados", Copiloto.conectados(a)).put("nombre", Despierto.sp(a).getString("carro", "")).put("conduce", Copiloto.conduce);
+            }
+            case "lugar": return lugar(a, p, d);
+            case "ojos": p.exige(Manifest.permission.CAMERA, "cámara"); a.ojos = d.getBoolean("on"); { boolean on = a.ojos; a.runOnUiThread(() -> { MainActivity m = a.tarea(); if (m != null) m.encendida(on); }); } return true;
+            case "despierta": { boolean on = d.getBoolean("on"); a.runOnUiThread(() -> { MainActivity m = a.tarea(); if (m != null) m.encendida(on); }); return true; }
             case "pip": a.runOnUiThread(() -> { try { android.media.ToneGenerator g = new android.media.ToneGenerator(AudioManager.STREAM_MUSIC, 45); g.startTone(d.optBoolean("baja") ? android.media.ToneGenerator.TONE_PROP_NACK : android.media.ToneGenerator.TONE_PROP_BEEP, 90); a.luego(g::release, 400); } catch (RuntimeException e) { /* sin sonido libre */ } }); return true;
             case "tono": a.runOnUiThread(() -> p.voz().tono((float) d.optDouble("tono", 1), (float) d.optDouble("ritmo", 1))); return true;
             default: return NADA;
         }
     }
 
+    private static String clave(JSONObject d) throws JSONException, IOException { String k = d.getString("k"); if (!k.matches("[-\\w]{1,40}")) throw new IOException("Ese pedazo de mapa no existe."); return k; }
+    /** Recordatorios por lugar y el resumen al salir de casa. */
+    private static Object lugar(Motor a, Puente p, JSONObject d) throws Exception {
+        switch (d.getString("haz")) {
+            case "poner": {
+                p.exige(Manifest.permission.ACCESS_FINE_LOCATION, "ubicación");
+                if (!Lugares.puede(a) && Build.VERSION.SDK_INT >= 29 && !p.permiso(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
+                    throw new IOException("Para avisarte al llegar o salir necesito la ubicación en «Permitir todo el tiempo»: Ajustes del celular › Aplicaciones › Jarvis › Permisos › Ubicación.");
+                if (Build.VERSION.SDK_INT >= 33) p.permiso(Manifest.permission.POST_NOTIFICATIONS);
+                Lugares.poner(a, d); return true;
+            }
+            case "quitar": Lugares.quitar(a, d.getString("id")); return true;
+            default: return Lugares.ver(a);
+        }
+    }
     private static java.io.File calles(Motor a, String k) throws IOException {
-        if (!k.matches("[-\\w]{1,40}")) throw new IOException("Ese pedazo de mapa no existe.");
         java.io.File c = new java.io.File(a.getCacheDir(), "calles");
         if (!c.isDirectory() && !c.mkdirs()) throw new IOException("No hay espacio para el mapa.");
         return new java.io.File(c, k + ".json");
@@ -135,7 +162,7 @@ final class Telefono {
                 .put("bloqueo", a.getSystemService(DevicePolicyManager.class).isAdminActive(new ComponentName(a, Admin.class))).put("nomolestar", a.getSystemService(NotificationManager.class).isNotificationPolicyAccessGranted())
                 .put("libre", a.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(a.getPackageName())).put("completa", Build.VERSION.SDK_INT < 34 || a.getSystemService(NotificationManager.class).canUseFullScreenIntent())
                 .put("oidoListo", Oido.listo(a)).put("oidoBajando", Oido.bajando()).put("oye", Despierto.oye()).put("reposo", Despierto.reposo)
-                .put("burbuja", Despierto.quiere(a, "burbuja")).put("oido", Despierto.quiere(a, "oido")).put("bateria", Despierto.quiere(a, "bateria")).put("leer", Despierto.quiere(a, "leer"));
+                .put("burbuja", Despierto.quiere(a, "burbuja")).put("oido", Despierto.quiere(a, "oido")).put("bateria", Despierto.quiere(a, "bateria")).put("leer", Despierto.quiere(a, "leer")).put("conductor", Despierto.quiere(a, "conductor")).put("llamadas", Despierto.quiere(a, "llamadas")).put("salida", Despierto.quiere(a, "salida")).put("carro", Despierto.sp(a).getString("carro", "")).put("conduce", Copiloto.conduce).put("siempre", Lugares.puede(a));
     }
     /** La pantalla de Android donde la persona da (o quita) cada poder. */
     private static Intent pantalla(Motor a, String q) throws IOException {
@@ -154,11 +181,13 @@ final class Telefono {
     }
 
     private static JSONObject despierto(Motor a, Puente p, JSONObject d) throws Exception {
-        for (String q : new String[]{"burbuja", "oido", "bateria", "leer"}) {
+        for (String q : new String[]{"burbuja", "oido", "bateria", "leer", "conductor", "llamadas", "salida"}) {
             if (!d.has(q)) continue;
             boolean on = d.getBoolean(q);
             if (on && q.equals("burbuja") && !Settings.canDrawOverlays(a)) throw new IOException("Primero permite «Mostrar sobre otras aplicaciones».");
             if (on && q.equals("leer") && !Lector.permitido(a)) throw new IOException("Primero dale a Jarvis el «Acceso a notificaciones».");
+            if (on && q.equals("llamadas")) { if (!Lector.permitido(a)) throw new IOException("Primero dale a Jarvis el «Acceso a notificaciones»."); p.exige(Manifest.permission.RECORD_AUDIO, "micrófono"); p.permiso(Manifest.permission.ANSWER_PHONE_CALLS); }
+            if (on && q.equals("conductor")) p.exige(Manifest.permission.ACCESS_FINE_LOCATION, "ubicación");
             if (on && q.equals("oido")) { p.exige(Manifest.permission.RECORD_AUDIO, "micrófono"); if (!Oido.listo(a)) throw new IOException("Primero baja el oído sin internet."); }
             if (on && Build.VERSION.SDK_INT >= 33) p.permiso(Manifest.permission.POST_NOTIFICATIONS);
             Despierto.sp(a).edit().putBoolean(q, on).apply();

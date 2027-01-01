@@ -386,6 +386,7 @@ final class Puente {
         ContentResolver cr = a.getContentResolver();
         Uri u;
         if (camara) {
+            exige(Manifest.permission.CAMERA, "cámara");       // al declararla para «ojos en vivo», Android la pide también para tomar fotos
             if (Build.VERSION.SDK_INT < 29) throw new IOException("En este Android toma la foto con la cámara y escógela de la galería.");
             ContentValues v = new ContentValues();
             v.put(MediaStore.Images.Media.DISPLAY_NAME, "jarvis_" + System.currentTimeMillis() + ".jpg");

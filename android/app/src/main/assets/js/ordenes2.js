@@ -136,7 +136,7 @@
 
   // ------------------------------------------------------------------ mapa
   di("(?:llevame|como llego|navega|ruta|indicaciones|quiero ir|vamos|guiame)(?: (?:a|al|hasta|para|hacia))+ (.+?)(?: (?:en|por) (google maps|waze))?(?: en (carro|moto|bici|bicicleta)| (?:a pie|caminando))?", async (c, m, g) => {
-    const d0 = encodeURIComponent(g(1)); if (m[2]) { await c.nat("abrirUrl", { url: m[2] === "waze" ? "https://waze.com/ul?navigate=yes&q=" + d0 : "https://www.google.com/maps/dir/?api=1&destination=" + d0 }); return `Abro la ruta a ${g(1)} en ${m[2] === "waze" ? "Waze" : "Google Maps"}.`; }
+    if (/^(?:el |la |mi )?(?:carro|moto|bici|bicicleta|coche|camioneta)$/.test(m[1])) return null; const d0 = encodeURIComponent(g(1)); if (m[2]) { await c.nat("abrirUrl", { url: m[2] === "waze" ? "https://waze.com/ul?navigate=yes&q=" + d0 : "https://www.google.com/maps/dir/?api=1&destination=" + d0 }); return `Abro la ruta a ${g(1)} en ${m[2] === "waze" ? "Waze" : "Google Maps"}.`; }
     return { hacer: "mapa", a: g(1), modo: m[3] ? (/bici/.test(m[3]) ? "bici" : m[3]) : /(?:a pie|caminando)$/.test(m[0].trim()) ? "pie" : "" };
   });
   di("(?:abre|muestra(?:me)?|pon|activa)? ?(?:el |mi )?(?:mapa|modo gps|gps|donde estoy)", async (c, m) => /\bgps\b/.test(m[0]) && /activa$/.test(m[0]) ? null : ({ hacer: "mapa" }));

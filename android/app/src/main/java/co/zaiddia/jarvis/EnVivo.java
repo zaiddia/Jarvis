@@ -29,7 +29,7 @@ final class EnVivo {
     private static volatile EnVivo yo;
 
     private final Motor m;
-    private final String claves, voz, sistema;
+    private final String claves, voz, sistema, aparte;
     private String clave;
     private final JSONArray modelos, funciones;
     private final java.util.ArrayDeque<byte[]> antes = new java.util.ArrayDeque<>();      // lo que se dijo mientras conectaba
@@ -53,7 +53,8 @@ final class EnVivo {
         funciones = d.getJSONArray("funciones");
         voz = d.optString("voz", "Charon");
         sistema = d.getString("sistema");
-        if (!mango.isEmpty() && mangoDe.equals(modelos.getString(0) + voz + clave.hashCode()) && System.currentTimeMillis() - mangoT < 90 * 60_000) retoma = mango;
+        aparte = d.optString("aparte");                     // el intérprete no sigue la conversación de siempre
+        if (!mango.isEmpty() && mangoDe.equals(modelos.getString(0) + voz + clave.hashCode() + aparte) && System.currentTimeMillis() - mangoT < 90 * 60_000) retoma = mango;
         byte[] u = Oido.tomaUltimo();
         if (u != null) antes.add(u);
     }
@@ -97,8 +98,8 @@ final class EnVivo {
         JSONObject g = new JSONObject().put("responseModalities", new JSONArray().put("AUDIO")).put("speechConfig", new JSONObject().put("voiceConfig", new JSONObject().put("prebuiltVoiceConfig", new JSONObject().put("voiceName", voz))));
         JSONObject s = new JSONObject().put("model", "models/" + modelos.getString(cual)).put("generationConfig", g)
                 .put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", sistema))))
-                .put("tools", new JSONArray().put(new JSONObject().put("functionDeclarations", funciones)))
                 .put("inputAudioTranscription", new JSONObject()).put("outputAudioTranscription", new JSONObject());
+        if (funciones.length() > 0) s.put("tools", new JSONArray().put(new JSONObject().put("functionDeclarations", funciones)));
         if (!basico) {                                       // afinado: oye el comienzo enseguida y contesta medio segundo después de que uno calla
             s.put("realtimeInputConfig", new JSONObject().put("activityHandling", "START_OF_ACTIVITY_INTERRUPTS").put("automaticActivityDetection", new JSONObject()
                     .put("startOfSpeechSensitivity", "START_SENSITIVITY_HIGH").put("endOfSpeechSensitivity", "END_SENSITIVITY_HIGH").put("prefixPaddingMs", 60).put("silenceDurationMs", 520)));
@@ -197,7 +198,7 @@ final class EnVivo {
             if (c.optBoolean("turnComplete")) { ignora = false; cola.add(new byte[0]); di("turno", ""); }
         }
         JSONObject u = j.optJSONObject("sessionResumptionUpdate"), q = j.optJSONObject("toolCall");
-        if (u != null && u.optBoolean("resumable") && !u.optString("newHandle").isEmpty()) { retoma = mango = u.optString("newHandle"); mangoDe = modelos.getString(0) + voz + clave.hashCode(); mangoT = System.currentTimeMillis(); }
+        if (u != null && u.optBoolean("resumable") && !u.optString("newHandle").isEmpty()) { retoma = mango = u.optString("newHandle"); mangoDe = modelos.getString(0) + voz + clave.hashCode() + aparte; mangoT = System.currentTimeMillis(); }
         JSONArray f = q == null ? null : q.optJSONArray("functionCalls");
         if (f != null) for (int i = 0; i < f.length(); i++) {
             JSONObject o = f.getJSONObject(i), a = o.optJSONObject("args");

@@ -66,6 +66,7 @@ public final class Avisos extends BroadcastReceiver {
             mostrar(c, i.getStringExtra("id"));
             return;
         }
+        if (Lugares.CRUZA.equals(i.getAction())) { Lugares.cruza(c, i); return; }
         if (CALLA.equals(i.getAction()) || LUEGO.equals(i.getAction())) {
             String id = String.valueOf(i.getStringExtra("id"));
             c.getSystemService(NotificationManager.class).cancel(id.hashCode());
@@ -77,6 +78,7 @@ public final class Avisos extends BroadcastReceiver {
         }
         Despierto.revisa(c);
         Timbre.siHaceFalta(c);
+        Lugares.otraVez(c);
         for (Map.Entry<String, ?> e : sp(c).getAll().entrySet()) {
             if (!(e.getValue() instanceof Long)) continue;
             long t = (Long) e.getValue();

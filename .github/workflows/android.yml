@@ -26,6 +26,25 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.11.1' }
+      - name: Mes de la base de Colombia
+        id: mes
+        run: echo "m=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: co
+        with:
+          path: android/co
+          key: colombia-${{ steps.mes.outputs.m }}-${{ hashFiles('android/herramientas/colombia.py') }}
+      - name: Carriles y señales de Colombia (OpenStreetMap)
+        if: steps.co.outputs.cache-hit != 'true'
+        continue-on-error: true                    # si Geofabrik no responde, la app sale igual y los pide por internet
+        run: |
+          pip install osmium
+          curl -fsSL --retry 3 -o $RUNNER_TEMP/co.osm.pbf https://download.geofabrik.de/south-america/colombia-latest.osm.pbf
+          mkdir -p android/co.tmp && python android/herramientas/colombia.py $RUNNER_TEMP/co.osm.pbf android/co.tmp
+          rm $RUNNER_TEMP/co.osm.pbf && mv android/co.tmp android/co
+      - name: Poner la base en la app
+        run: |
+          if [ -f android/co/co_senales.json ]; then cp android/co/co_*.json android/app/src/main/assets/js/mapa/ && ls -l android/co; else echo "::warning title=Colombia::Este APK sale sin la base de carriles y señales"; fi
       - name: Lógica
         run: node --test android/pruebas/*.test.js
       - name: Conversación en vivo, correo y enchufes, con servidores de mentira

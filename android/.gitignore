@@ -6,3 +6,7 @@ local.properties
 *.keystore
 *.apk
 sale/
+
+# la base de Colombia se arma en GitHub con herramientas/colombia.py
+app/src/main/assets/js/mapa/co_*.json
+/co/

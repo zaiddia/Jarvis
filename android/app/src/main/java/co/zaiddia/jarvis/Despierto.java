@@ -24,7 +24,7 @@ public final class Despierto extends Service {
     private static final String CANAL = "despierto";
     private static final int AVISO = 7002;
     private static volatile Despierto yo;
-    private static volatile boolean conMic, viaje, enVivo, pantalla;
+    private static volatile boolean conMic, conGps, viaje, enVivo, pantalla;
     static volatile boolean reposo;
     private BroadcastReceiver bateria;
     private int dicho = 101;
@@ -32,14 +32,16 @@ public final class Despierto extends Service {
 
     static SharedPreferences sp(Context c) { return c.getSharedPreferences("despierto", Context.MODE_PRIVATE); }
     static boolean quiere(Context c, String q) { return sp(c).getBoolean(q, false); }
+    /** Todo lo que puede mantenerlo despierto. */
+    static final String[] COSAS = {"burbuja", "oido", "bateria", "conductor", "llamadas", "salida"};
+    private static boolean algo(Context c) { if (viaje || enVivo || Copiloto.conduce) return true; for (String q : COSAS) if (quiere(c, q)) return true; return false; }
     static boolean vivo() { return yo != null; }
     static boolean oye() { return yo != null && conMic && !reposo; }
 
     /** Vuelve a mirar qué está encendido y arranca, cambia o para. Con la app a la vista puede tomar el micrófono; desde el arranque del teléfono, no. */
     static void revisa(Context c) {
-        boolean algo = quiere(c, "burbuja") || quiere(c, "oido") || quiere(c, "bateria") || viaje || enVivo;
         Intent i = new Intent(c, Despierto.class);
-        if (!algo) { c.stopService(i); return; }
+        if (!algo(c)) { c.stopService(i); return; }
         try { c.startForegroundService(i); } catch (RuntimeException e) { /* Android no lo deja desde aquí: arranca al abrir la app */ }
     }
     static void viaje(Context c, boolean on) { viaje = on; revisa(c); }
@@ -48,9 +50,11 @@ public final class Despierto extends Service {
         pantalla = on;
         Despierto d = yo;
         if (d == null) return;
-        if (on && !conMic && quiere(d, "oido")) revisa(d);
+        if (on && ((!conMic && voz(d)) || (!conGps && Copiloto.conduce))) revisa(d);
         d.burbuja();
     }
+    /** Lo que necesita el micrófono: la palabra «Jarvis» y contestar hablando. */
+    private static boolean voz(Context c) { return quiere(c, "oido") || quiere(c, "llamadas") || Copiloto.conduce; }
     static void reposa(boolean on) { reposo = on; Despierto d = yo; if (d != null) d.aplica(); }
 
     @Override public IBinder onBind(Intent i) { return null; }
@@ -62,7 +66,7 @@ public final class Despierto extends Service {
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(CANAL, "Siempre despierto", NotificationManager.IMPORTANCE_LOW));
         boolean oido = quiere(this, "oido");
-        String t = enVivo ? "Conversación en vivo" : viaje ? "Guiando tu viaje" : oido && conMic && !reposo ? "Di «Jarvis» cuando me necesites" : oido && !conMic ? "Toca para que vuelva a oírte" : reposo ? "Descansando: no estoy oyendo" : "Jarvis está listo";
+        String t = enVivo ? "Conversación en vivo" : viaje ? "Guiando tu viaje" : Copiloto.conduce ? "Modo conductor" : oido && conMic && !reposo ? "Di «Jarvis» cuando me necesites" : oido && !conMic ? "Toca para que vuelva a oírte" : reposo ? "Descansando: no estoy oyendo" : "Jarvis está listo";
         Notification.Builder b = new Notification.Builder(this, CANAL).setSmallIcon(R.drawable.aviso).setContentTitle("Jarvis").setContentText(t).setOngoing(true).setShowWhen(false)
                 .setContentIntent(va(1, new Intent(this, MainActivity.class), true));
         if (oido && conMic) b.addAction(new Notification.Action.Builder(null, reposo ? "Volver a oír" : "Descansar", va(2, new Intent(this, Despierto.class).setAction(REPOSA), false)).build());
@@ -73,25 +77,28 @@ public final class Despierto extends Service {
     @Override public int onStartCommand(Intent i, int f, int n) {
         String ac = i == null ? null : i.getAction();
         if (APAGA.equals(ac)) {
-            sp(this).edit().putBoolean("burbuja", false).putBoolean("oido", false).putBoolean("bateria", false).apply();
-            viaje = false;
+            SharedPreferences.Editor ed = sp(this).edit();
+            for (String q : COSAS) ed.putBoolean(q, false);
+            ed.apply();
+            viaje = Copiloto.conduce = false;
             if (enVivo) { enVivo = false; EnVivo.termina(""); }
             Motor m = Motor.actual();
             if (m != null) m.evento("despierto", "");
         }
         if (REPOSA.equals(ac)) reposo = !reposo;
-        boolean mic = (quiere(this, "oido") || enVivo) && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-        boolean gps = viaje && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        boolean mic = (voz(this) || enVivo) && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        boolean gps = (viaje || Copiloto.conduce) && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
         boolean puede = mic && (pantalla || conMic);
         try {
             arranca(puede, gps);
             conMic = puede;
+            conGps = gps;
         } catch (RuntimeException e) {                     // sin la app a la vista, Android no presta el micrófono
-            conMic = false;
+            conMic = conGps = false;
             try { arranca(false, false); } catch (RuntimeException x) { stopSelf(); return START_NOT_STICKY; }
         }
         yo = this;
-        if (!(quiere(this, "burbuja") || quiere(this, "oido") || quiere(this, "bateria") || viaje || enVivo)) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return START_NOT_STICKY; }
+        if (!algo(this)) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return START_NOT_STICKY; }
         aplica();
         return START_STICKY;
     }
@@ -104,6 +111,7 @@ public final class Despierto extends Service {
     private void aplica() {
         getSystemService(NotificationManager.class).notify(AVISO, aviso());
         burbuja();
+        Copiloto.vigila(this, quiere(this, "conductor"));
         if (quiere(this, "oido") && conMic && !reposo && Oido.listo(this)) Oido.espera(this, this::llamaron); else if (!enVivo || !quiere(this, "oido")) Oido.para();
         if (quiere(this, "bateria") && bateria == null) {
             bateria = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { carga(i); } };
@@ -148,6 +156,7 @@ public final class Despierto extends Service {
         conMic = false;
         Oido.para();
         Burbuja.quitar();
+        Copiloto.vigila(this, false);
         if (bateria != null) unregisterReceiver(bateria);
         Motor m = Motor.actual();
         if (m != null) m.siSobra();

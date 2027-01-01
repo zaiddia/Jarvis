@@ -46,10 +46,18 @@ public final class Lector extends NotificationListenerService {
     @Override public void onListenerDisconnected() { yo = null; }
 
     @Override public void onNotificationPosted(StatusBarNotification s) {
+        if (s.getNotification() != null && Notification.CATEGORY_CALL.equals(s.getNotification().category)) { Copiloto.llamada(this, s); return; }
         Nota n = anota(s);
-        if (n == null || !n.chat || !Despierto.quiere(this, "leer") || Grabadora.grabando() || EnVivo.activo()) return;
+        Motor m = Motor.actual();
+        if (n != null && n.chat && Copiloto.conduce && m != null && m.lista && !Grabadora.grabando()) {      // manejando: lo lee y pregunta si responder
+            try { m.js("Jv.evento('mensaje'," + new JSONObject().put("id", n.id).put("de", n.de).put("app", n.app).put("texto", n.texto).put("resp", n.resp != null) + ")"); } catch (JSONException e) { /* sin datos */ }
+            return;
+        }
+        if (n == null || !n.chat || !(Despierto.quiere(this, "leer") || Copiloto.conduce) || Grabadora.grabando() || EnVivo.activo()) return;
         Voz.decir(this, n.de + " te escribió por " + n.app + ": " + (n.texto.length() > 240 ? n.texto.substring(0, 240) + ", y sigue." : n.texto));
     }
+
+    @Override public void onNotificationRemoved(StatusBarNotification s) { Copiloto.seFue(this, s); }
 
     private Nota anota(StatusBarNotification s) {
         Notification x = s.getNotification();

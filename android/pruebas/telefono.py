@@ -139,6 +139,96 @@ def volver():
     time.sleep(2)
 
 
+async def copiloto(p, bien, n):
+    """La 2.3: llamadas, lugares, la base de Colombia y el mapa en modo avión."""
+    for q in ("ANSWER_PHONE_CALLS", "CAMERA", "ACCESS_BACKGROUND_LOCATION"):
+        adb("shell", "pm", "grant", PKG, f"android.permission.{q}", check=False)
+    volver()
+    # una llamada de verdad (del emulador): se entera, la contesta y la cuelga
+    await p.js("window.LL = []; window._ev = window._ev || Jv.evento; Jv.evento = (n, x) => { if (/^llamada/.test(n)) window.LL.push([n, x]); else window._ev(n, x); }")
+    r = await p.js("Jv.nat('despierto', { llamadas: true }).then((x) => x.llamadas, (e) => e.message)")
+    bien("avisar llamadas se enciende", r is True, r)
+    estado = lambda: "RINGING" if "mCallState=1" in (d := adb("shell", "dumpsys", "telephony.registry")) else "HABLANDO" if "mCallState=2" in d else "LIBRE"      # noqa: E731
+    adb("emu", "gsm", "call", "3001112233", check=False)
+    for _ in range(20):
+        await asyncio.sleep(1)
+        if await p.js("window.LL.length"):
+            break
+    r = await p.js("JSON.stringify(window.LL)")
+    bien("se entera de la llamada", "llamada" in r and "de" in r, r)
+    r = await p.js("Jv.nat('llamada', { haz: 'contesta' }).then(() => 'ok', (e) => e.message)")
+    await asyncio.sleep(3)
+    bien("la contesta", estado() == "HABLANDO", (r, estado()))
+    r = await p.js("Jv.nat('llamada', { haz: 'cuelga' }).then(() => 'ok', (e) => e.message)")
+    await asyncio.sleep(3)
+    bien("la cuelga", estado() == "LIBRE", (r, estado()))
+    adb("emu", "gsm", "call", "3001112244", check=False)
+    await asyncio.sleep(6)
+    r = await p.js("Jv.nat('llamada', { haz: 'rechaza' }).then(() => 'ok', (e) => e.message)")
+    await asyncio.sleep(3)
+    bien("la rechaza", estado() == "LIBRE", (r, estado()))
+    adb("emu", "gsm", "cancel", "3001112244", check=False)
+    await p.js("Jv.evento = window._ev; Jv.nat('despierto', { llamadas: false })")
+    volver()
+    # un recordatorio por lugar: llega de verdad al sitio
+    adb("emu", "geo", "fix", "-76.5320", "3.4516", check=False)
+    await p.js("Jv.nat('seguir', { on: true })")
+    await asyncio.sleep(4)
+    r = await p.pide("guarda este lugar como mi casa")
+    bien("guarda un lugar", "Guardé tu casa" in r, r)
+    r = await p.js("Jv.nat('lugar', { haz: 'poner', id: 'gprueba', texto: 'Entregar las notas', lugar: 'el colegio', lat: 3.4700, lon: -76.5320, radio: 150, sale: false, dentro: false }).then(() => 'ok', (e) => e.message)")
+    bien("anota un recordatorio por lugar", r == "ok", r)
+    llego = False
+    for k in range(40):
+        adb("emu", "geo", "fix", "-76.5320", f"{3.4700 + (k % 3) * 0.00005:.5f}", check=False)
+        await asyncio.sleep(3)
+        if "Entregar las notas" in n():
+            llego = True
+            break
+    bien("avisa al llegar", llego, f"{k * 3} s")
+    r = await p.js("Jv.nat('lugar', { haz: 'ver' }).then((l) => l.length)")
+    bien("y no lo repite", r == 0 if llego else True, r)
+    await p.js("Jv.nat('seguir', { on: false })")
+    r = await p.js("Jv.nat('carro', {}).then((x) => JSON.stringify(x))")
+    bien("mira el Bluetooth sin pedir permiso", "conectados" in r, r)
+    # la cámara, para los ojos en vivo
+    r = await p.js("""Jv.nat('ojos', { on: true }).then(() => navigator.mediaDevices.getUserMedia({ video: true })).then((s) => { const t = s.getVideoTracks()[0], x = t.getSettings(); t.stop(); return 'ok ' + x.width; }, (e) => e.name + ' ' + e.message)""")
+    bien("abre la cámara dentro de la app", r.startswith("ok"), r)
+    await p.js("Jv.nat('ojos', { on: false })")
+    r = await p.js("navigator.mediaDevices.getUserMedia({ video: true }).then((s) => { s.getTracks().forEach((t) => t.stop()); return 'abrió'; }, (e) => e.name)")
+    bien("y cerrada no la presta", r == "NotAllowedError", r)
+    # la base de Colombia
+    r = await p.js("Promise.all(['co_senales', 'co_carriles'].map((f) => fetch('js/mapa/' + f + '.json').then((x) => x.ok ? x.json() : null, () => null))).then(([a, b]) => { if (!a || !b) return null; const t = Date.now(); Jv.base.pon(a, b); const q = Jv.base.cerca([-76.532, 3.4516], 2500), c = {}; q.puntos.forEach((x) => { c[x.k] = (c[x.k] || 0) + 1; }); return { f: a.f, casillas: Object.keys(a.c).length, cali: c, carriles: q.vias.length, giros: q.vias.filter((v) => v.giros).length, ms: Date.now() - t }; })")
+    if r is None:
+        print("aviso: este APK salió sin la base de Colombia")
+    else:
+        bien("la base de Colombia conoce el centro de Cali", r["casillas"] > 300 and r["cali"].get("sem", 0) > 20 and r["carriles"] > 50, json.dumps(r))
+    # un pedazo de Cali descargado, y el mapa en modo avión
+    try:
+        r = await p.js("(async () => { const b = Jv.red.zona([-76.532, 3.4516], null, .011), c = { n: 'Centro', b, ok: [], t: 0 }; await Jv.copiloto.baja2(c); return [c.t > 0, c.ok.length, Math.round(await Jv.nat('mapaOcupa') / 1024)]; })()")
+    except (RuntimeError, asyncio.TimeoutError) as e:
+        r = [False, str(e)[:120]]
+    if not r[0]:
+        print("aviso: no se pudo descargar el pedazo de Cali:", r, await p.js("document.querySelector('#chat').innerText.slice(-200)"))
+        return
+    bien("descarga un pedazo de Cali", r[2] > 200, f"{r} KB")
+    adb("shell", "cmd", "connectivity", "airplane-mode", "enable", check=False)
+    try:
+        await asyncio.sleep(6)
+        r = await p.js("navigator.onLine")
+        print("aviso: con internet en modo avión ·", r)
+        await p.js("Jv.nat('ubicacion').catch(() => 0)")
+        r = await p.js("Jv.nuevo.hacer({ hacer: 'mapa', punto: { n: 'Prueba', dir: '', p: [-76.5260, 3.4570] }, modo: 'carro' })")
+        await asyncio.sleep(12)
+        r = await p.js("(() => { const m = Jv.nuevo.mapa, r = m._E.rutas[0]; return r ? [!!r.local, Math.round(r.m), r.man.map((x) => x.texto).slice(0, 4), m._mapa.queryRenderedFeatures().length] : ['sin ruta', document.querySelector('#mapa').contentDocument.querySelector('#hoja').innerText]; })()")
+        captura("t14-modo-avion")
+        bien("en modo avión traza la ruta y dibuja el mapa", r[0] is True and r[1] > 300 and r[3] > 20, r)
+    finally:
+        adb("shell", "cmd", "connectivity", "airplane-mode", "disable", check=False)
+        await p.js("Jv.mapaCierra()")
+        await asyncio.sleep(6)
+
+
 async def nuevas(p, bien):
     """Los poderes de la 2.0 y la 2.1, en un Android de verdad."""
     volver()
@@ -265,6 +355,7 @@ async def nuevas(p, bien):
     await p.js("Jv.nuevo.mapa.termina()")
     await p.js("Jv.mapaCierra()")
     await p.js("document.querySelector('#dlg').open && document.querySelector('#dlg').close()")
+    await copiloto(p, bien, n)
     bien("nada se cayó", "FATAL EXCEPTION" not in adb("logcat", "-d", "*:E", check=False))
 
 
