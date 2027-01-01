@@ -142,6 +142,8 @@
   di("(?:abre|muestra(?:me)?|pon|activa)? ?(?:el |mi )?(?:mapa|modo gps|gps|donde estoy)", async (c, m) => /\bgps\b/.test(m[0]) && /activa$/.test(m[0]) ? null : ({ hacer: "mapa" }));
   di("(?:(?:busca(?:me)?|muestra(?:me)?|donde hay|encuentra|hay|cual es|donde (?:esta|queda)|llevame a|dime) )?(?:(?:una?|el|la|los|las|alguna?) )?(.+?) (?:cerca(?:na|no|nas|nos)?(?: (?:de )?(?:aqui|mi|a mi|por aqui))?|mas cercan[oa]s?|por aqui)", async (c, m, g) => { const k = Jv.gps.lugar(g(1)); return k ? { hacer: "mapa", cerca: k, ya: /llevame/.test(m[0]) } : null; });
   di("(?:termina|cancela|para|deten|quita|cierra) (?:el viaje|la ruta|la navegacion|el gps|el mapa|de guiarme)", async () => ({ hacer: "finMapa" }));
+  di("(?:simula|simulame|haz una simulacion de[l]?) (?:el |la |este )?(?:viaje|ruta|recorrido)", async () => ({ hacer: "mapa", simula: 1 }));
+  di("(?:empieza|inicia|arranca|comienza|empecemos) (?:el |la )?(?:viaje|ruta|navegacion|recorrido)", async () => ({ hacer: "mapa", empieza: 1 }));
   di("(?:cuanto (?:falta|me falta|me demoro|nos falta)(?: para llegar)?|a que hora (?:llego|llegamos))", async () => ({ hacer: "falta" }));
 
   // ------------------------------------------------------------------ luces y enchufes

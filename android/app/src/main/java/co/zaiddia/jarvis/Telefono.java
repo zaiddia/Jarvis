@@ -99,12 +99,26 @@ final class Telefono {
             case "evento": return evento(a, p, d);
             case "archivo": return archivo(a, d);
             case "sonar": { byte[] b = Base64.decode(d.getString("b64"), Base64.DEFAULT); int hz = d.optInt("hz", 24000); a.runOnUiThread(() -> p.voz().sonar(b, hz)); return true; }
+            case "leeMapa": { java.io.File f = calles(a, d.getString("k")); if (!f.exists()) return null; try (java.io.InputStream in = new java.io.FileInputStream(f)) { return new JSONObject().put("t", f.lastModified()).put("txt", new String(Red.todo(in, 8_000_000), java.nio.charset.StandardCharsets.UTF_8)); } }
+            case "guardaMapa": {                              // las calles ya vistas quedan en el celular: la próxima vez salen al instante y sin internet
+                java.io.File f = calles(a, d.getString("k"));
+                java.io.File[] l = f.getParentFile().listFiles();
+                if (l != null && l.length > 160) { java.util.Arrays.sort(l, java.util.Comparator.comparingLong(java.io.File::lastModified)); for (int i = 0; i < 40; i++) if (!l[i].delete()) break; }
+                try (OutputStream o = new java.io.FileOutputStream(f)) { o.write(d.getString("txt").getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+                return true;
+            }
             case "pip": a.runOnUiThread(() -> { try { android.media.ToneGenerator g = new android.media.ToneGenerator(AudioManager.STREAM_MUSIC, 45); g.startTone(d.optBoolean("baja") ? android.media.ToneGenerator.TONE_PROP_NACK : android.media.ToneGenerator.TONE_PROP_BEEP, 90); a.luego(g::release, 400); } catch (RuntimeException e) { /* sin sonido libre */ } }); return true;
             case "tono": a.runOnUiThread(() -> p.voz().tono((float) d.optDouble("tono", 1), (float) d.optDouble("ritmo", 1))); return true;
             default: return NADA;
         }
     }
 
+    private static java.io.File calles(Motor a, String k) throws IOException {
+        if (!k.matches("[-\\w]{1,40}")) throw new IOException("Ese pedazo de mapa no existe.");
+        java.io.File c = new java.io.File(a.getCacheDir(), "calles");
+        if (!c.isDirectory() && !c.mkdirs()) throw new IOException("No hay espacio para el mapa.");
+        return new java.io.File(c, k + ".json");
+    }
     private static String permiso(String x) throws IOException {
         return switch (x) {
             case "microfono" -> Manifest.permission.RECORD_AUDIO;

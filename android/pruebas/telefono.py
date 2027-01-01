@@ -252,6 +252,17 @@ async def nuevas(p, bien):
     print("aviso: destino ·", r2)
     if r and not r[1]:
         print("aviso: no llegó la ruta (el buscador o el servicio de rutas no respondió)")
+    # la ciudad en 3D con calles de verdad (sin tarjeta gráfica va despacio: solo se mira que aparezca)
+    await p.js("Jv.nuevo.mapa.pide({ simula: 1 })")
+    r3 = None
+    for _ in range(14):
+        await asyncio.sleep(5)
+        r3 = await p.js("(() => { const m = Jv.nuevo.mapa, e = m._esc; return e && e.E.S ? [e.cuenta(), e.E.S.asfalto.length, e.E.S.postes.length, m._E.completa, Math.round(m._cam.s), m._E.ahorro || false] : null; })()")
+        if r3 and r3[0]["puesto"] and r3[1] > 3 and r3[4] > 20 and r3[3]:
+            break
+    captura("t13-viaje3d")
+    bien("la ciudad en 3D se arma y el carro avanza", bool(r3) and bool(r3[0]["puesto"]) and r3[1] > 3 and r3[4] > 5, r3)
+    await p.js("Jv.nuevo.mapa.termina()")
     await p.js("Jv.mapaCierra()")
     await p.js("document.querySelector('#dlg').open && document.querySelector('#dlg').close()")
     bien("nada se cayó", "FATAL EXCEPTION" not in adb("logcat", "-d", "*:E", check=False))

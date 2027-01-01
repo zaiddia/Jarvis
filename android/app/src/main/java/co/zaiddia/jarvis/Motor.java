@@ -30,7 +30,7 @@ import java.util.Map;
  */
 final class Motor extends ContextWrapper {
     static final String CASA = "https://jarvis.local/";
-    private static final Map<String, String> TIPOS = Map.of("html", "text/html", "js", "text/javascript", "css", "text/css", "txt", "text/plain");
+    private static final Map<String, String> TIPOS = Map.of("html", "text/html", "js", "text/javascript", "css", "text/css", "txt", "text/plain", "glb", "model/gltf-binary");
     @SuppressLint("StaticFieldLeak")                     // guarda el contexto de la aplicación, no el de una pantalla
     private static Motor uno;
 

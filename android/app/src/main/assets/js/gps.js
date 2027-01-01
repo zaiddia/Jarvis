@@ -49,14 +49,17 @@
       t.legs[0].steps.forEach((p) => {
         const m = p.maneuver, l = LADO[m.modifier] || LADO.straight, n = p.name || p.ref || "", en = n ? " por " + n : ""; if (n) c[n] = (c[n] || 0) + p.distance;
         while (k < s.length - 1 && s[k] < ac * (s[s.length - 1] / (t.distance || 1)) - 1) k++;
-        const x = m.type === "depart" ? ["Arranca" + en, "recto"] : m.type === "arrive" ? ["Llegaste a tu destino", "fin"] : /roundabout|rotary/.test(m.type) ? [`En la glorieta toma la ${ORD[m.exit] || m.exit + "ª"} salida${en}`, "glorieta"] : m.type === "new name" && m.modifier === "straight" ? null : [l[0][0].toUpperCase() + l[0].slice(1) + en, l[1]];
-        if (x) r.man.push({ i: m.type === "arrive" ? r.geo.length - 1 : k, flecha: x[1], texto: x[0] + ".", antes: x[0] + ".", ya: x[0] + ".", luego: "", calle: n, salida: m.exit || 0, seg: p.duration });
+        if (m.instruction && m.type !== "arrive") m.dicho = m.instruction.replace(/\.$/, ""); const x = m.dicho && m.type === "depart" ? [m.dicho, "recto"] : m.dicho && !/new name/.test(m.type) ? [m.dicho, /roundabout|rotary/.test(m.type) ? "glorieta" : l[1]] : m.type === "depart" ? ["Arranca" + en, "recto"] : m.type === "arrive" ? ["Llegaste a tu destino", "fin"] : /roundabout|rotary/.test(m.type) ? [`En la glorieta toma la ${ORD[m.exit] || m.exit + "ª"} salida${en}`, "glorieta"] : m.type === "new name" && m.modifier === "straight" ? null : [l[0][0].toUpperCase() + l[0].slice(1) + en, l[1]];
+        if (x) r.man.push({ i: m.type === "arrive" ? r.geo.length - 1 : k, flecha: x[1], texto: x[0] + ".", antes: x[0] + ".", ya: x[0] + ".", luego: "", calle: n, salida: m.exit || 0, seg: p.duration, carr: (((p.intersections || [])[0] || {}).lanes || []).length > 1 ? p.intersections[0].lanes.map((q) => ({ dir: q.indications || [], sirve: !!q.valid })) : null });
         ac += p.distance; sm.push(ac);
       });
       r.por = Object.keys(c).sort((a, b) => c[b] - c[a])[0] || "";
-      return termina(r);
+      termina(r); const an = t.legs[0].annotation || {}; if (an.maxspeed) { r.lims = []; an.maxspeed.forEach((q, i) => { const max = q.speed && q.unit !== "mph" ? q.speed : 0, u = r.lims[r.lims.length - 1]; if (u && u.max === max) u.b = r.s[i + 1]; else r.lims.push({ a: r.s[i], b: r.s[i + 1], max }); }); }
+      if (an.congestion) { r.traf = []; an.congestion.forEach((q, i) => { const k = { moderate: 1, heavy: 2, severe: 3 }[q] || 0, u = r.traf[r.traf.length - 1]; if (u && u.k === k) u.b = r.s[i + 1]; else r.traf.push({ a: r.s[i], b: r.s[i + 1], k }); }); } return r;
     });
   }
+  /** Con una clave propia de Mapbox: rutas con el tráfico de este momento. */
+  const urlMapbox = (de, a, modo, tk, sin) => `https://api.mapbox.com/directions/v5/mapbox/${modo === "pie" ? "walking" : modo === "bici" ? "cycling" : "driving-traffic"}/${de.map((x) => x.toFixed(6))};${a.map((x) => x.toFixed(6))}?alternatives=true&geometries=polyline6&overview=full&steps=true&language=es${modo === "pie" || modo === "bici" ? "" : "&annotations=maxspeed,congestion" + (sin ? "&exclude=toll" : "")}&access_token=${encodeURIComponent(tk)}`;
 
   // ------------------------------------------------------------------ dónde va
   /** El punto de la ruta más cercano, buscando cerca del último conocido (así no salta a una calle paralela ni a la vuelta). */
@@ -99,8 +102,12 @@
 
   // ------------------------------------------------------------------ lo que hay en la vía
   /** Cámaras de velocidad y semáforos sobre la ruta (datos libres de OpenStreetMap). */
-  function pideVia(r) { const g = []; for (let s = 0; s <= Math.min(r.m, 60000); s += Math.max(300, r.m / 120)) g.push(en(r, s).p); const l = g.map((p) => `${p[1].toFixed(5)},${p[0].toFixed(5)}`).join(","); return `[out:json][timeout:20];node(around:35,${l})["highway"="speed_camera"];out 80;`; }
-  function camaras(r, j) { const o = []; (j.elements || []).forEach((e) => { const c = cerca(r, [e.lon, e.lat]); if (c.d < 35) o.push({ s: c.s, p: [e.lon, e.lat], max: parseInt((e.tags || {}).maxspeed, 10) || 0 }); }); return o.sort((a, b) => a.s - b.s); }
+  function pideVia(r) { const g = []; for (let s = 0; s <= Math.min(r.m, 60000); s += Math.max(300, r.m / 120)) g.push(en(r, s).p); const l = g.map((p) => `${p[1].toFixed(5)},${p[0].toFixed(5)}`).join(","); return `[out:json][timeout:20];(node(around:35,${l})["highway"="speed_camera"];node(around:30,${l})["barrier"="toll_booth"];node(around:20,${l})["railway"="level_crossing"];);out 120;`; }
+  function camaras(r, j) { const o = []; (j.elements || []).forEach((e) => { const c = cerca(r, [e.lon, e.lat]); const t = e.tags || {}, k = t.barrier ? "peaje" : t.railway ? "tren" : "cam"; if (c.d < (k === "tren" ? 12 : 35) && !o.some((x) => x.k === k && Math.abs(x.s - c.s) < (k === "cam" ? 60 : 250))) o.push({ k, s: c.s, p: [e.lon, e.lat], nom: t.name || "", max: parseInt(t.maxspeed, 10) || 0 }); }); return o.sort((a, b) => a.s - b.s); }
+  /** Qué decir de lo que viene en la vía y con cuánta anticipación. */
+  const avisoVia = (x, a) => x.k === "peaje" ? `Peaje${x.nom ? " " + x.nom.replace(/^peaje\s+/i, "") : ""} en ${metros(a)}.` : x.k === "tren" ? `Cruce de tren en ${metros(a)}. Mira a los dos lados.` : `Cámara de velocidad en ${metros(a)}${x.max ? `, máximo ${x.max}` : ""}.`;
+  /** Las vías con carriles pintados antes de cada giro. */
+  function pideCarriles(r) { const l = r.man.filter((m) => m.s > 40 && m.flecha !== "fin").slice(0, 30).map((m) => en(r, m.s - 25).p); return l.length ? `[out:json][timeout:15];(${l.map((p) => `way(around:14,${p[1].toFixed(5)},${p[0].toFixed(5)})["turn:lanes"];`).join("")});out tags geom;` : ""; }
   /** Los límites de velocidad por tramo, de Valhalla (solo donde el mapa los conoce). */
   function pideLimites(r) { const pts = []; for (let s = 0; s < Math.min(r.m, 150000); s += Math.max(80, r.m / 900)) { const p = en(r, s).p; pts.push({ lon: +p[0].toFixed(6), lat: +p[1].toFixed(6) }); } return { shape: pts, costing: "auto", shape_match: "map_snap", filters: { attributes: ["edge.speed_limit", "edge.length", "edge.lane_count"], action: "include" } }; }
   function limites(j) { const o = []; let s = 0; (j.edges || []).forEach((e) => { const k = e.speed_limit > 0 && e.speed_limit < 200 ? e.speed_limit : 0; o.push({ a: s, b: s += (e.length || 0) * 1000, max: k }); }); return o; }
@@ -119,17 +126,5 @@
     return o.filter((x) => x.n).map((x) => Object.assign(x, { d: p ? dist(p, x.p) : 0 }));
   }
 
-  // ------------------------------------------------------------------ el vehículo en 3D: cajas giradas según el rumbo
-  const caja = (x1, x2, y1, y2, z1, z2, c) => ({ x1, x2, y1, y2, z1, z2, c });
-  const VEH = {
-    carro: (c) => [caja(-.95, .95, -2.2, 2.2, .35, .95, c), caja(-.82, .82, -1.35, .75, .95, 1.5, "#16222e"), caja(-.74, .74, -1.2, .55, 1.5, 1.58, c), caja(-.9, -.5, 2.16, 2.26, .6, .8, "#fff6cf"), caja(.5, .9, 2.16, 2.26, .6, .8, "#fff6cf"), caja(-.9, -.45, -2.26, -2.16, .62, .82, "#ff3b30"), caja(.45, .9, -2.26, -2.16, .62, .82, "#ff3b30"),
-      ...[[-1, 1.35], [-1, -1.35], [.78, 1.35], [.78, -1.35]].map((w) => caja(w[0], w[0] + .22, w[1] - .34, w[1] + .34, 0, .66, "#0b0e12"))],
-    moto: (c) => [caja(-.1, .1, .5, 1.1, 0, .6, "#0b0e12"), caja(-.1, .1, -1.1, -.5, 0, .6, "#0b0e12"), caja(-.18, .18, -.7, .7, .45, .95, c), caja(-.42, .42, .45, .55, 1, 1.08, "#cfd8e3"), caja(-.24, .24, -.45, .05, .95, 1.55, "#22344a"), caja(-.15, .15, -.3, .02, 1.55, 1.85, c), caja(-.1, .1, 1.05, 1.15, .7, .85, "#fff6cf")],
-    bici: (c) => [caja(-.05, .05, .4, 1, 0, .6, "#0b0e12"), caja(-.05, .05, -1, -.4, 0, .6, "#0b0e12"), caja(-.06, .06, -.6, .6, .5, .62, c), caja(-.3, .3, .5, .56, .9, .96, "#cfd8e3"), caja(-.2, .2, -.35, .05, .85, 1.45, c), caja(-.13, .13, -.2, .06, 1.45, 1.72, "#e0b18c")],
-    pie: (c) => [caja(-.2, -.03, -.1, .1, 0, .8, "#22344a"), caja(.03, .2, -.1, .1, 0, .8, "#22344a"), caja(-.24, .24, -.13, .13, .8, 1.4, c), caja(-.12, .12, -.12, .12, 1.42, 1.7, "#e0b18c")],
-  };
-  function vehiculo(modo, p, h, k, color) {
-    return { type: "FeatureCollection", features: VEH[modo](color || "#2fa8ff").map((b) => ({ type: "Feature", properties: { c: b.c, z1: b.z1 * k, z2: b.z2 * k }, geometry: { type: "Polygon", coordinates: [[[b.x1, b.y1], [b.x2, b.y1], [b.x2, b.y2], [b.x1, b.y2], [b.x1, b.y1]].map((q) => mueve(p, q[0] * k, q[1] * k, h))] } })) };
-  }
-  Jv.gps = { MODOS, dist, rumbo, giro, mueve, poli, medir, metros, minutos, urlRuta, urlRuta2, leerRuta, leerRuta2, cerca, en, viaje, pideVia, camaras, pideLimites, limites, limite, LUGARES, lugar, pideLugares, leerLugares, urlBusca, urlBusca2, leerBusca, vehiculo };
+  Jv.gps = { MODOS, dist, rumbo, giro, mueve, poli, medir, metros, minutos, urlRuta, urlRuta2, leerRuta, leerRuta2, cerca, en, viaje, pideVia, camaras, pideLimites, limites, limite, LUGARES, lugar, pideLugares, leerLugares, urlBusca, urlBusca2, leerBusca, avisoVia, pideCarriles, urlMapbox };
 })(typeof window !== "undefined" ? window : globalThis);

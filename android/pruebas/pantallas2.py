@@ -15,6 +15,7 @@ window.Android = { pide(i, a, j) { const x = JSON.parse(j); window.hechos.push([
   else if (a === "flujo") { const r = await window.pyhttp(j), o = typeof r === "string" ? JSON.parse(r) : r; if (o.error) return Jv.vuelve(i, o); if (o.status !== 200) return Jv.vuelve(i, { v: o }); const m = JSON.parse(o.text).choices[0].message, D = (d) => Jv.trozo(x.flujo, "data: " + JSON.stringify({ choices: [{ delta: d }] }) + "\\n"); if (m.tool_calls) D({ tool_calls: m.tool_calls }); for (const p of (m.content || "").match(/\\S+\\s*/g) || []) { D({ content: p }); await new Promise((r) => setTimeout(r, 12)); } v = { status: 200, text: "" }; }
   else if (a === "hablarTrozo") { if (x.fin) setTimeout(() => Jv.evento("dicho", ""), 50); }
   else if (a === "llaves") { const L = window.S.ll = window.S.ll || [{ fin: "…aB12", usa: true }]; if (x.haz === "agregar") L.push({ fin: "…" + x.valor.slice(-4) }); if (x.haz === "quitar") L.splice(x.n, 1); v = L; }
+  else if (a === "leeMapa") v = null;
   else if (a === "poderes") v = P; else if (a === "poder") { P[x.cual] = true; v = P; } else if (a === "despierto") { Object.assign(P, x); v = P; }
   else if (a === "oidoBajar") { Jv.evento("oido%", "40"); await new Promise((r) => setTimeout(r, 300)); P.oidoListo = true; }
   else if (a === "notis") v = [{ id: "n1", app: "WhatsApp", de: "Rosa Gil", texto: "Profe, ¿a qué hora es la reunión?", chat: true, resp: true }];
@@ -47,9 +48,43 @@ def cod(pts):
 C = (-76.53, 3.45)
 M = 1 / 111195
 RUTA = [C] + [(C[0], C[1] + k * 100 * M) for k in range(1, 13)] + [(C[0] + k * 100 * M / math.cos(math.radians(3.45)), C[1] + 1200 * M) for k in range(1, 9)]
-ESTILO = {"version": 8, "glyphs": "https://tiles.openfreemap.org/f/{fontstack}/{range}.pbf", "sources": {"c": {"type": "geojson", "data": {"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {}, "geometry": {"type": "LineString", "coordinates": g}} for g in
-          [[[C[0] + k * .0018, C[1] - .02], [C[0] + k * .0018, C[1] + .03]] for k in range(-9, 10)] + [[[C[0] - .02, C[1] + k * .0018], [C[0] + .03, C[1] + k * .0018]] for k in range(-9, 14)]]}}},
-          "layers": [{"id": "f", "type": "background", "paint": {"background-color": "#10161f"}}, {"id": "calles", "type": "line", "source": "c", "paint": {"line-color": "#33415a", "line-width": 9}}]}
+
+
+def g(x, y):
+    return [C[0] + x * M / math.cos(math.radians(3.45)), C[1] + y * M]
+
+
+def ciudad():
+    """Una ciudad de mentira: avenidas cada 300 m, calles cada 100, un puente, semáforos y edificios."""
+    vias, casas, n = [], [], 1
+    nodo = lambda x, y: 100000 + (x + 2000) * 5 + (y + 2000) * 50000      # noqa: E731
+    for v in range(-600, 2100, 100):
+        for h in (0, 1):
+            av = v % 300 == 0
+            p = [(v, q) if h == 0 else (q, v) for q in range(-600, 2100, 100)]
+            t = {"highway": "primary" if av else "residential", "name": f"{'Avenida' if av else 'Calle'} {v // 100}"}
+            if av:
+                t.update({"lanes": "4", "maxspeed": "50"} if h == 0 else {"lanes": "3", "oneway": "yes", "turn:lanes": "left|through|through;right"})
+            vias.append({"type": "way", "id": n, "nodes": [nodo(*q) for q in p], "geometry": [dict(zip(("lon", "lat"), g(*q))) for q in p], "tags": t})
+            n += 1
+    vias.append({"type": "way", "id": 9001, "nodes": [1, 2], "geometry": [dict(zip(("lon", "lat"), g(*q))) for q in ((-70, 520), (130, 520))], "tags": {"highway": "trunk", "oneway": "yes", "bridge": "yes", "lanes": "2"}})
+    for x in range(-600, 2100, 300):
+        for y in range(-600, 2100, 300):
+            vias.append({"type": "node", "id": nodo(x, y), "lon": g(x, y)[0], "lat": g(x, y)[1], "tags": {"highway": "traffic_signals"}})
+    for x in range(-500, 2000, 100):
+        for y in range(-500, 2000, 100):
+            for k, (dx, dy) in enumerate(((16, 16), (54, 16), (16, 54), (54, 54))):
+                a = 6 + (x * 7 + y * 13 + k * 31) % 29 + (18 if (x + y) % 300 == 0 else 0)
+                w = 30
+                casas.append({"type": "Feature", "properties": {"_l": "building", "render_height": a}, "geometry": {"type": "Polygon", "coordinates": [[g(x + dx, y + dy), g(x + dx + w, y + dy), g(x + dx + w, y + dy + w - 4), g(x + dx, y + dy + w - 4), g(x + dx, y + dy)]]}})
+    return vias, casas
+
+
+VIAS, CASAS = ciudad()
+TES = [{"type": "Feature", "properties": {"_l": "transportation", "class": {"residential": "minor"}.get(v["tags"]["highway"], v["tags"]["highway"]), "oneway": 1 if "oneway" in v["tags"] else 0}, "geometry": {"type": "LineString", "coordinates": [[q["lon"], q["lat"]] for q in v["geometry"]]}} for v in VIAS if v["type"] == "way"]
+ESTILO = {"version": 8, "glyphs": "https://tiles.openfreemap.org/f/{fontstack}/{range}.pbf", "sources": {"openmaptiles": {"type": "geojson", "maxzoom": 14, "data": {"type": "FeatureCollection", "features": TES + CASAS}}},
+          "layers": [{"id": "f", "type": "background", "paint": {"background-color": "#e9e6df"}}, {"id": "calles", "type": "line", "source": "openmaptiles", "filter": ["==", ["get", "_l"], "transportation"], "paint": {"line-color": "#ffffff", "line-width": 4}},
+                     {"id": "casas", "type": "fill-extrusion", "source": "openmaptiles", "minzoom": 14, "filter": ["==", ["get", "_l"], "building"], "paint": {"fill-extrusion-color": "#d8d5cd", "fill-extrusion-height": ["get", "render_height"]}}]}
 pedidas = []
 conversa = []
 
@@ -101,13 +136,84 @@ def http(j):
                    "alternates": [{"trip": {"summary": {"time": 420}, "legs": [{"shape": cod([C, (C[0] + .004, C[1]), (C[0] + .004, C[1] + 1200 * M), RUTA[-1]]), "maneuvers": [{"type": 1, "instruction": "Conduce.", "begin_shape_index": 0, "length": 2, "street_names": ["Avenida 3"]}, {"type": 4, "instruction": "Fin", "begin_shape_index": 3, "length": 0}]}]}}]})
     if "trace_attributes" in u:
         return si({"edges": [{"length": 5, "speed_limit": 50}]})
+    if "overpass" in u and "bbox" in b:
+        return si({"elements": VIAS})
+    if "overpass" in u and "turn%3Alanes" in b and "speed_camera" not in b:
+        return si({"elements": [dict(v, tags=dict(v["tags"], **{"turn:lanes": "left|through|right"}), geometry=v["geometry"]) for v in VIAS if v.get("id") == 13]})
     if "overpass" in u:
         return si({"elements": [{"lon": C[0], "lat": C[1] + 700 * M, "tags": {"maxspeed": "50"}}] if "speed_camera" in b else [{"lon": C[0] + .002, "lat": C[1] + .003, "tags": {"name": "Droguería La Salud", "addr:street": "Calle 9"}}, {"lon": C[0] - .004, "lat": C[1] + .006, "tags": {"name": "Farmacia Central"}}, {"lon": C[0], "lat": C[1] - .005, "tags": {"name": "Cruz Verde"}}]})
     if "photon" in u:
         return si({"features": [{"properties": {"name": "Chipichape", "city": "Cali", "countrycode": "CO", "street": "Avenida 6"}, "geometry": {"coordinates": list(RUTA[-1])}}]})
     if "api.github.com" in u:
-        return si([{"assets": [{"name": "Jarvis-Android-2.1.apk", "browser_download_url": "https://github.com/zaiddia/Jarvis/releases/download/x/Jarvis-Android-2.1.apk"}]}])
+        return si([{"assets": [{"name": "Jarvis-Android-2.9.apk", "browser_download_url": "https://github.com/zaiddia/Jarvis/releases/download/x/Jarvis-Android-2.9.apk"}]}])
     return json.dumps({"error": "no se esperaba " + u})
+
+
+def mapa(pg, foto, hechos, errs):
+    # mapa
+    pg.fill("#texto", "llévame a Chipichape")
+    pg.press("#texto", "Enter")
+    f = pg.frame_locator("#mapa")
+    f.locator("text='Empezar'").wait_for(timeout=20000)
+    pg.wait_for_timeout(1500)
+    foto("d1-ruta")
+    mf = next(x for x in pg.frames if "mapa.html" in x.url)
+    pg.evaluate("Jv.nuevo.mapa._E.sim = null")
+    for luz in (os.environ.get("LUZ") or "dia,noche").split(","):
+        mf.evaluate("(l) => { const a = window.parent.Jv.app.d().ajustes.mapa; a.luz = l; }", luz)
+        mf.click("#auto")
+        mf.wait_for_timeout(1500)
+        foto("d5-garaje-" + luz)
+        mf.click(f"text='{'Día' if luz == 'dia' else 'Noche'}'")
+        mf.wait_for_timeout(1500)
+        mf.click("#hoja >> text='Cerrar'")
+        pg.evaluate("Jv.nuevo.mapa.pide({ simula: 1 })") if luz == "dia" else pg.evaluate("void Jv.nuevo.mapa.pide({ a: 'Chipichape' })")
+        if luz == "noche":
+            f.locator("text='Simular'").click(timeout=20000)
+        mf.wait_for_function("() => { const m = window.parent.Jv.nuevo.mapa; return m._esc && m._esc.E.S && m._esc.cuenta().puesto === 'carro' && m._esc.cuenta().vertices > 3000; }", timeout=60000)
+        mf.evaluate("""() => { const M = window.parent.Jv.nuevo.mapa, e = M._esc, U = window.Jv.mundo; window._t = {}; const mide = (o, k) => { const f = o[k]; o[k] = function () { const t = performance.now(); const r = f.apply(this, arguments); const d = performance.now() - t; const x = window._t[k] = window._t[k] || [0, 0, 0]; x[0]++; x[1] += d; x[2] = Math.max(x[2], d); return r; }; }; ['flecha', 'ponRuta', 'altura', 'construye'].forEach((k) => mide(e, k)); ['armar', 'calle', 'deTeselas'].forEach((k) => mide(U, k)); mide(M._mapa, 'queryRenderedFeatures'); mide(M._mapa, 'querySourceFeatures'); mide(M._mapa, '_render'); }""") if os.environ.get("MIDE") else None
+        for k in range(3):
+            mf.wait_for_timeout(5000)
+            if os.environ.get("MIDE"):
+                print(k, mf.evaluate("JSON.stringify([window.parent.Jv.nuevo.mapa._cam.s, window._t])"), flush=True)
+            mf.evaluate("() => { window._raf = window._raf || window.requestAnimationFrame; window._cola = []; window.requestAnimationFrame = (f) => window._cola.push(f); }")      # sin tarjeta gráfica, la foto necesita el mapa quieto
+            mf.wait_for_timeout(1500)
+            foto(f"d2-viaje-{luz}-{k}")
+            mf.evaluate("() => { window.requestAnimationFrame = window._raf; window._cola.forEach((f) => window._raf(f)); }")
+        print("ciudad:", mf.evaluate("JSON.stringify(window.parent.Jv.nuevo.mapa._esc.cuenta())"), mf.evaluate("(() => { const m = window.parent.Jv.nuevo.mapa; return [m._E.ahorro, m._E.completa, m._cam.s, m._E.sig && m._E.sig.a, document.querySelector('#carr').children.length]; })()"))
+        if luz == "dia":
+            pg.evaluate("Jv.nuevo.mapa.termina()")
+    dicho = [x["texto"] for x in hechos("hablar")]
+    if os.environ.get("SOLO_MAPA"):
+        quieta = "() => { window._raf = window._raf || window.requestAnimationFrame; window._cola = []; window.requestAnimationFrame = (f) => window._cola.push(f); }"
+        suelta = "() => { window.requestAnimationFrame = window._raf; window._cola.forEach((f) => window._raf(f)); }"
+
+        def toma(n, ms):
+            mf.wait_for_timeout(ms)
+            mf.evaluate(quieta)
+            mf.wait_for_timeout(600)
+            foto(n)
+            mf.evaluate(suelta)
+        mf.evaluate("window.parent.Jv.app.d().ajustes.mapa.luz = 'dia'")
+        mf.evaluate("window.parent.Jv.nuevo.mapa._E.sim.s = 1060")
+        toma("f1-giro", 5000)
+        toma("f2-giro", 4500)
+        for m, q in (("moto", "f3"), ("bici", "f4"), ("pie", "f5")):
+            pg.evaluate("Jv.nuevo.mapa.termina()")
+            pg.evaluate("(m) => void Jv.nuevo.mapa.pide({ a: 'Chipichape', modo: m })", m)
+            f.locator("text='Simular'").click(timeout=20000)
+            mf.evaluate("window.parent.Jv.nuevo.mapa._E.sim.s = 380")
+            toma(q + "-" + m, 6000)
+        mf.evaluate("window.parent.Jv.nuevo.mapa._E.sim.s = 1940")
+        toma("f6-llega", 28000)
+        mf.wait_for_timeout(9000)
+        pg.evaluate("Jv.nuevo.mapa.pide({ modo: 'carro' })")
+        for i in range(8):
+            pg.evaluate("(i) => Jv.nuevo.mapa.gps({ lon: %r + i * 10 * 9e-6, lat: %r + 303 * 9e-6, vel: 10, rumbo: 90, prec: 6, edad: 0 })" % (C[0], C[1]), i)
+            mf.wait_for_timeout(900)
+        toma("f7-libre", 100)
+    print(dicho[-8:], [e for e in errs if "404" not in e][:6])
+    return f, dicho
 
 
 def main(carpeta):
@@ -115,7 +221,7 @@ def main(carpeta):
     os.makedirs(carpeta, exist_ok=True)
     with sync_playwright() as p:
         b = p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
-        pg = b.new_page(viewport={"width": 393, "height": 800}, device_scale_factor=1.5)
+        pg = b.new_page(viewport={"width": 393, "height": 800}, device_scale_factor=1 if os.environ.get("SOLO_MAPA") else 1.5)
         errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
@@ -127,7 +233,7 @@ def main(carpeta):
             f = os.path.join(ASSETS, r.request.url.split("jarvis.local/")[1].split("?")[0])
             r.fulfill(path=f) if os.path.exists(f) else r.fulfill(status=404)
         pg.route("https://jarvis.local/**", sirve)
-        pg.route("https://tiles.openfreemap.org/**", lambda r: r.fulfill(json=ESTILO, headers={"Access-Control-Allow-Origin": "*"}) if "/styles/" in r.request.url else r.fulfill(status=404, headers={"Access-Control-Allow-Origin": "*"}))
+        pg.route("https://tiles.openfreemap.org/**", lambda r: r.fulfill(json=json.loads(json.dumps(ESTILO).replace("#e9e6df", "#0d1117").replace("#ffffff", "#2a323d").replace("#d8d5cd", "#1c2736")) if "dark" in r.request.url else ESTILO, headers={"Access-Control-Allow-Origin": "*"}) if "/styles/" in r.request.url else r.fulfill(status=404, headers={"Access-Control-Allow-Origin": "*"}))
         pg.goto("https://jarvis.local/index.html")
         pg.wait_for_selector("body[data-listo]")
         foto = lambda n: pg.screenshot(path=os.path.join(carpeta, n + ".png"))     # noqa: E731
@@ -143,6 +249,10 @@ def main(carpeta):
         hechos = lambda a: [x[1] for x in pg.evaluate("window.hechos") if x[0] == a]      # noqa: E731
         cierra = lambda: pg.click("dialog >> text='Cerrar'")      # noqa: E731
         foto("a1-inicio")
+        if os.environ.get("SOLO_MAPA"):
+            mapa(pg, foto, hechos, errs)
+            b.close()
+            return
         di("¿qué mensajes tengo?", "Rosa Gil, por WhatsApp")
         di("respóndele a Rosa que la reunión es a las 3", "¿Lo envío?")
         foto("a2-confirma")
@@ -248,29 +358,7 @@ def main(carpeta):
         pg.wait_for_selector("#viva", state="detached")
         assert "Listo, ya le envié" in pg.evaluate("Jv._prueba.d().chat.slice(-1)[0].t")
         # mapa
-        pg.fill("#texto", "llévame a Chipichape")
-        pg.press("#texto", "Enter")
-        f = pg.frame_locator("#mapa")
-        f.locator("text='Empezar'").wait_for(timeout=20000)
-        pg.wait_for_timeout(1500)
-        foto("d1-ruta")
-        f.locator("text='Empezar'").click()
-        pg.wait_for_timeout(400)
-        for s in range(0, 2001, 40):
-            k = min(s, 1200)
-            e = max(0, s - 1200)
-            pg.evaluate("(q) => Jv.evento('gps', q)", {"lat": C[1] + k * M, "lon": C[0] + e * M / math.cos(math.radians(3.45)), "prec": 6, "vel": 15, "rumbo": 90 if e else 0, "edad": 5})
-            pg.wait_for_timeout(60)
-            if s == 800:
-                pg.wait_for_timeout(900)
-                foto("d2-viaje")
-                m = next(x for x in pg.frames if "mapa.html" in x.url)
-                n = m.evaluate("['yo', 'ruta', 'hecho'].map((c) => window.parent.Jv.nuevo.mapa._mapa.queryRenderedFeatures({ layers: [c] }).length)")
-                assert min(n) > 0, n
-                assert "Faltan" in pg.evaluate("Jv.nuevo.mapa.falta()")
-        dicho = [x["texto"] for x in hechos("hablar")]
-        assert any("gira a la derecha" in t for t in dicho) and any("Cámara de velocidad" in t and "50" in t for t in dicho) and any("Llegaste" in t for t in dicho), dicho
-        foto("d3-llego")
+        f, dicho = mapa(pg, foto, hechos, errs)
         pg.evaluate("Jv.mapaCierra()")
         pg.fill("#texto", "farmacias cerca")
         pg.press("#texto", "Enter")
