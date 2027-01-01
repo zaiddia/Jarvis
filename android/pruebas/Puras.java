@@ -37,6 +37,10 @@ public final class Puras {
         int k = 0, pedazos = 0;
         while (!pu.abierta() && k < 10) { byte[][] t = pu.pasa(ruido.apply(4000, 100 + k++), 60); pedazos = t.length; }
         ve(k <= 2 && pedazos >= 3, "una voz encima sí lo interrumpe, en " + k * 60 + " ms y sin perder el comienzo (" + pedazos + ")");
+        String v = "a1\nb2, c3";                            // varias claves: la que se agota descansa y sigue la próxima
+        ve(Llaves.lista(v).size() == 3 && Llaves.activa(v, 1000).equals("a1") && Llaves.culpa(429, "") == 1 && Llaves.culpa(400, "API key not valid") == 2 && Llaves.culpa(400, "Invalid JSON") == 0 && Llaves.culpa(500, "") == 0, "reconoce cuándo es culpa de la clave");
+        ve(Llaves.castiga(v, "a1", 1, 1000) && Llaves.activa(v, 1001).equals("b2") && Llaves.castiga(v, "b2", 2, 1002) && Llaves.activa(v, 1003).equals("c3") && !Llaves.castiga(v, "c3", 1, 1004), "rota y avisa cuando se acaban todas");
+        ve(Llaves.activa(v, 1005).equals("a1") && Llaves.activa(v, 70_000).equals("a1") && !Llaves.descansa("c3", 70_000) && Llaves.descansa("b2", 70_000), "la que descansó vuelve a entrar");
         System.out.println("TODO BIEN");
     }
 }

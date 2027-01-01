@@ -102,6 +102,19 @@ final class Red {
         }
     }
 
+    /** Igual que pedir, pero si la clave se quedó sin cuota (o no sirve) y hay otra guardada, sigue con esa sin que se note. */
+    static JSONObject conLlaves(JSONObject d, JSONObject secretos, Linea l) throws Exception {
+        String clave = "", v = "";
+        JSONObject h = d.optJSONObject("headers");
+        if (h != null) for (Iterator<String> it = h.keys(); it.hasNext(); ) { Matcher m = HUECO.matcher(h.getString(it.next())); if (m.find() && m.group(1).startsWith("clave_") && secretos.optJSONObject(m.group(1)) != null) v = secretos.getJSONObject(m.group(1)).getString("v"); }
+        for (int n = Llaves.lista(v).size(); ; n--) {
+            clave = Llaves.activa(v, System.currentTimeMillis());
+            JSONObject r = pedir(d, secretos, l);
+            int c = d.optBoolean("aparte") || clave.isEmpty() || r.getInt("status") == 200 ? 0 : Llaves.culpa(r.getInt("status"), r.optString("text"));
+            if (c == 0 || !Llaves.castiga(v, clave, c, System.currentTimeMillis()) || n <= 1) return r;
+        }
+    }
+
     private static volatile long desfase;               // cuánto se adelanta el reloj del PC, en milisegundos
 
     /** Una petición al PC dentro de un sobre cifrado (AES-GCM). La llave sale del código del QR, que no viaja. */
@@ -142,7 +155,7 @@ final class Red {
             JSONObject s = secretos.optJSONObject(m.group(1));
             if (s == null) throw new IOException("Falta la clave.");
             if (!s.getString("h").equalsIgnoreCase(host)) throw new IOException("Esa clave no es para esa dirección.");
-            m.appendReplacement(sb, Matcher.quoteReplacement(s.getString("v")));
+            m.appendReplacement(sb, Matcher.quoteReplacement(m.group(1).startsWith("clave_") ? Llaves.activa(s.getString("v"), System.currentTimeMillis()) : s.getString("v")));
         }
         m.appendTail(sb);
         return sb.toString();

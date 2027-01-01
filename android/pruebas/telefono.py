@@ -140,7 +140,7 @@ def volver():
 
 
 async def nuevas(p, bien):
-    """Los poderes de la 2.0, en un Android de verdad."""
+    """Los poderes de la 2.0 y la 2.1, en un Android de verdad."""
     volver()
     n = lambda: adb("shell", "dumpsys", "notification", "--noredact")      # noqa: E731
     for q in ("SYSTEM_ALERT_WINDOW", "WRITE_SETTINGS", "PROJECT_MEDIA", "USE_FULL_SCREEN_INTENT"):
@@ -171,6 +171,11 @@ async def nuevas(p, bien):
     bien("una orden sencilla es inmediata", r < 400, f"{r} ms")
     await p.js("(async () => { await Jv.nat('hablarTrozo', {texto: 'Hola profe. ', nuevo: true}); await Jv.nat('hablarTrozo', {texto: 'Esto es una prueba.'}); await Jv.nat('hablarTrozo', {texto: '', fin: true}); })()")
     await asyncio.sleep(4)
+    await p.js("Jv.nat('secreto', {nombre: 'clave_gemini', valor: 'falsa-uno falsa-dos', host: 'generativelanguage.googleapis.com'})")
+    r = await p.js("Jv.nat('http', {url: 'https://generativelanguage.googleapis.com/v1beta/models', headers: {'x-goog-api-key': '{{clave_gemini}}'}}).then(async (x) => [x.status, await Jv.nat('llaves', {})])")
+    bien("prueba con las otras claves de Gemini", r[0] in (400, 403) and len(r[1]) == 2 and all(k["descansa"] for k in r[1]), r)
+    r = await p.error("Jv.nat('llaves', {haz: 'agregar', valor: 'clave-inventada'})")
+    bien("no guarda una clave que Google rechaza", "no aceptó" in r, r)
     # conversación en vivo y correo: llegan a Google de verdad y entienden el rechazo de una clave falsa
     await p.js("Jv.nat('secreto', {nombre: 'clave_gemini', valor: 'clave-falsa', host: 'generativelanguage.googleapis.com'})")
     await p.js("(() => { const e = Jv.evento; window.viv = []; Jv.evento = (n, x) => { if (n === 'vivo') window.viv.push(x); return e(n, x); }; return Jv.nat('vivo', {haz: 'empieza', modelos: ['gemini-3.8-live', 'gemini-4-live'], voz: 'Charon', sistema: 'hola', funciones: Jv.cerebro.paraGemini({voz: 1})}); })()")

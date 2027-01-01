@@ -14,6 +14,7 @@ window.Android = { pide(i, a, j) { const x = JSON.parse(j); window.hechos.push([
   else if (a === "http") { v = JSON.parse(await window.pyhttp(j)); if (v.error) return Jv.vuelve(i, v); }
   else if (a === "flujo") { const r = await window.pyhttp(j), o = typeof r === "string" ? JSON.parse(r) : r; if (o.error) return Jv.vuelve(i, o); if (o.status !== 200) return Jv.vuelve(i, { v: o }); const m = JSON.parse(o.text).choices[0].message, D = (d) => Jv.trozo(x.flujo, "data: " + JSON.stringify({ choices: [{ delta: d }] }) + "\\n"); if (m.tool_calls) D({ tool_calls: m.tool_calls }); for (const p of (m.content || "").match(/\\S+\\s*/g) || []) { D({ content: p }); await new Promise((r) => setTimeout(r, 12)); } v = { status: 200, text: "" }; }
   else if (a === "hablarTrozo") { if (x.fin) setTimeout(() => Jv.evento("dicho", ""), 50); }
+  else if (a === "llaves") { const L = window.S.ll = window.S.ll || [{ fin: "…aB12", usa: true }]; if (x.haz === "agregar") L.push({ fin: "…" + x.valor.slice(-4) }); if (x.haz === "quitar") L.splice(x.n, 1); v = L; }
   else if (a === "poderes") v = P; else if (a === "poder") { P[x.cual] = true; v = P; } else if (a === "despierto") { Object.assign(P, x); v = P; }
   else if (a === "oidoBajar") { Jv.evento("oido%", "40"); await new Promise((r) => setTimeout(r, 300)); P.oidoListo = true; }
   else if (a === "notis") v = [{ id: "n1", app: "WhatsApp", de: "Rosa Gil", texto: "Profe, ¿a qué hora es la reunión?", chat: true, resp: true }];
@@ -182,6 +183,12 @@ def main(carpeta):
         # ajustes
         pg.click("#nav [data-v=ajustes]")
         pg.wait_for_selector("#p-burbuja")
+        pg.select_option("#ia", "gemini")
+        pg.fill("#clave", "otra-clave-9xYz")
+        pg.click("text='Guardar y probar'")
+        pg.wait_for_selector("text=Clave 2, termina en …9xYz")
+        foto("b0-claves")
+        pg.select_option("#ia", "groq")
         pg.locator("#poderes").scroll_into_view_if_needed()
         foto("b1-poderes")
         pg.click("text='Bajar el oído'")

@@ -29,7 +29,8 @@ final class EnVivo {
     private static volatile EnVivo yo;
 
     private final Motor m;
-    private final String clave, voz, sistema;
+    private final String claves, voz, sistema;
+    private String clave;
     private final JSONArray modelos, funciones;
     private final java.util.ArrayDeque<byte[]> antes = new java.util.ArrayDeque<>();      // lo que se dijo mientras conectaba
     private final Puerta puerta = new Puerta();
@@ -46,12 +47,13 @@ final class EnVivo {
 
     private EnVivo(Motor m, String clave, JSONObject d) throws JSONException {
         this.m = m;
-        this.clave = clave;
+        claves = clave;
+        this.clave = Llaves.activa(claves, System.currentTimeMillis());
         modelos = d.getJSONArray("modelos");
         funciones = d.getJSONArray("funciones");
         voz = d.optString("voz", "Charon");
         sistema = d.getString("sistema");
-        if (!mango.isEmpty() && mangoDe.equals(modelos.getString(0) + voz) && System.currentTimeMillis() - mangoT < 90 * 60_000) retoma = mango;
+        if (!mango.isEmpty() && mangoDe.equals(modelos.getString(0) + voz + clave.hashCode()) && System.currentTimeMillis() - mangoT < 90 * 60_000) retoma = mango;
         byte[] u = Oido.tomaUltimo();
         if (u != null) antes.add(u);
     }
@@ -111,8 +113,14 @@ final class EnVivo {
     /** La espera que corresponde antes de volver a intentar, o -1 si no vale la pena. Va probando: sin el recuerdo anterior, lo básico y el modelo que sigue. */
     private int arregla(String por, int veces) {
         String t = por.toLowerCase(java.util.Locale.ROOT);
+        int culpa = Llaves.culpa(0, por);
+        if (culpa == 0 && t.contains("clave no sirve")) culpa = 2;
+        if (culpa > 0) {                                     // otra clave guardada; la conversación anterior era de esta, así que empieza con lo último que hablaron
+            boolean otra = Llaves.castiga(claves, clave, culpa, System.currentTimeMillis());
+            if (otra) { clave = Llaves.activa(claves, System.currentTimeMillis()); retoma = mango = ""; cual = 0; basico = false; return 30; }
+        }
         if (t.contains("api key") || t.contains("api_key") || t.contains("clave") || t.contains("unauth")) return -1;
-        if (veces > 7) return -1;
+        if (veces > 20) return -1;
         boolean cupo = t.contains("quota") || t.contains("exhausted") || t.contains("rate limit"), modelo = t.contains("not found") || t.contains("not supported") || t.contains("not available");
         if (!cupo && !modelo && !retoma.isEmpty()) { retoma = mango = ""; return 50; }
         if (!cupo && !modelo && !basico && (t.contains("invalid") || t.contains("unknown name") || t.contains("argument"))) { basico = true; return 50; }
@@ -189,7 +197,7 @@ final class EnVivo {
             if (c.optBoolean("turnComplete")) { ignora = false; cola.add(new byte[0]); di("turno", ""); }
         }
         JSONObject u = j.optJSONObject("sessionResumptionUpdate"), q = j.optJSONObject("toolCall");
-        if (u != null && u.optBoolean("resumable") && !u.optString("newHandle").isEmpty()) { retoma = mango = u.optString("newHandle"); mangoDe = modelos.getString(0) + voz; mangoT = System.currentTimeMillis(); }
+        if (u != null && u.optBoolean("resumable") && !u.optString("newHandle").isEmpty()) { retoma = mango = u.optString("newHandle"); mangoDe = modelos.getString(0) + voz + clave.hashCode(); mangoT = System.currentTimeMillis(); }
         JSONArray f = q == null ? null : q.optJSONArray("functionCalls");
         if (f != null) for (int i = 0; i < f.length(); i++) {
             JSONObject o = f.getJSONObject(i), a = o.optJSONObject("args");

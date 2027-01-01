@@ -21,7 +21,7 @@
     const p = persona(); let yo = hablar.n = (hablar.n || 0) + 1;
     if (d().ajustes.natural && A.claves().clave_gemini) {
       try {
-        const r = await nat("http", { url: `https://generativelanguage.googleapis.com/v1beta/models/${TTS}:generateContent`, method: "POST", espera: 20, headers: { "Content-Type": "application/json", "x-goog-api-key": "{{clave_gemini}}" },
+        const r = await nat("http", { url: `https://generativelanguage.googleapis.com/v1beta/models/${TTS}:generateContent`, method: "POST", aparte: true, espera: 20, headers: { "Content-Type": "application/json", "x-goog-api-key": "{{clave_gemini}}" },
           body: JSON.stringify({ contents: [{ parts: [{ text: t }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: p.voz } } } } }) });
         const a = JSON.parse(r.text).candidates[0].content.parts.find((x) => x.inlineData).inlineData; if (yo !== hablar.n || !A.hablando()) return true; return await nat("sonar", { b64: a.data, hz: +(/rate=(\d+)/.exec(a.mimeType) || [0, 24000])[1] });
       } catch (e) { if (yo !== hablar.n || !A.hablando()) return true; /* sin cuota o sin internet: la voz del teléfono */ }
@@ -96,7 +96,7 @@
   // ---------------------------------------------------------------- buscar en internet
   async function buscar(q) {
     if (A.claves().clave_gemini && !((A.castigo.busca || 0) > Date.now())) try {
-      const m = Jv.ia.P.gemini.modelo, r = await nat("http", { url: `https://generativelanguage.googleapis.com/v1beta/models/${d().ajustes.modelo.gemini || m}:generateContent`, method: "POST", espera: 25, headers: { "Content-Type": "application/json", "x-goog-api-key": "{{clave_gemini}}" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: `Busca y responde en español, en máximo 6 frases, con fechas y cifras exactas: ${q}. Hoy es ${new Date().toLocaleDateString("es-CO", { dateStyle: "long" })} y la persona está en Colombia.` }] }], tools: [{ google_search: {} }] }) });
+      const m = Jv.ia.P.gemini.modelo, r = await nat("http", { url: `https://generativelanguage.googleapis.com/v1beta/models/${d().ajustes.modelo.gemini || m}:generateContent`, method: "POST", aparte: true, espera: 25, headers: { "Content-Type": "application/json", "x-goog-api-key": "{{clave_gemini}}" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: `Busca y responde en español, en máximo 6 frases, con fechas y cifras exactas: ${q}. Hoy es ${new Date().toLocaleDateString("es-CO", { dateStyle: "long" })} y la persona está en Colombia.` }] }], tools: [{ google_search: {} }] }) });
       if (r.status !== 200) throw new Error(String(r.status)); const c = JSON.parse(r.text).candidates[0], t = c.content.parts.filter((p) => !p.thought).map((p) => p.text || "").join("").trim(), f = ((c.groundingMetadata || {}).groundingChunks || []).map((x) => x.web).filter((x) => x && /^https:/.test(x.uri)).slice(0, 4); if (!t) throw new Error("vacío");
       fuentes(f); return t + (f.length ? `\n(Fuentes: ${f.map((x) => x.title).join(", ")})` : "\n(Sin fuentes: puede estar desactualizado.)");
     } catch (e) { A.castigo.busca = Date.now() + 6e5; }

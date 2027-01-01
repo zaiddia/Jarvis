@@ -122,16 +122,17 @@ final class Puente {
             case "info": return info();
             case "guardar": caja.escribir("datos.bin", d.getString("json")); return true;
             case "secreto": caja.secreto(d.getString("nombre"), d.getString("valor"), d.getString("host")); return true;
-            case "http": return Red.pedir(d, caja.secretos());
+            case "http": return Red.conLlaves(d, caja.secretos(), null);
             case "flujo": {                                 // la respuesta de la IA, a medida que la escribe
                 StringBuilder j = new StringBuilder();
                 long[] t = {0};
                 String q = d.getString("flujo");
                 Runnable suelta = () -> { if (j.length() > 0) { a.js("Jv.trozo(" + JSONObject.quote(q) + "," + JSONObject.quote(j.toString()) + ")"); j.setLength(0); } };
-                JSONObject r = Red.pedir(d, caja.secretos(), l -> { j.append(l).append('\n'); long n = SystemClock.uptimeMillis(); if (n - t[0] > 45) { t[0] = n; suelta.run(); } });
+                JSONObject r = Red.conLlaves(d, caja.secretos(), l -> { j.append(l).append('\n'); long n = SystemClock.uptimeMillis(); if (n - t[0] > 45) { t[0] = n; suelta.run(); } });
                 suelta.run();
                 return r;
             }
+            case "llaves": return llaves(d);
             case "flujoPara": Red.corta(d.getString("flujo")); return true;
             case "calienta": Red.calienta(d.getString("host")); return true;
             case "hablarTrozo": { String t = d.getString("texto"); boolean n = d.optBoolean("nuevo"), f = d.optBoolean("fin"); a.runOnUiThread(() -> voz.trozo(t, n, f)); return true; }
@@ -205,6 +206,29 @@ final class Puente {
             }
         }
     }
+
+    /** Las claves de Gemini: agregar (se comprueba con Google antes de guardarla), quitar una o ver cuáles descansan. Nunca se devuelven completas. */
+    private JSONArray llaves(JSONObject d) throws Exception {
+        String host = "generativelanguage.googleapis.com", haz = d.optString("haz");
+        JSONObject s = caja.secretos().optJSONObject("clave_gemini");
+        java.util.List<String> l = Llaves.lista(s == null ? "" : s.getString("v"));
+        long ahora = System.currentTimeMillis();
+        if (haz.equals("agregar")) for (String k : Llaves.lista(d.getString("valor"))) {
+            if (l.contains(k)) continue;
+            if (l.size() >= 10) throw new IOException("Ya hay 10 claves guardadas.");
+            JSONObject r = Red.pedir(new JSONObject().put("url", "https://" + host + "/v1beta/models?pageSize=1").put("headers", new JSONObject().put("x-goog-api-key", k)), new JSONObject());
+            if (r.getInt("status") != 200 && r.getInt("status") != 429) throw new IOException("Google no aceptó la clave que termina en " + fin(k) + ".");
+            Llaves.perdona(k);
+            l.add(k);
+        }
+        if (haz.equals("quitar") && d.getInt("n") < l.size()) l.remove(d.getInt("n"));
+        if (!haz.isEmpty()) caja.secreto("clave_gemini", String.join("\n", l), host);
+        JSONArray r = new JSONArray();
+        String ac = Llaves.activa(String.join("\n", l), ahora);
+        for (String k : l) r.put(new JSONObject().put("fin", fin(k)).put("descansa", Llaves.descansa(k, ahora)).put("usa", k.equals(ac)));
+        return r;
+    }
+    private static String fin(String k) { return "…" + k.substring(Math.max(0, k.length() - 4)); }
 
     /** «Encontrar mi celular»: enciende o apaga la espera. Con «on» ausente solo dice cómo está. */
     private JSONObject timbre(JSONObject d) throws Exception {
