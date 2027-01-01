@@ -103,6 +103,14 @@ def eval_updates(n):
                  [["ms-settings:windowsupdate", "Abrir Windows Update"]] if n else [])
 
 
+def eval_events(grupos):
+    """12.161: los errores del Visor de eventos, en una línea (el detalle va más abajo en la página)."""
+    imp = [g for g in grupos if g["peso"] >= 2]
+    if not imp:
+        return check("eventos", "Errores de Windows", "ok", "Ninguno que importe", "En los últimos 7 días.", [])
+    return check("eventos", "Errores de Windows", "fallo" if imp[0]["peso"] == 3 else "aviso", imp[0]["titulo"], f"Y {len(imp) - 1} más. Mira el detalle abajo." if len(imp) > 1 else imp[0]["haz"], [])
+
+
 def eval_uptime(hours):
     days = hours / 24
     st = "aviso" if days >= 7 else "ok"

@@ -100,6 +100,10 @@ def pc_checks():
         out.append(pcsalud.eval_antivirus(_antivirus()))
         _updates_bg()
         out.append(pcsalud.eval_updates(_md["updates"]))
+        try:
+            out.append(pcsalud.eval_events(J.vi161_lee(168)))        # 12.161: lo que Windows anotó
+        except RuntimeError as e:
+            J.log_terminal(f"Médico del PC: {e}", "AVISO")
     return out
 
 

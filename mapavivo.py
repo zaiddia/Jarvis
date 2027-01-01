@@ -13,7 +13,7 @@ from collections import Counter, defaultdict
 AREAS = [
     ("voz", "Voz y oído", r"^(escucha|voz|vozlocal|kokoro_voz|descargar_voz|fish68|parakeet.*|humano.*|transcribir|subtitulos|dictadolimpio|"
      r"cortesia|interprete87|vivo|vivo4|vivoqr|podcast156|envivo|audio_compat|agilidad|agil|guiavoz)$"),
-    ("ia", "Cerebro (IA)", r"^(ia|cerebro.*|enrutador|ialocal|sabermapa|saber156|menu157|numeros|numeros158|permisosapp|permisos158|redlenta|redlenta158|transcribe1|transcribe158|consejero|consejero159|relevo159|cristal|cristal159|tablerotutor|tutor160|simultaneo160|decide160|recordable|recuerda160|motor|motorlocal|nvmodelos|ligero.*|estadoia|iaencasa|autoia|auto155|comprension|frasesnl|razonar|"
+    ("ia", "Cerebro (IA)", r"^(ia|cerebro.*|enrutador|ialocal|sabermapa|saber156|menu157|numeros|numeros158|permisosapp|permisos158|redlenta|redlenta158|transcribe1|transcribe158|consejero|consejero159|relevo159|cristal|cristal159|tablerotutor|tutor160|simultaneo160|decide160|recordable|recuerda160|chats|chats161|caracteres|caracter161|motor|motorlocal|nvmodelos|ligero.*|estadoia|iaencasa|autoia|auto155|comprension|frasesnl|razonar|"
      r"calidad|respcache|rapido.*|afinar|afina\d+|verificar|escudo|seguro76|envios|mcp_cliente|jarvis_mcp|conectores|conectar|herramientas|"
      r"habilidades|guias|investigar|buscar|motores\d*|agentes|biblio76|biblioref|fuentes|ytinvestiga|youtube156|aprende|aprendizaje|errores|confianza|instante|instantes|"
      r"cerebrolocal|visual|claro81|conexion\d*|excelencia77|choques|pulir57|nuevas52|funciones70|listo71|auto72|general66|modos|reglas|mapavivo.*|personas|mejora|misiones|agenteweb|memoria123|mejora123|misiones123|web123|centro123|manos|manos124|alto124|encargos|encargos128|tramites|tramites128|vozid|vozid129|oidos130|aprendidos129)$"),
@@ -24,16 +24,16 @@ AREAS = [
      r"particular|cursopersonal|vocacional|pasoapaso|procedimiento|solucion|kit|comision|ascenso|areas|clausura|cierre54|banco|semana|"
      r"semanal|exposicion|proyectos|clasevoz|clasevoz131|ticket|tareas|accesible|consolidar|formas|formas132|maravillas\d*|estelar\d*|explica)$"),
     ("crear", "Crear (documentos, imágenes, video)", r"^(documentos|adjuntos|adjuntar|estudio.*|imagen.*|imagenes|qwenimg\d*|recorte\d*|agentico|superagente|superagente132|caminos|caminos138|antigravity|antigravity133|mostrar|filmapagina|filma153|sugerir|sugerir154|muestra|muestra152|maneras|antisesion134|honesto|honesto135|criterio|criterio136|programas|programas132|calcexacto|planes\d*|unallamada|estilo\d*|graficadora|graficas|"
-     r"diagrama.*|infografia|generador|videos|videomate|videoia63|estudiocine|cine|flowcine|flow144|cinegemini|cinegemini145|lovable|lovable146|collage|collagepinta|collage140|tutorial|tutorial143|doblaje|doblaje143|clasepagina|clasepagina143|ambiente|ambiente143|escena.*|solidos3d|phet|libro|exportar|conversiones|"
+     r"diagrama.*|infografia|generador|videos|videomate|videoia63|estudiocine|cine|flowcine|flow144|cinegemini|cinegemini145|lovable|lovable146|collage|collagepinta|collage140|tutorial|tutorial143|doblaje|doblaje143|clasepagina|clasepagina143|animadeck|presenta161|ambiente|ambiente143|escena.*|solidos3d|phet|libro|exportar|conversiones|"
      r"mathtext|mates|pictos|misherramientas|modocodigo|codigo|humanizar|pulido|estilo.*|oficina|paginas|mezclas|guiaviva|animar|"
      r"crear_accesos|silencios|medios124|medios|laminas|laminas137|historieta|historieta128|comparadoc|comparadoc129|dictado|dictado129)$"),
     ("vida", "Vida diaria y hogar", r"^(hogar.*|casa|salud|panelsalud|dinero|divisas|compras|comprador|diaadia|vidadiaria|vidapractica|familia|"
      r"personal|agenda|notas|calendario|rutinas|renta|nocturno|turnonoche|memorianoche|nomolestar|sismos|estafas|infodia|tendencias|momento|"
      r"animo|perfil|recuerdos|atencion|diario|bitacora|eventos|proactivo|novedades|temporizadores|vigilante|retro|secreto|automaticos|"
-     r"automatico|puente\d*|tele\d*|telesam|puntero\d*|velada\d*|ajedrez\d*|tarjetas|asistente\d*|plandia\d*|interrumpir|avisos126|autorevisa|revisa156|chist|convocatorias|convocatorias156|iniciativa|iniciativa138|foco|temas|atento137|habitos|habitos129|vistos|vistos154|flujos|flujos154)$"),
+     r"automatico|puente\d*|tele\d*|telesam|puntero\d*|velada\d*|ajedrez\d*|tarjetas|asistente\d*|plandia\d*|interrumpir|avisos126|autorevisa|revisa156|chist|convocatorias|convocatorias156|iniciativa|iniciativa138|foco|temas|atento137|mapa161|habitos|habitos129|vistos|vistos154|flujos|flujos154)$"),
     ("comunica", "Comunicación", r"^(correo|gmail|gcorreo|whatsapp|celular|avisos|conecta|colegas|compartir|reunion|aprobaciones|bandeja|atento|"
-     r"compromisos|gservicios|alcance|copianube|sincel|sincel126|reunionpc|grabapc128|grabacel128|responder|responder129|unabandeja|bandeja154|timbre154)$"),
-    ("pc", "Computador y seguridad", r"^(equipo.*|pcsalud|medicopc|windows_shell|ventanaactiva|misapps|aplicaciones|atajos|actualizar|respaldo|"
+     r"compromisos|gservicios|alcance|copianube|sincel|sincel126|reunionpc|grabapc128|grabacel128|responder|responder129|unabandeja|bandeja154|timbre154|cuentasgoogle|cuentas161)$"),
+    ("pc", "Computador y seguridad", r"^(equipo.*|pcsalud|medicopc|visorwin|visor161|windows_shell|ventanaactiva|misapps|aplicaciones|atajos|actualizar|respaldo|"
      r"copia|sincronizar|diagnostico|proteccion|candado|datos|empaquetar_version|descargar_modelo|consumo|servicios|integracion|autonomia|"
      r"skills|rapidez|selector|versiones|dominio|acomoda|acomoda139|vision139|manosvista|caraid|equipopc|copiloto|copiloto143|pcremoto|pcremoto143|perezoso|archivosid|ordenar|ordenar131|indice|indice132|cotidiano|cotidiano154|repaso|repaso154)$"),
     ("hud", "Pantalla (HUD y páginas)", r"^(web|hudplus|hudpro|panel|paneles|pildora|orbe\d*|orbeflot|orbenativo\d*|rostro|animado|pantalla|guiavisual|guia76|guiado|guiado137|capa137|ventanas.*|guia|"

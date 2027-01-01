@@ -152,7 +152,7 @@ def mail_read(m):
             return
         except Exception:
             pass
-    J.reply(f"Correo de {m['de_nombre']}, «{m['asunto']}»: {texto[:600]}", "CORREO")
+    J.reply(f"Correo de {m['de_nombre']}{' en la cuenta ' + m['cuenta'] if m.get('cuenta') else ''}, «{m['asunto']}»: {texto[:600]}", "CORREO")
 
 
 def mail_reply(m, instruction):

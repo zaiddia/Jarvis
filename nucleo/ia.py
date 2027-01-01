@@ -1428,6 +1428,12 @@ def clear_memory():
 
 # Resumen de todo lo que Jarvis sabe hacer (para mostrarlo en Ajustes › Acerca de).
 CAPABILITIES = [
+    ("Chats separados (12.161)", ["abre un chat nuevo sobre el proyecto de ciencias", "mis chats", "abre el chat del proyecto de ciencias", "fija este chat", "no uses mi memoria en este chat"]),
+    ("Mapa 3D (12.161)", ["abre el mapa 3D", "simula el viaje a Buga", "muéstrame la ruta a Palmira en 3D"]),
+    ("Presentación animada (12.161)", ["hazme una presentación animada sobre el ciclo del agua para 7A", "hazme una presentación animada con este documento"]),
+    ("Personalidades (12.161)", ["¿qué personalidades tienes?", "quiero hablar con Atenea", "vuelve a ser Jarvis"]),
+    ("Errores de Windows (12.161)", ["revisa los errores de Windows", "¿por qué se apagó el computador?", "explícame el error 1"]),
+    ("Varias cuentas de Google (12.161)", ["¿qué cuentas de Google tengo?", "agrega otra cuenta de Google", "usa la cuenta personal"]),
     ("Explicar en la pizarra (12.160)", ["explícame las fracciones en la pizarra", "explícales en la pizarra cómo se grafica una parábola", "usa la pizarra para explicar el ciclo del agua", "tengo una pregunta: ¿por qué el denominador no cambia?"]),
     ("Intérprete simultáneo (12.160)", ["sé mi intérprete al inglés", "sé mi intérprete entre español e inglés", "para el intérprete"]),
     ("¿Te lo recuerdo? (12.160)", ["sí, recuérdamelo", "recuérdamelo el día antes"]),

@@ -94,8 +94,7 @@ def apply_settings(data):
             J.log_terminal("Copiloto " + (f"activado: miraré tu pantalla cada {J.settings['copilot_interval']} min."
                                         if J.settings["copilot_enabled"] else "desactivado."), "COPILOTO")
     J.au155_ajustes(changed)                           # 12.155: una clave nueva se prueba ya
-    if changed & (J.AI_SETTING_KEYS | {"ai_auto"}):
-        J.chat_history.clear()
+    if changed & (J.AI_SETTING_KEYS | {"ai_auto"}):    # 12.161: cambiar de IA ya no borra de qué venían hablando
         threading.Thread(target=J.check_ai, args=(True,), daemon=True).start()
     if "hud_on_top" in changed and J.hud["window"] is not None:
         J.hud["window"].on_top = J.settings["hud_on_top"]
@@ -816,10 +815,8 @@ def handle_open_output():
 
 @J.socketio.on("clear_history")
 def handle_clear_history():
-    J.clear_memory()
-    J.chat_buffer.clear()
-    J.log_terminal("Conversación reiniciada.", "SISTEMA")
-    return {"ok": True}
+    err = J.ch161_nuevo()                              # 12.161: el anterior queda guardado en «Chats»
+    return {"ok": not err, "msg": err}
 
 
 @J.socketio.on("manual_command")

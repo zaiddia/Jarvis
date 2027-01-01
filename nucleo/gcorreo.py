@@ -38,6 +38,9 @@ def mail_method():
 
 def mail_send(to_addr, asunto, cuerpo, in_reply_to=""):
     """Envía con la cuenta de Google si está conectada; si no, por SMTP. Lanza RuntimeError con un mensaje claro."""
+    de_otra = J.cg161_envia(to_addr, asunto, cuerpo, in_reply_to)     # 12.161: se responde desde la cuenta que lo recibió
+    if de_otra:
+        return de_otra
     name = J.settings["email_sender_name"].strip()
     if J.gmail_ready():
         try:
@@ -56,7 +59,7 @@ def mail_send(to_addr, asunto, cuerpo, in_reply_to=""):
 
 def mail_fetch_recent(days=3):
     """Correos recientes ya leídos con bandeja.parse (más nuevos primero). 12.76: pasan por el escudo."""
-    mails = J._mail_fetch_raw(days)
+    mails = J._mail_fetch_raw(days) + J.cg161_correos(days)            # 12.161: y las otras cuentas
     for m in mails:
         J.esc_scan(m.get("asunto", "") + "\n" + m.get("texto", ""), f"el correo de {m.get('de_nombre') or m.get('de') or 'alguien'}")
     return mails

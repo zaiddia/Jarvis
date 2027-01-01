@@ -45,6 +45,11 @@
     <p class="lead" id="lead">Revisando disco, memoria, batería, arranque, antivirus y actualizaciones… Lo que cambia algo siempre te pide permiso.</p>
   </section>
   <div class="grid" id="grid"></div>
+  <div id="ev-box" hidden>
+    <h2>ERRORES QUE ANOTÓ WINDOWS</h2>
+    <p class="sub" style="margin-bottom:10px" id="ev-t"></p>
+    <div class="grid" id="ev"></div>
+  </div>
   <div id="ini-box" hidden>
     <h2>PROGRAMAS QUE ARRANCAN CON WINDOWS</h2>
     <p class="sub" style="margin-bottom:8px">Apaga los que no necesitas al encender: el PC arranca más rápido. Siguen instalados y los puedes abrir cuando quieras.</p>
@@ -92,8 +97,22 @@
       drawIni(s.inicio || []);
     });
   }
-  $("#btn-r").addEventListener("click", load);
-  socket.on("connect", load);
+  /* 12.161: lo del Visor de eventos, en palabras normales */
+  function eventos(fuerza) {
+    socket.emit("visor161", { fuerza }, (r) => {
+      const box = $("#ev-box"), g = $("#ev"); if (!r || (!r.ok && !/Windows/.test(r.msg || ""))) return; box.hidden = false; g.innerHTML = "";
+      if (!r.ok) { $("#ev-t").textContent = r.msg; return; }
+      $("#ev-t").textContent = (r.grupos.length ? "Los últimos 7 días, lo importante primero." : "Nada que importe en los últimos 7 días.") + (r.otros ? ` Dejé por fuera ${r.otros} avisos que no afectan el uso.` : "");
+      r.grupos.forEach((x) => {
+        const k = el("div", "card"); k.dataset.e = x.peso === 3 ? "fallo" : x.peso === 2 ? "aviso" : "info"; k.append(el("h3", "", (x.veces > 1 ? `${x.veces} veces, la última ` : "") + x.cuando), el("div", "val", x.titulo), el("div", "det", `${x.que} ${x.haz}`));
+        const fx = el("div", "fx"), pon = (t, f) => { const b = el("button", "btn btn-ghost", t); b.type = "button"; b.addEventListener("click", f); fx.append(b); };
+        x.botones.forEach(([a, t]) => pon(t, () => { const propio = ["copia", "chkdsk", "memoria"].includes(a); socket.emit(propio ? "visor161" : "pc_fix", propio ? { a } : { accion: a }, (q) => { if (q && q.copia) navigator.clipboard.writeText(q.copia).catch(() => {}); toast((q && (q.msg || q.error)) || "Listo.", !(q && q.ok)); }); }));
+        pon("Explicar", () => socket.emit("visor161", { a: "explica", k: x.k }, (q) => toast((q && q.msg) || "No se pudo.", !(q && q.ok)))); k.append(fx); g.append(k);
+      });
+    });
+  }
+  $("#btn-r").addEventListener("click", () => { load(); eventos(true); });
+  socket.on("connect", () => { load(); eventos(false); });
   socket.on("pc_changed", load);
   socket.emit("get_settings", (r) => { if (r && r.settings && r.settings.theme) document.documentElement.dataset.theme = r.settings.theme; });
 })();

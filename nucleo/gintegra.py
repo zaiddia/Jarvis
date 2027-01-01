@@ -39,7 +39,7 @@ def gcal_merge(force=False):
     if force or time.time() - _gcal["t"] > 600:
         _gcal["t"] = time.time()
         try:
-            _gcal.update(events=gservicios.list_events(J.classroom_client()), error="")
+            _gcal.update(events=gservicios.list_events(J.classroom_client()) + J.cg161_eventos(), error="")
         except classroom.ClassroomError as e:
             if _gcal["error"] != str(e):
                 J.log_terminal(f"Google Calendar: {e}", "AVISO")

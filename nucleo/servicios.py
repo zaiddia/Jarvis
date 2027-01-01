@@ -390,6 +390,8 @@ def restore_backup(name, parts):
         J.estilo.load()
     if "memoria" in done:
         J.load_memory()
+    if "chats" in done:                                # 12.161
+        J.ch161_inicio()
     if "perfil" in done:
         perfil.load()
         J._profile_changed()

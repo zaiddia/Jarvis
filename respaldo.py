@@ -66,6 +66,7 @@ FOLDERS = {
     "habilidades": ("habilidades", "Habilidades instaladas", ".json"),
     "diario": ("diario", "Diario", ".jsonl"),
     "historial": ("historial", "Historial de conversaciones", ".jsonl"),
+    "chats": ("chats", "Chats guardados", ".json"),
     "guias": ("guias", "Habilidades de la comunidad", ".md"),
 }
 FOLDER_MAX_FILE = 2 * 1024 * 1024

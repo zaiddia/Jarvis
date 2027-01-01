@@ -48,7 +48,8 @@ def private_set(on):
         del J.chat_history[priv["keep"]:]
         priv.update(on=False)
         J.save_memory()
-    diario.paused = recuerdos.paused = bool(on)
+    diario.paused = bool(on)
+    recuerdos.paused = bool(on) or not J.ch161_mem()   # 12.161
     J.set_state(private=bool(on))
 
 

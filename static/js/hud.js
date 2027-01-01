@@ -308,7 +308,7 @@
     const meta = document.createElement("div");
     meta.className = "msg-meta";
     const SRC = { voz: "VOZ", telegram: "CELULAR", orbe: "REACTOR", movil: "PANEL DEL CELULAR", mcp: "OTRA IA" };
-    meta.textContent = isUser ? "TÚ" + (SRC[item.source] ? " · " + SRC[item.source] : "") : "JARVIS";
+    meta.textContent = isUser ? "TÚ" + (SRC[item.source] ? " · " + SRC[item.source] : "") : ({ atenea: "ATENEA", orion: "ORIÓN", nebula: "NÉBULA", chispa: "CHISPA", fermin: "FERMÍN" }[current.persona_who] || "JARVIS");
     const day = item.date || "";
     if (day && day !== lastDay) {                                   // 9.2: separador por día
       lastDay = day;
@@ -2023,7 +2023,10 @@
     socket.emit("toggle_mic");
   });
   $("#btn-stop").addEventListener("click", () => socket.emit("stop_voice"));
-  $("#btn-clear").addEventListener("click", () => socket.emit("clear_history", () => emptyChat()));
+  const ch161 = window.chats161 ? window.chats161(socket, (ms) => {                            // 12.161: cambiar de chat
+    emptyChat(); ms.forEach((c) => addChat(c, false)); setPreview("", ""); if (body.dataset.size === "expandido") $('.xtab[data-view="chat"]')?.click(); el.viewChat.scrollTop = el.viewChat.scrollHeight;
+  }, (m) => setPreview(m, "dim"), () => { if (body.dataset.size !== "expandido") setSize("expandido"); closeDock(); if (!ntc.box.hidden) closeNotices(); closeAiPick(); }) : {};
+  $("#btn-clear").addEventListener("click", () => ch161.nuevo ? ch161.nuevo() : socket.emit("clear_history", () => emptyChat()));
 
   el.bar.addEventListener("submit", (e) => {
     e.preventDefault();

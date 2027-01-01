@@ -1,0 +1,9 @@
+/* En el PC: la búsqueda y la hoja van en una columna a la izquierda y el mapa queda libre. */
+button { cursor: pointer; } button:hover { filter: brightness(1.18); } button:focus-visible, input:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+#volver { display: none; } #busca input { padding-left: 20px; } html { scrollbar-color: var(--lin) transparent; scrollbar-width: thin; }
+@media (min-width: 821px) {
+  #busca { right: auto; width: 390px; left: 16px; top: 16px; } #cats { left: 426px; top: 20px; right: 0; padding: 4px 10px 8px 0; }
+  #hoja { left: 16px; right: auto; bottom: auto; top: 84px; width: 390px; max-height: calc(100% - 120px); border: 1px solid var(--lin); border-radius: 18px; padding: 16px 18px; box-shadow: 0 10px 34px rgba(0, 0, 0, .45); }
+  body.yendo #hoja { top: auto; bottom: 24px; width: 360px; } #sigue { left: 50%; right: auto; transform: translateX(-50%); width: min(560px, 70vw); top: 16px; }
+  #lado, body.yendo #lado { top: 84px; right: 18px; bottom: auto; } #vel, body.yendo #vel { left: auto; right: 18px; bottom: 34px; } #via { bottom: 34px; }
+}

@@ -58,10 +58,10 @@ def pkce():
     return verifier, challenge
 
 
-def auth_url(client_id, redirect_uri, state, challenge):
+def auth_url(client_id, redirect_uri, state, challenge, prompt="consent"):
     return AUTH + "?" + urllib.parse.urlencode({
         "client_id": client_id, "redirect_uri": redirect_uri, "response_type": "code", "scope": " ".join(SCOPES),
-        "access_type": "offline", "prompt": "consent", "state": state, "code_challenge": challenge,
+        "access_type": "offline", "prompt": prompt, "state": state, "code_challenge": challenge,
         "code_challenge_method": "S256"})
 
 

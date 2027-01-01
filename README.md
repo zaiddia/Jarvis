@@ -157,6 +157,15 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Chats separados, mapa 3D, presentaciones animadas, personalidades, errores de Windows y varias cuentas (v12.161)
+
+- **Chats**: cada tema en su conversación, con su propio hilo. «Nueva conversación» ya no borra la anterior. Botón *Chats* (Ctrl+H) para buscar, fijar, renombrar o borrar; Ctrl+N abre uno nuevo. En cada chat se puede apagar lo que Jarvis sabe de ti, y el *chat privado* no guarda nada. Todo queda en tu equipo.
+- **Mapa 3D en el PC**: «abre el mapa 3D», «simula el viaje a Buga». Es el mapa de la app de Android: compara rutas, recorre el viaje por la ciudad en 3D y manda la ruta al celular. El PC no tiene GPS: escribe de dónde sales. Necesita internet.
+- **Presentación animada**: «hazme una presentación animada sobre el ciclo del agua para 7A», o con un documento subido. A pantalla completa, en un solo archivo que abre sin internet: avanza con flechas, N muestra tus notas en otra ventana y P la guarda en PDF. Las cifras y citas que no estén en la fuente se quitan.
+- **Personalidades**: Atenea, Orión, Nébula, Chispa y Fermín, cada una con su carácter, voz, color y nombre para llamarla. «Quiero hablar con Atenea», «vuelve a ser Jarvis». En clase el carácter se apaga casi del todo.
+- **Errores de Windows**: lee el Visor de eventos cada seis horas, deja por fuera lo inofensivo y avisa de lo que importa, con qué hacer. «Revisa los errores de Windows», o en el Médico del PC. No cambia nada por su cuenta.
+- **Varias cuentas de Google**: la del colegio y la personal a la vez. Correo y calendario salen juntos y cada respuesta se envía desde la cuenta que recibió el mensaje. *Ajustes › Cuentas y mensajes › Más cuentas de Google*.
+
 ## Explicar en la pizarra, intérprete simultáneo y «¿te lo recuerdo?» (v12.160)
 
 - **«Explícame las fracciones en la pizarra»**: Jarvis dibuja paso a paso mientras habla. Se le puede preguntar en cualquier momento («tengo una pregunta: ¿por qué…?», o en la casilla de abajo): para, contesta sobre el mismo dibujo y sigue. Hay pausa, repetir y más despacio, y los estudiantes la ven en su celular con el QR. Las barras, los pasteles, las rectas y las gráficas se dibujan con cálculo, y antes de mostrarla se revisan las cuentas y que el dibujo coincida; aun así, dale una mirada antes de clase.

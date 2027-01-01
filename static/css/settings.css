@@ -289,3 +289,9 @@ kbd { font-family: var(--mono); font-size: 11px; padding: 2px 7px; border: 1px s
 .pidx { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; } .pidx button { padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: #b6c7d6; font: 11.5px var(--mono); cursor: pointer; }
 .pidx button:hover, .pidx button:focus-visible { color: var(--text); border-color: var(--a); outline: none; }
 .content.searching .pidx { display: none; }
+
+/* 12.161: con quién hablas */
+.p161-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.p161 { text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; color: var(--text); font: inherit; font-weight: 400; align-self: stretch; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; --q: #2ee6ff; } .p161 b { display: block; color: var(--q); font-size: 15px; margin-bottom: 3px; } .p161 small { display: block; font-weight: 400; color: #b9cbdb; font-size: 12.5px; line-height: 1.4; }
+.p161[data-theme="violeta"] { --q: #b48cff; } .p161[data-theme="azul"] { --q: #7ab5ff; } .p161[data-theme="magenta"] { --q: #ff7fd3; } .p161[data-theme="ambar"] { --q: #ffb547; } .p161[data-theme="rojo"] { --q: #ff7a87; }
+.p161:hover { border-color: var(--q); } .p161.on { border-color: var(--q); box-shadow: inset 0 0 0 1px var(--q); } .p161:focus-visible { outline: 2px solid var(--q); outline-offset: 2px; }

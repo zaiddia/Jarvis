@@ -46,8 +46,8 @@ def classroom_courses(force=False):
     return cr_state["courses"]
 
 
-def classroom_connect():
-    """Abre Google para autorizar y espera la respuesta en 127.0.0.1 (con PKCE). Devuelve un mensaje."""
+def google_permiso(prompt="consent"):
+    """Abre Google para autorizar y espera la respuesta en 127.0.0.1 (con PKCE). → el permiso, o un mensaje de error."""
     cid, secret = J.settings["classroom_client_id"].strip(), J.settings["classroom_client_secret"].strip()
     if not (cid and secret):
         return "Primero pega el ID de cliente y el secreto (Ajustes › Cuentas y mensajes › Cuenta de Google)."
@@ -76,7 +76,7 @@ def classroom_connect():
     srv = http.server.HTTPServer(("127.0.0.1", 0), H)
     srv.timeout = 1
     redirect = f"http://127.0.0.1:{srv.server_address[1]}/oauth"
-    webbrowser.open(classroom.auth_url(cid, redirect, state, challenge))
+    webbrowser.open(classroom.auth_url(cid, redirect, state, challenge, prompt))
     t0 = time.time()
     try:
         while time.time() - t0 < 240 and not box:
@@ -86,9 +86,16 @@ def classroom_connect():
     if "code" not in box:
         return f"No se completó la conexión ({box.get('error', 'se acabó el tiempo')})."
     try:
-        tok = classroom.exchange(cid, secret, box["code"], redirect, verifier)
+        return classroom.exchange(cid, secret, box["code"], redirect, verifier)
     except classroom.ClassroomError as e:
         return f"Google no aceptó la conexión: {e}"
+
+
+def classroom_connect():
+    """Conecta la cuenta principal. Devuelve un mensaje."""
+    tok = J.google_permiso()
+    if isinstance(tok, str):
+        return tok
     J.apply_settings({"classroom_refresh": tok["refresh_token"], "google_scopes": str(tok.get("scope", ""))[:2000]})
     parts = []
     if J.gmail_ready():                                # 8.5: el correo también queda conectado
@@ -453,7 +460,7 @@ def aula_plus_start():
 __all__ = [
     '_BANK_COUNT', '_BANK_QUIZ', '_CR_GRADES', '_CR_MISSING', '_CR_PUBLISH', '_CR_RE', '_RISK_RE', '_STUDENT_RE',
     '_absences', '_course_from', '_recall_cache', '_resolve_course', '_risk_state', '_risk_worker', 'aula_plus_start',
-    'bank_voice', 'classroom_client', 'classroom_connect', 'classroom_courses', 'classroom_voice', 'cr_state',
+    'bank_voice', 'classroom_client', 'classroom_connect', 'google_permiso', 'classroom_courses', 'classroom_voice', 'cr_state',
     'handle_classroom_connect', 'handle_classroom_disconnect', 'handle_classroom_status', 'handle_habits_info',
     'handle_history_delete', 'handle_history_search', 'handle_profile_edit', 'recall_ctx', 'risk_check', 'student_voice',
 ]

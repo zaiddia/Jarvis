@@ -37,6 +37,10 @@ def persona_now(now=None):
 
 
 def persona_ctx():
+    return J.cr161_ctx() + _modo_ctx()                 # 12.161: con quién hablas + el modo del momento
+
+
+def _modo_ctx():
     if J.tutor["on"]:                                  # el modo tutor manda en clase
         return ""
     m = J.persona_now()

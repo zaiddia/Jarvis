@@ -111,7 +111,7 @@ def importance(m, book_addrs=()):
 
 
 def triage_prompt(msgs):
-    lines = [f"{i + 1}. De {m['de_nombre']} <{m['de']}> ({m['fecha'][5:16].replace('T', ' ')}): «{m['asunto']}» — "
+    lines = [f"{i + 1}. De {m['de_nombre']} <{m['de']}> ({m['fecha'][5:16].replace('T', ' ')}{', en la cuenta ' + m['cuenta'] if m.get('cuenta') else ''}): «{m['asunto']}» — "
              f"{m['texto'][:300].replace(chr(10), ' ')}" for i, m in enumerate(msgs)]
     return ("Eres Jarvis. Estos son los correos recientes de un docente (los más relevantes primero):\n" + "\n".join(lines) +
             "\n\nDile en voz alta, en 2 a 4 frases, cuáles son importantes y qué piden (quién, qué y para cuándo). "

@@ -1318,6 +1318,32 @@
   });
   socket.on("connect", () => socket.emit("classroom_status", {}, renderCr));
 
+  // 12.161: más cuentas de Google y con quién hablas
+  function cuentas161(r) {
+    if (!r) return; const l = $("#g161-l"), st = $("#g161-s"); l.replaceChildren(); if (r.msg) { st.textContent = r.msg; st.className = "status " + (r.ok ? "ok" : "err"); }
+    r.cuentas.forEach((c) => {
+      const f = document.createElement("div"), t = document.createElement("div"), b = document.createElement("label"), p = document.createElement("p"); f.className = "field"; t.className = "ft"; b.textContent = c.nombre || c.dir || "Cuenta de Google";
+      p.textContent = [c.nombre ? c.dir : "", c.principal ? "principal" : "", c.google ? "con Google" : "contraseña de aplicación", c.falla ? "no respondió la última vez" : ""].filter(Boolean).join(", "); t.append(b, p); f.append(t);
+      if (!c.principal) { const q = document.createElement("div"); q.className = "row-btns"; [["Usar como principal", () => ({ a: "usa" })], ["Nombre", () => { const n = prompt("¿Cómo le decimos a esta cuenta?", c.nombre); return n === null ? null : { a: "nombra", nombre: n }; }], ["Quitar", () => confirm(`¿Quitar ${c.nombre || c.dir} de Jarvis?`) ? { a: "quita" } : null]].forEach(([x, g]) => { const z = document.createElement("button"); z.type = "button"; z.className = "btn btn-ghost"; z.textContent = x; z.addEventListener("click", () => { const d = g(); if (d) socket.emit("cuentas161", Object.assign(d, { id: c.id }), cuentas161); }); q.append(z); }); f.append(q); }
+      l.append(f);
+    });
+    $("#g161-g").disabled = !r.puede || r.cuentas.length >= r.max; $("#g161-g").title = r.puede ? "" : "Primero conecta la principal con tu ID de cliente"; $("#g161-c").disabled = r.cuentas.length >= r.max;
+  }
+  $("#g161-g").addEventListener("click", () => socket.emit("cuentas161", { a: "google" }, cuentas161));
+  $("#g161-c").addEventListener("click", () => { $("#g161-s").textContent = "Probando la cuenta…"; $("#g161-s").className = "status"; socket.emit("cuentas161", { a: "clave", dir: $("#g161-d").value, pw: $("#g161-p").value }, (r) => { if (r && r.ok) $("#g161-d").value = ""; $("#g161-p").value = ""; cuentas161(r); }); });
+  socket.on("cuentas161_cambio", (d) => socket.emit("cuentas161", {}, (r) => cuentas161(Object.assign(r, d && d.msg ? { msg: d.msg } : {}))));
+  function quien161(r) {
+    if (!r) return; const l = $("#p161"); l.replaceChildren();
+    r.todas.forEach((q) => { const b = document.createElement("button"), n = document.createElement("b"), c = document.createElement("small"); b.type = "button"; b.dataset.theme = q.tema; b.className = "p161" + (q.k === r.ahora ? " on" : ""); b.setAttribute("aria-pressed", q.k === r.ahora); n.textContent = q.nombre; c.textContent = q.como; b.append(n, c); b.addEventListener("click", () => socket.emit("caracter161", { k: q.k }, quien161)); l.append(b); });
+  }
+  socket.on("connect", () => { socket.emit("cuentas161", {}, cuentas161); socket.emit("caracter161", {}, quien161); });
+  /* lo que cambió por fuera (por voz, otra cuenta, otra personalidad) se refleja aquí: así «Guardar» no devuelve lo anterior */
+  socket.on("settings_updated", (s) => {
+    socket.emit("caracter161", {}, quien161); if (!s || !meta || !saved) return;
+    fields().forEach((f) => { const k = f.dataset.key; if (!(k in s) || f.hasAttribute("data-secret") || typeof s[k] === "object" || s[k] === saved[k]) return; if (f.type === "radio") f.checked = f.value === String(s[k]); else if (f.type === "checkbox") f.checked = !!s[k]; else f.value = s[k]; });
+    if (s.theme !== saved.theme) setTheme(s.theme); saved = Object.assign({}, saved, s);
+  });
+
   // 9.5: tu estilo al escribir
   function renderStyle(r) {
     const st = $("#sty-status");

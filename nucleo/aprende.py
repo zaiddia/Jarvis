@@ -422,6 +422,7 @@ def handle_tasks_run(data=None):
 @J.socketio.on("history_clear")
 def handle_history_clear(data=None):
     recuerdos.clear()
+    J.ch161_todo()                                     # 12.161: y los chats guardados
     return {"ok": True}
 
 
@@ -429,6 +430,8 @@ def learn_start():
     aprendizaje.configure(J.CONFIG_DIR)
     recuerdos.configure(J.CONFIG_DIR, J.settings["history_enabled"], J.settings["history_days"])
     recuerdos.purge()
+    J.ch161_inicio()                                   # 12.161
+    J.vi161_inicio()
     tareas.configure(J.CONFIG_DIR)
     for target in (J._learn_worker, J._tasks_worker):
         threading.Thread(target=target, daemon=True).start()

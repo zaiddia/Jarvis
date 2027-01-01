@@ -25,6 +25,8 @@
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-7-8-1z"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-chats" viewBox="0 0 24 24"><path d="M4 5h11v8H9l-3.500 3v-3H4z"/><path d="M18 9h2v8h-1.500v3L15 17h-4v-1"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
   <symbol id="i-clip" viewBox="0 0 24 24"><path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></symbol>
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></symbol>
@@ -109,6 +111,7 @@
 
   <div class="panel" id="panel">
     <div class="xtabs">
+      <button type="button" class="text-btn c161" id="btn-chats" aria-haspopup="true" aria-expanded="false"><svg class="i"><use href="#i-chats"/></svg><span id="btn-chats-t">Chats</span></button>
       <button type="button" class="xtab active" data-view="chat">Conversación</button>
       <button type="button" class="xtab" data-view="hoy" id="xtab-hoy">Hoy</button>
       <button type="button" class="xtab" data-view="log">Registro</button>
@@ -122,7 +125,7 @@
       <button type="button" class="ai-chip mode-chip" id="mode-chip" title="Modo de Jarvis (clic para cambiar)" hidden><span id="mode-chip-i"></span><span class="lbl" id="mode-chip-t"></span></button>
       <button type="button" class="ai-chip" id="ai-chip" title="Qué IA responde" hidden><span id="ai-chip-t"></span></button>
       <button type="button" class="text-btn" id="btn-text" title="Tamaño de la letra (Ctrl + y Ctrl −)">Aa</button>
-      <button type="button" class="text-btn" id="btn-clear" title="Nueva conversación"><svg class="i"><use href="#i-trash"/></svg><span class="tlbl">Nueva</span></button>
+      <button type="button" class="text-btn" id="btn-clear" title="Chat nuevo (Ctrl+N). El de ahora queda guardado"><svg class="i"><use href="#i-plus"/></svg><span class="tlbl">Nueva</span></button>
       <button type="button" class="text-btn icon" id="btn-dash" title="Ocultar el panel Hoy"><svg class="i"><use href="#i-panel"/></svg></button>
     </div>
     <div class="jobs" id="jobs" hidden></div>
@@ -160,6 +163,7 @@
       <button type="button" class="dk-row danger" id="btn-quit" title="Salir de Jarvis"><svg class="i"><use href="#i-power"/></svg>Salir de Jarvis</button>
     </div>
   </div>
+  <div class="dock chats161" id="chats161" hidden role="dialog" aria-label="Tus chats"></div>
   <div class="dock aipick" id="aipick" hidden role="menu" aria-label="Escoger la IA">
     <div class="dock-h"><span>Inteligencia artificial</span><small id="aipick-sub"></small></div>
     <p class="aipick-now" id="aipick-now"></p>
@@ -208,6 +212,7 @@
 <script src="{{ url_for('static', filename='js/avatar.js', v=asset_v) }}"></script>
 <script src="{{ url_for('static', filename='js/orbe3d.js', v=asset_v) }}"></script>
 <script src="{{ url_for('static', filename='js/consejero.js', v=asset_v) }}"></script>
+<script src="{{ url_for('static', filename='js/chats161.js', v=asset_v) }}"></script>
 <script src="{{ url_for('static', filename='js/hud.js', v=asset_v) }}"></script>
 <script src="{{ url_for('static', filename='js/cristal.js', v=asset_v) }}"></script>
 <script src="{{ url_for('static', filename='js/menu157.js', v=asset_v) }}"></script>

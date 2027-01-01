@@ -355,6 +355,10 @@
     </div>
     <div class="sgroup" id="g-personalidad-y-color-del-dia">
       <div class="group">Personalidad y color del día</div>
+      <div class="field stack">
+        <div class="ft"><label>Con quién hablas</label><p>Cada personalidad tiene su carácter, su voz, su color y su nombre. También por voz: «quiero hablar con Atenea», «vuelve a ser Jarvis». Siempre responde también a «Jarvis», y en clase el carácter se apaga casi del todo.</p></div>
+        <div id="p161" class="p161-l" role="group" aria-label="Personalidades"></div>
+      </div>
       <div class="field">
         <div class="ft"><label for="f-persona">Personalidad según el momento</label><p>En clase (según tu horario) responde breve y claro para los estudiantes; en la jornada va al grano; en la tarde, la noche y el fin de semana es más cálido y relajado. «Ponte relajado», «ponte serio», «personalidad automática».</p></div>
         <label class="switch"><input type="checkbox" id="f-persona" data-key="persona_auto"><span></span></label>
@@ -1612,11 +1616,23 @@
         <input class="inp mono" type="text" id="f-cr-id" data-key="classroom_client_id" placeholder="123…apps.googleusercontent.com"></div>
       <div class="field stack"><div class="ft"><label for="f-cr-secret">Secreto del cliente</label></div>
         <input class="inp mono" type="password" id="f-cr-secret" data-key="classroom_client_secret" placeholder="GOCSPX-…"></div>
+      <div class="field stack"><div class="ft"><label for="f-g-name">Nombre de esta cuenta</label><p>Para distinguirla si tienes más de una: «colegio», «personal».</p></div>
+        <input class="inp" type="text" id="f-g-name" data-key="google_name" maxlength="30" placeholder="colegio" style="max-width:340px"></div>
       <div class="row-btns">
         <button class="btn btn-primary" type="button" id="btn-cr-connect">Conectar (guarda antes)</button>
         <button class="btn btn-ghost" type="button" id="btn-cr-disconnect">Desconectar</button>
       </div>
       <p class="status" id="cr-status"></p>
+      <div id="g161">
+        <div class="group">Más cuentas de Google</div>
+        <p class="pane-intro">El correo y el calendario de todas salen juntos, y cada respuesta se envía desde la cuenta que recibió el mensaje. Classroom, Forms y Drive usan la principal. También puedes decir «¿qué cuentas tengo?» o «usa la cuenta personal».</p>
+        <div id="g161-l"></div>
+        <div class="row-btns"><button class="btn btn-primary" type="button" id="g161-g">Agregar otra con Google</button></div>
+        <p class="pane-intro">Si Google dice que la aplicación no está verificada o que no tienes acceso, agrega primero ese correo como usuario de prueba en la «Pantalla de consentimiento» de tu proyecto. Algunas cuentas de colegio no lo permiten: en ese caso usa una contraseña de aplicación.</p>
+        <div class="field stack"><div class="ft"><label for="g161-d">O con contraseña de aplicación (solo correo)</label></div>
+          <div class="row-btns"><input class="inp" type="email" id="g161-d" placeholder="correo@gmail.com" autocomplete="off" style="max-width:260px"><input class="inp mono" type="password" id="g161-p" placeholder="16 letras" autocomplete="new-password" aria-label="Contraseña de aplicación" style="max-width:190px"><button class="btn btn-ghost" type="button" id="g161-c">Agregar</button></div></div>
+        <p class="status" id="g161-s" role="status"></p>
+      </div>
       <div class="field">
         <div class="ft"><label for="f-drive-auto">Subir a Drive cada material que cree</label><p>Quices, talleres, planes, informes, presentaciones e imágenes van solos a la carpeta «Jarvis» de tu Drive.</p></div>
         <label class="switch"><input type="checkbox" id="f-drive-auto" data-key="drive_auto"><span></span></label>
@@ -1943,6 +1959,13 @@
 
   <section class="pane" data-pane="pc">
     <header class="pane-head"><svg class="ph-ic" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></svg><div><h2>Control del PC</h2><p>Cómo entiende tus órdenes, tus atajos y las habilidades instaladas</p></div></header>
+    <div class="sgroup" id="g-errores-de-windows">
+      <div class="group">Errores de Windows</div>
+      <div class="field">
+        <div class="ft"><label for="f-winerr">Vigilar los errores de Windows</label><p>Cada seis horas lee lo que Windows anotó (fallas del disco, pantallas azules, apagones, programas que se cierran solos) y te avisa solo de lo nuevo que importa. No cambia nada. Para verlos ahora: «revisa los errores de Windows».</p></div>
+        <label class="switch"><input type="checkbox" id="f-winerr" data-key="win_errors"><span></span></label>
+      </div>
+    </div>
     <div class="sgroup" id="g-interpretacion-de-ordenes">
       <div class="group">Interpretación de órdenes</div>
       <div class="field">

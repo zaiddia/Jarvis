@@ -65,7 +65,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.160"
+VERSION = "12.161"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1090,6 +1090,12 @@ DEFAULT_SETTINGS = {
     "gemini_video_cap": 5,                      # 12.145: dólares al mes, como máximo, en videos con las API de Gemini y Grok
     "auto_review": True,           # 12.156: las automatizaciones y tareas se revisan solas (proponen; tú decides)
     "shh_stop": True,              # 12.156: callarlo con un «shhh»
+    "google_others": "",          # 12.161: las otras cuentas de Google (secreto)
+    "google_name": "",            # cómo le dices a la cuenta principal («colegio»)
+    "persona_who": "jarvis",      # 12.161: con quién hablas (Atenea, Orión…)
+    "persona_before": "",         # cómo tenías la voz, el color y el nombre antes de cambiar
+    "win_errors": True,           # 12.161: avisar de los errores importantes de Windows
+    "map3d_start": "",            # 12.161: desde dónde sales en el mapa 3D
     "remind_offer": True,         # 12.160: «¿te lo recuerdo?»
     "live_translate": True,       # 12.160: el intérprete traduce mientras hablas
     "nl_decide": True,            # 12.160: el decisor de Gemini para entender órdenes
@@ -1175,7 +1181,7 @@ for _pid, _sp in PROVIDERS.items():
 API_KEY_FIELDS = tuple(k for k in DEFAULT_SETTINGS if k.endswith("_api_key"))
 # Nunca salen hacia las páginas (solo «guardado sí/no»): claves y el enlace secreto del calendario
 SECRET_FIELDS = API_KEY_FIELDS + ("calendar_urls", "telegram_token", "email_app_password", "mobile_token",
-                                   "classroom_client_secret", "classroom_refresh", "whatsapp_apikey", "data_key", "cloud_pass", "ha_token", "lock_pin_hash") + (
+                                   "classroom_client_secret", "classroom_refresh", "whatsapp_apikey", "data_key", "google_others", "cloud_pass", "ha_token", "lock_pin_hash") + (
     ("spotify_client_secret",) if "spotify_client_secret" in DEFAULT_SETTINGS else ())
 AI_SETTING_KEYS = ({"ai_provider", "ollama_host", "ollama_model", "openai_base_url", "zai_coding"}
                    | set(API_KEY_FIELDS) | {f"{p}_model" for p in PROVIDERS})
@@ -1244,7 +1250,7 @@ def _validate(key, value):
     if isinstance(default, (list, dict)):          # 12.84: listas y diccionarios (paneles, fotos de referencia, música…)
         return _validate_struct(value, type(default))
 
-    v = str(value).strip()[:6000]
+    v = str(value).strip()[:20000 if key == "google_others" else 6000]
     if key in ("zeti_since", "period_end", "year_start") and v:                     # 8.7: una fecha AAAA-MM-DD
         v = datetime.date.fromisoformat(v[:10]).isoformat()
     if key == "notice_digest":                         # 12.126
@@ -1510,6 +1516,7 @@ def push_chat(role, text, source=""):
     now = datetime.datetime.now()
     item = {"role": role, "text": text, "source": source, "time": now.strftime("%H:%M"), "date": now.date().isoformat()}
     chat_buffer.append(item)
+    ch161_oye(item)                                   # 12.161: queda en su chat
     recuerdos.log(role, text)                         # 7.4: historial buscable (sin claves ni contraseñas)
     orb_feed.update(seq=orb_feed["seq"] + 1, msg=visual.strip(str(text))[:400], role=role)
     socketio.emit("chat", item)
@@ -1969,6 +1976,8 @@ def process_command(text):
     if salon79_voice(text, t):                    # 12.79: candado (va primero: lo privado pide el PIN), paneles, fotos, música
         return
     if interprete87_voice(text, t):               # 12.87: con el intérprete encendido, lo que digas se traduce
+        return
+    if chats161_voice(text, t) or caracter161_voice(text, t) or visor161_voice(text, t) or presenta161_voice(text, t) or cuentas161_voice(text, t) or mapa161_voice(text, t):   # 12.161
         return
     if tutor160_voice(text, t) or recuerda160_voice(text, t):     # 12.160: la explicación en la pizarra y «sí, recuérdamelo»
         return
@@ -3137,6 +3146,12 @@ from nucleo.transcribe158 import *  # noqa: F401,F403,E402
 from nucleo.consejero159 import *  # noqa: F401,F403,E402
 from nucleo.relevo159 import *  # noqa: F401,F403,E402
 from nucleo.cristal159 import *  # noqa: F401,F403,E402
+from nucleo.chats161 import *  # noqa: F401,F403,E402
+from nucleo.caracter161 import *  # noqa: F401,F403,E402
+from nucleo.visor161 import *  # noqa: F401,F403,E402
+from nucleo.presenta161 import *  # noqa: F401,F403,E402
+from nucleo.cuentas161 import *  # noqa: F401,F403,E402
+from nucleo.mapa161 import *  # noqa: F401,F403,E402
 from nucleo.tutor160 import *  # noqa: F401,F403,E402
 from nucleo.simultaneo160 import *  # noqa: F401,F403,E402
 from nucleo.decide160 import *  # noqa: F401,F403,E402

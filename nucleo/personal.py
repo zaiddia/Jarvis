@@ -26,6 +26,8 @@ from nucleo import J
 # CÓMO TE TRATA + MEMORIA QUE APRENDE SOLA (perfil). Lógica de perfil en perfil.py.
 # =============================================================================
 def _user_ctx(question=""):
+    if not J.ch161_mem():                              # 12.161: en este chat no se usa lo que sé de ti
+        return ""
     ctx = perfil.context_for_ai(question=question) + (diario.today_context() if J.settings["diary_enabled"] else "")
     name = J.settings["address_name"].strip()
     if name:
@@ -62,6 +64,8 @@ def profile_voice(text, t):
     if ans:
         J.reply(ans, "MEMORIA")
         return True
+    if not J.ch161_mem():                              # 12.161: ni se aprende
+        return False
     forgotten = perfil.forget(text)
     if forgotten:
         J.reply(f"Listo, lo olvidé: {forgotten}.", "MEMORIA")

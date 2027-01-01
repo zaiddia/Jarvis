@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es" data-look="{{ look|default('clasico') }}" data-win="mapa3d">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa 3D</title>
+<style>
+  * { box-sizing: border-box; } html, body { height: 100%; margin: 0; } body { display: flex; flex-direction: column; background: #0e1116; color: #e8edf4; font: 15px/1.4 "Segoe UI", system-ui, sans-serif; color-scheme: dark; }
+  header { display: flex; align-items: center; gap: 12px; padding: 9px 16px; background: #171c25; border-bottom: 1px solid #2b3546; position: relative; z-index: 2; flex-wrap: wrap; }
+  label { color: #9aa7ba; } form { display: flex; gap: 8px; flex: 1; max-width: 560px; min-width: 260px; } input { flex: 1; min-width: 0; background: #0e1116; color: inherit; border: 1px solid #35435a; border-radius: 10px; padding: 8px 12px; font: inherit; }
+  button { background: #22303f; color: inherit; border: 1px solid #35475c; border-radius: 10px; padding: 8px 14px; font: inherit; cursor: pointer; } button:hover { background: #2c3e52; } :focus-visible { outline: 2px solid #4fc3f7; outline-offset: 2px; }
+  #m { margin: 0; color: #9fd3ff; } iframe { flex: 1; border: 0; width: 100%; min-height: 0; }
+  #ops { position: absolute; top: 100%; left: 84px; width: min(480px, 80vw); background: #171c25; border: 1px solid #35435a; border-radius: 0 0 14px 14px; padding: 6px; max-height: 60vh; overflow: auto; } #ops button { display: block; width: 100%; text-align: left; background: none; border: 0; } #ops button:hover { background: #22303f; } #ops small { display: block; color: #9aa7ba; }
+  #p { position: fixed; inset: auto 0 30px; margin: auto; width: max-content; max-width: 92vw; background: #171c25; border: 1px solid #35435a; border-radius: 14px; padding: 12px 16px; z-index: 5; display: flex; gap: 10px; align-items: center; } [hidden] { display: none !important; }
+</style>
+<style>{% include "_aurora.css" %}</style>
+</head>
+<body>
+<header><label for="s">Sales de</label><form id="f" autocomplete="off"><input id="s" placeholder="Una dirección, un barrio o un sitio"><button>Cambiar</button></form><p id="m" role="status"></p><div id="ops" hidden></div></header>
+<div id="p" role="dialog" aria-label="Pregunta" hidden><span id="pt"></span><button type="button" id="ps"></button><button type="button" id="pn">Seguir</button></div>
+<script src="{{ url_for('static', filename='vendor/socket.io.min.js', v=asset_v) }}"></script>
+<script src="{{ url_for('static', filename='mapa3d/js/texto.js', v=asset_v) }}"></script>
+<script>
+"use strict";
+const socket = io(), $ = (s) => document.querySelector(s), Jv = window.Jv, d = { ajustes: { mapa: {} } };
+let salida = null, M = null, W = null, ya = null, listo = new Promise((ok) => { ya = ok; });
+const manda = (a, x, t) => new Promise((ok, no) => { const r = setTimeout(() => no(new Error("No hubo respuesta a tiempo.")), (t || 20) * 1000); socket.emit("mapa161", Object.assign({}, x, { a }), (q) => { clearTimeout(r); q && q.ok ? ok(q) : no(new Error((q && q.msg) || "No se pudo.")); }); });
+const aviso = (t) => { $("#m").textContent = t || ""; };
+const lugar = () => { if (!salida) throw new Error("Escribe arriba de dónde sales y vuelve a intentarlo."); return { lon: salida.p[0], lat: salida.p[1], vel: 0, rumbo: -1, prec: 8, edad: 0 }; };
+/* lo mismo que el celular le ofrece al mapa, pero con lo que hay en un PC: no se mueve, así que el viaje se simula */
+Object.assign(Jv, { pc: true, celular: false,
+  sitio: (t) => Jv.norm(t).replace(/^(?:(?:a|al|de|del|en|la|el|mi|mis)\s+)+/, "").trim(), favorito: (m, t) => ((m || {}).fav || {})[Jv.sitio(t)] || null,
+  app: { d: () => d, guardar: () => manda("prefs", { prefs: d.ajustes.mapa }).catch(() => {}), habla: (t) => manda("habla", { texto: t }).catch(() => {}), callar: () => manda("callar").catch(() => {}),
+    pregunta: (t, si, f) => { $("#pt").textContent = t; $("#ps").textContent = si; $("#ps").onclick = () => { $("#p").hidden = true; f(); }; $("#p").hidden = false; $("#ps").focus(); } },
+  nat: async (a, x) => {
+    if (a === "http") return manda("http", x, (x.espera || 20) + 8); if (a === "leeMapa") return (await manda("leeMapa", x)).g; if (a === "guardaMapa" || a === "abrirUrl") return manda(a, x);
+    if (a === "ubicacion") return lugar(); if (a === "seguir") { const u = lugar(); if (M && !x.viaje) M.gps(u); return {}; } throw new Error("Eso es del celular.");
+  },
+  alCelular: (x, modo) => { const t = { carro: "driving", moto: "two-wheeler", bici: "bicycling", pie: "walking" }[modo] || "driving"; manda("celular", { n: x.n, url: `https://www.google.com/maps/dir/?api=1&destination=${x.p[1]},${x.p[0]}&travelmode=${t}` }).then((r) => aviso(r.msg), (e) => aviso(e.message)); },
+  mapaListo: (m) => { M = m; ya(); }, mapaCierra: () => window.close() });
+$("#pn").onclick = () => { $("#p").hidden = true; };
+async function busca(q) {                                          // dónde queda un sitio: el mismo buscador del mapa
+  const G = W.Jv.gps, p = salida && salida.p, trae = async (u) => { const r = await manda("http", { url: u, espera: 15 }, 24); if (r.status !== 200) throw new Error("El buscador no responde."); return JSON.parse(r.text); };
+  let l = []; try { l = G.leerBusca(await trae(G.urlBusca(q, p)), p); } catch (e) { /* el otro */ } if (!l.length || !l.some((x) => Jv.parecido(q.split(",")[0], x.n + " " + x.dir) >= .7)) l = G.leerBusca(await trae(G.urlBusca2(q, p)), p).concat(l); return l;
+}
+function sale(x, calla) { salida = { n: x.n, p: x.p }; $("#s").value = x.n + (x.dir && !calla ? ", " + x.dir.split(",")[0] : ""); $("#ops").hidden = true; aviso(""); if (!calla) manda("salida", { n: $("#s").value, p: x.p }).catch(() => {}); if (M) { M._cam.p = null; M._E.yo = null; M._E.libre = null; M._E.sigue = true; M.gps(lugar()); if (M._E.dest && M._E.rutas.length && !M._E.v) M.pide({ punto: M._E.dest }); } }
+$("#f").addEventListener("submit", async (e) => {
+  e.preventDefault(); const q = $("#s").value.trim(); if (!q) return; aviso("Buscando…"); await listo;
+  try { const l = (await busca(q)).slice(0, 6); aviso(""); if (!l.length) return aviso(`No encuentro «${q}».`); if (l.length === 1) return sale(l[0]); const o = $("#ops"); o.replaceChildren(...l.map((x) => { const b = document.createElement("button"), s = document.createElement("small"); b.type = "button"; b.textContent = x.n; s.textContent = x.dir; b.append(s); b.onclick = () => sale(x); return b; })); o.hidden = false; o.firstChild.focus(); } catch (x) { aviso(x.message); }
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { $("#ops").hidden = true; $("#p").hidden = true; } });
+async function atiende(p) {                                        // lo que pidieron por voz
+  if (!p) return; await listo; try {
+    if (p.desde) { const l = await busca(p.desde); if (!l.length) throw new Error(`No encuentro «${p.desde}».`); sale(l[0]); }
+    if (p.a) { let t = await M.pide({ a: p.a, primero: !!p.simula }); if (p.simula && M._E.rutas.length) { await new Promise((ok) => setTimeout(ok, 2200)); t = (await M.pide({ simula: 1 })) || t; } if (t) manda("dice", { texto: t }).catch(() => {}); }
+    else if (p.simula) { const t = await M.pide({ simula: 1 }); if (t) manda("dice", { texto: t }).catch(() => {}); }
+  } catch (e) { aviso(e.message); manda("dice", { texto: e.message }).catch(() => {}); }
+}
+let abierto = false; socket.on("connect", async () => {
+  if (abierto) return; abierto = true; const r = await manda("inicio"); d.ajustes.mapa = r.prefs; Jv.celular = r.celular; const f = document.createElement("iframe"); f.title = "Mapa 3D"; f.src = "{{ url_for('static', filename='mapa3d/mapa.html', v=asset_v) }}"; document.body.append(f); W = f.contentWindow; if (r.salida) salida = r.salida;
+  await listo; if (r.salida) sale(r.salida, true); else if (r.ciudad) try { const l = await busca(r.ciudad); if (l.length) { sale(l[0], true); aviso("Es el centro de tu ciudad. Escribe tu dirección para rutas exactas."); } } catch (e) { aviso(e.message); } else aviso("Escribe de dónde sales."); atiende(r.pide);
+});
+socket.on("mapa161_pide", () => manda("toma").then((r) => atiende(r.pide), () => {}));
+</script>
+{% if not en_movil %}<script src="{{ url_for('static', filename='js/vidrio.js', v=asset_v) }}"></script>{% endif %}
+</body>
+</html>
