@@ -144,9 +144,10 @@ async def nuevas(p, bien):
     r = await p.js("Jv.nat('poderes')")
     bien("ve los permisos que tiene", r["encima"] and r["brillo"] and r["notis"], r)
     adb("shell", "cmd", "notification", "post", "-S", "bigtext", "-t", "Rosa", "prueba1", "'Tu código es 482913 y la reunión es a las 3'")
+    adb("shell", "cmd", "notification", "post", "-S", "bigtext", "-t", "Rosa", "prueba2", "'Profe, la reunión es a las 3'")
     await asyncio.sleep(3)
     r = await p.js("Jv.nat('notis')")
-    bien("lee las notificaciones y tapa los códigos", any("reunión" in x["texto"] and "482913" not in x["texto"] for x in r), r)
+    bien("lee las notificaciones y tapa los códigos", any("Profe, la reunión" in x["texto"] for x in r) and not any("482913" in x["texto"] for x in r), r)
     await p.js("Jv.nat('brillo', {a: 40})")
     bien("cambia el brillo", 95 < int(adb("shell", "settings", "get", "system", "screen_brightness").strip()) < 110)
     r = await p.js("Jv.nat('archivo', {nombre: 'prueba.pdf', tipo: 'application/pdf', b64: Jv.docs.b64(Jv.docs.hacer('pdf', {titulo: 'Hola', secciones: [{titulo: 'Uno', parrafos: ['Texto']}]}))})")
@@ -176,11 +177,17 @@ async def nuevas(p, bien):
     adb("shell", "input", "keyevent", "3")
     await asyncio.sleep(3)
     captura("t8-burbuja")
-    t = adb("shell", "wm", "size").split()[-1].split("x")
-    de = int(adb("shell", "wm", "density").split()[-1]) / 160
-    adb("shell", "input", "tap", str(int(int(t[0]) - 37 * de)), str(int(int(t[1]) / 3 + 29 * de)))
+    import re
+    def encima():                                      # los marcos de lo que Jarvis tiene puesto sobre las demás aplicaciones
+        o = adb("shell", "dumpsys", "window", "windows")
+        return [tuple(map(int, m)) for b in o.split("  Window #")[1:] if PKG in b and "APPLICATION_OVERLAY" in b for m in re.findall(r" frame=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", b)[:1]]
+    m = encima()
+    bien("la burbuja está encima", len(m) == 1, m)
+    if m:
+        adb("shell", "input", "tap", str((m[0][0] + m[0][2]) // 2), str((m[0][1] + m[0][3]) // 2))
     await asyncio.sleep(4)
     r = await p.js("document.body.classList.contains('panel')")
+    print("aviso: ventanas", encima(), [x for x in adb("logcat", "-d", "-t", "400", check=False).splitlines() if "jarvis" in x.lower() and (" E " in x or " W " in x)][-12:])
     captura("t9-panel")
     bien("la burbuja abre el panel", r is True, r)
     await p.js("Jv.nat('dejaDeEscuchar').then(() => Jv.nat('cierraPanel'))")
@@ -211,6 +218,9 @@ async def nuevas(p, bien):
     r = await p.pide("llévame a Chipichape")
     print("aviso: mapa ·", r)
     await asyncio.sleep(12)
+    r = await p.js("(() => { const f = document.querySelector('#mapa'), h = f && f.contentDocument.querySelector('#hoja'); const t = h ? h.innerText : ''; const b = h && !Jv.nuevo.mapa._E.rutas.length && h.querySelector('.it'); if (b) b.click(); return t; })()")
+    print("aviso: hoja del mapa ·", str(r).replace("\n", " | ")[:700])
+    await asyncio.sleep(10)
     adb("emu", "geo", "fix", "-76.5321", "3.4517", check=False)
     await asyncio.sleep(6)
     captura("t11-mapa")
