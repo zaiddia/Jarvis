@@ -53,6 +53,8 @@ public final class Teclado extends InputMethodService {
 
     private final Handler mano = new Handler(Looper.getMainLooper());
     private LinearLayout todo, teclas, barra;
+    private final Map<TextView, Character> letras = new java.util.LinkedHashMap<>();
+    private TextView tMay;
     private boolean mayus, fijas, numeros, secreto;
     private long tMayus, tEspacio;
     private int ac = Color.rgb(79, 195, 247);
@@ -108,10 +110,12 @@ public final class Teclado extends InputMethodService {
     private void pinta() {
         if (teclas == null) return;
         teclas.removeAllViews();
+        letras.clear();
+        tMay = null;
         String[] f = numeros ? NUMEROS : LETRAS;
         for (int i = 0; i < 3; i++) {
             LinearLayout l = new LinearLayout(this);
-            if (i == 2 && !numeros) { TextView m = tecla(fijas ? "⇪" : "⇧", 1.5f, mayus || fijas ? 2 : 1); m.setContentDescription(fijas ? "Mayúsculas fijas" : mayus ? "Mayúscula puesta" : "Mayúscula"); toque(m, this::mayuscula); l.addView(m); }
+            if (i == 2 && !numeros) { tMay = tecla("⇧", 1.5f, 1); toque(tMay, this::mayuscula); l.addView(tMay); }
             for (char c : f[i].toCharArray()) l.addView(letra(c));
             if (i == 2) { TextView b = tecla("⌫", 1.5f, 1); b.setContentDescription("Borrar"); borra(b); l.addView(b); }
             teclas.addView(l);
@@ -133,14 +137,26 @@ public final class Teclado extends InputMethodService {
         toque(i, () -> { InputConnection c = getCurrentInputConnection(); if (c == null) return; if (ac2 > EditorInfo.IME_ACTION_NONE) c.performEditorAction(ac2); else pon("\n"); });
         for (View v : new View[]{n, g, letra(','), e, letra('.'), i}) l.addView(v);
         teclas.addView(l);
+        rotula();
     }
     private TextView letra(char c) {
-        String s = mayus || fijas ? String.valueOf(c).toUpperCase(java.util.Locale.ROOT) : String.valueOf(c);
-        TextView v = tecla(s, 1, 0);
-        toque(v, () -> pon(s));
+        TextView v = tecla(String.valueOf(c), 1, 0);
+        letras.put(v, c);
+        toque(v, () -> pon(dice(c)));
         String l = LARGAS.get(c);
         if (l != null) v.setOnLongClickListener(x -> { x.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); String m = mayus || fijas ? l.toUpperCase(java.util.Locale.ROOT) : l; if (m.length() == 1) pon(m); else escoge(m); return true; });
         return v;
+    }
+    private String dice(char c) { return mayus || fijas ? String.valueOf(c).toUpperCase(java.util.Locale.ROOT) : String.valueOf(c); }
+    /** Mayúsculas o minúsculas, sin volver a dibujar las teclas: si no, se perdería el toque de quien escribe rápido. */
+    private void rotula() {
+        for (Map.Entry<TextView, Character> e : letras.entrySet()) e.getKey().setText(dice(e.getValue()));
+        if (tMay == null) return;
+        boolean on = mayus || fijas;
+        tMay.setText(fijas ? "⇪" : "⇧");
+        tMay.setTextColor(on ? Color.rgb(6, 19, 31) : Color.rgb(238, 244, 252));
+        tMay.setBackground(fondo(on ? ac : Color.rgb(22, 29, 46), con(ac, 130), 9));
+        tMay.setContentDescription(fijas ? "Mayúsculas fijas" : mayus ? "Mayúscula puesta" : "Mayúscula");
     }
     /** Varias opciones para una tecla (ú y ü; los signos del punto), arriba, en la barra. */
     private void escoge(String l) {
@@ -167,13 +183,13 @@ public final class Teclado extends InputMethodService {
         else { c.commitText(" ", 1); tEspacio = ya; }
         caja();
     }
-    private void mayuscula() { long ya = System.currentTimeMillis(); if (fijas) { fijas = mayus = false; } else if (mayus && ya - tMayus < 500) fijas = true; else mayus = !mayus; tMayus = ya; pinta(); }
+    private void mayuscula() { long ya = System.currentTimeMillis(); if (fijas) { fijas = mayus = false; } else if (mayus && ya - tMayus < 500) fijas = true; else mayus = !mayus; tMayus = ya; rotula(); }
     /** La primera letra de cada frase va en mayúscula, si la casilla lo pide. */
     private void caja() {
         InputConnection c = getCurrentInputConnection();
         EditorInfo e = getCurrentInputEditorInfo();
         boolean m = !fijas && !numeros && !secreto && c != null && e != null && (e.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT && c.getCursorCapsMode(e.inputType) != 0;
-        if (m != mayus) { mayus = m; if (!numeros) pinta(); }
+        if (m != mayus) { mayus = m; rotula(); }
     }
     private void quita() {
         InputConnection c = getCurrentInputConnection();

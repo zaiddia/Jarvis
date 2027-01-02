@@ -389,12 +389,17 @@ async def nuevas(p, bien):
     print("aviso: teclado", k[0] if k else b[:600])
     d = c[2]
     arriba = int(k[2]) if k and k.re.groups == 4 else int(k[1]) if k else al[1] // 2
-    for fx in (.05, .25):
+    for fx in (.05, .25, .45):
         adb("shell", "input", "tap", str(round(al[0] * fx)), str(round(arriba + 81 * d)))
-        await asyncio.sleep(.6)
-    r = await p.js("document.querySelector('#texto').value")
+        await asyncio.sleep(1)
+        print("aviso: tecla", fx, await p.js("document.querySelector('#texto').value"))
+    for _ in range(10):
+        r = await p.js("document.querySelector('#texto').value")
+        if len(r) > 2:
+            break
+        await asyncio.sleep(.5)
     captura("t9e-teclado")
-    bien("el teclado escribe", r.lower() == "qe", r)
+    bien("el teclado escribe", r.lower() == "qet", r)
     await p.js("(() => { const t = document.querySelector('#texto'); t.value = ''; t.dispatchEvent(new Event('input')); t.blur(); })()")
     adb("shell", "ime", "reset")
     # 2.5: el widget
