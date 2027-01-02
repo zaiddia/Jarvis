@@ -83,10 +83,22 @@ def test_por_internet_no_pasa_lo_demas(tel, monkeypatch):
     assert len(tel.re162_canal()) == 46 and tel.settings["mobile_token"] not in tel.re162_canal()
 
 
-def test_el_firewall_solo_abre_lo_justo(tel):
+def test_el_firewall_solo_abre_lo_justo(tel, monkeypatch):
     s = tel.re162_script(r"C:\Casa de O'Neil\Jarvis.exe", 5055)
     assert "O''Neil" in s and "-LocalPort 5055" in s and "-RemoteAddress LocalSubnet" in s and "-Protocol TCP" in s and "Disable-NetFirewallRule" in s
+    import types
+
+    import nucleo.relevo162 as R
+    monkeypatch.setattr(tel, "IS_WIN", False)
     assert not tel.re162_permite()[0]                         # fuera de Windows no hace nada
+    pide, dice = [], [5]                                      # en Windows pide permiso; 5: la persona dijo que no
+    monkeypatch.setattr(tel, "IS_WIN", True)
+    monkeypatch.setattr(R, "ctypes", types.SimpleNamespace(windll=types.SimpleNamespace(shell32=types.SimpleNamespace(ShellExecuteW=lambda *a: pide.append(a[1]) or dice[0]))))
+    monkeypatch.setattr(R.time, "sleep", lambda s: None)
+    monkeypatch.setattr(R, "_regla162", lambda: True)
+    assert not tel.re162_permite()[0] and pide == ["runas"]
+    dice[0] = 42
+    assert tel.re162_permite()[0]
 
 
 def test_revisa_en_palabras(tel, monkeypatch):
