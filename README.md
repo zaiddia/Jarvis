@@ -157,6 +157,11 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## Calificar con el celular y copia de la app (v12.163)
+
+- Con la app 2.5, **las hojas de respuesta se califican con la cámara del celular**, sin internet: la app recibe la clave de tus evaluaciones y devuelve lo que marcó cada estudiante. «Cierra la calificación» saca el análisis y el refuerzo como siempre, sin anotar dos veces la misma nota.
+- **Copia del celular**: chats, memoria y ajustes de la app, cada día, al estar en la misma wifi. Queda cifrada con la protección de Windows (solo la abre tu usuario, en este equipo) y se guardan las 5 últimas. «¿Hay copias del celular?»
+
 ## El celular se conecta a la primera (v12.162)
 
 - El QR lleva **todas las direcciones** del PC, y la app (2.4 o más nueva) prueba cada una, lo vuelve a buscar en la wifi si el módem le cambió la dirección y no se rinde a los tres segundos.

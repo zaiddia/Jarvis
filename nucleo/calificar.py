@@ -196,6 +196,10 @@ def grade_photo(img_bytes):
     return out
 
 
+def calificar_emite163():
+    _emit()
+
+
 def _emit():
     ex = examenes.get(sess["code"]) if sess["code"] else None
     if not ex:
@@ -284,7 +288,8 @@ def record_grades(ex):
     for r in ex["resultados"].values():
         if r["nota"] is None or r["nombre"].startswith("Hoja sin nombre"):
             continue
-        seguimiento.add(ex["curso"], r["nombre"], ex["titulo"], r["nota"], origen="hoja", dim="conocer")
+        if not J.cel163_ya_anotada(ex["curso"], r["nombre"], ex["titulo"], r["nota"]):      # 12.163: la app ya la pudo anotar
+            seguimiento.add(ex["curso"], r["nombre"], ex["titulo"], r["nota"], origen="hoja", dim="conocer")
         n += 1
     ex["anotado"] = True
     examenes.save()
@@ -545,6 +550,6 @@ def grading_start():
 
 
 __all__ = ['_COURSE_IN', '_GR_ASK', '_GR_END', '_GR_KEY', '_GR_NAME', '_GR_REF', '_GR_START', '_SH_RE', '_emit', '_vision_read', 'analysis',
-           'analysis_docx', 'close_grading', 'exam_from_quiz', 'examenes', 'grade_photo', 'grading_data', 'grading_page', 'grading_photo',
+           'analysis_docx', 'calificar_emite163', 'close_grading', 'exam_from_quiz', 'examenes', 'grade_photo', 'grading_data', 'grading_page', 'grading_photo',
            'grading_qr', 'grading_start', 'grading_url', 'grading_voice', 'handle_grade_upload', 'handle_grading_state', 'make_sheets',
            'record_grades', 'reinforcement', 'reinforcement_prompt', 'sess', 'sheets_voice', 'spoken_analysis']

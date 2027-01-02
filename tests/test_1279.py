@@ -11,7 +11,7 @@ import paneles as PN
 # ============================================================================ CANDADO
 def test_candado_puro():
     h = LK.make_hash("4821")
-    assert LK.check("4821", h) and not LK.check("4822", h) and "4821" not in h
+    assert LK.check("4821", h) and not LK.check("4822", h) and not all("4821" in LK.make_hash("4821") for _ in range(4))      # por azar, uno puede traer esas cifras
     assert LK.valid_pin("1234") and not LK.valid_pin("12a4") and not LK.valid_pin("123")
     for t in ("que nota saco juan", "abre el observador", "lee mis correos", "cuanto gaste este mes", "abre los ajustes"):
         assert LK.is_protected(t), t

@@ -65,7 +65,7 @@ nucleo.J = sys.modules[__name__]
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
-VERSION = "12.162"
+VERSION = "12.163"
 HOST = "127.0.0.1"
 IS_WIN = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WIN else 0
@@ -1978,6 +1978,8 @@ def process_command(text):
         return
     if interprete87_voice(text, t):               # 12.87: con el intérprete encendido, lo que digas se traduce
         return
+    if celular163_voice(text, t):                     # 12.163
+        return
     if relevo162_voice(text, t):                      # 12.162
         return
     if chats161_voice(text, t) or caracter161_voice(text, t) or visor161_voice(text, t) or presenta161_voice(text, t) or cuentas161_voice(text, t) or mapa161_voice(text, t):   # 12.161
@@ -3150,6 +3152,7 @@ from nucleo.consejero159 import *  # noqa: F401,F403,E402
 from nucleo.relevo159 import *  # noqa: F401,F403,E402
 from nucleo.cristal159 import *  # noqa: F401,F403,E402
 from nucleo.relevo162 import *  # noqa: F401,F403,E402
+from nucleo.celular163 import *  # noqa: F401,F403,E402
 from nucleo.chats161 import *  # noqa: F401,F403,E402
 from nucleo.caracter161 import *  # noqa: F401,F403,E402
 from nucleo.visor161 import *  # noqa: F401,F403,E402

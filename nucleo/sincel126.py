@@ -93,6 +93,10 @@ def mobile_sobre126():
         return sobre_cerrar(J.gc128_recibe(cuerpo))
     if ruta == "/api/pc":                              # 12.143: ver y tocar la pantalla (solo por el sobre)
         return sobre_cerrar(J.pr143_recibe(cuerpo))
+    if ruta == "/api/examenes":                        # 12.163: calificar con la cámara del celular
+        return sobre_cerrar(J.cel163_examenes(cuerpo))
+    if ruta == "/api/copia":                           # 12.163: la copia de seguridad de la app
+        return sobre_cerrar(J.cel163_copia(cuerpo))
     if ruta not in ("/api/estado", "/api/orden", "/api/aprobar"):
         abort(404)
     return sobre_cerrar(sobre_hace(d))

@@ -1428,6 +1428,7 @@ def clear_memory():
 
 # Resumen de todo lo que Jarvis sabe hacer (para mostrarlo en Ajustes › Acerca de).
 CAPABILITIES = [
+    ("La app del celular (12.163)", ["¿hay copias del celular?", "¿tengo copia de seguridad del celular?"]),
     ("Conectar el celular (12.162)", ["conecta el celular", "no puedo conectar el celular"]),
     ("Chats separados (12.161)", ["abre un chat nuevo sobre el proyecto de ciencias", "mis chats", "abre el chat del proyecto de ciencias", "fija este chat", "no uses mi memoria en este chat"]),
     ("Mapa 3D (12.161)", ["abre el mapa 3D", "simula el viaje a Buga", "muéstrame la ruta a Palmira en 3D"]),
