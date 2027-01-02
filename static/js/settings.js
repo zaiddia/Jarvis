@@ -1701,12 +1701,21 @@
     const img = $("#mobile-qr");
     img.hidden = !m.qr;
     if (m.qr) img.src = m.qr;
+    if (m.error) $("#mobile-url").textContent = m.error;
+    visto162(m.visto);
     $("#btn-mobile-copy").onclick = () => navigator.clipboard.writeText(m.url).then(() => toast("Enlace copiado. Es secreto: no lo compartas.", "ok"));
   }
   $("#btn-mobile-new").addEventListener("click", () => {
     if (confirm("El enlace actual dejará de funcionar y tendrás que escanear el nuevo. ¿Seguir?")) socket.emit("mobile_info", { new_token: true }, renderMobile);
   });
   socket.on("connect", () => socket.emit("mobile_info", {}, renderMobile));
+  /* 12.162: si el celular ya entró, y qué le impide entrar */
+  function visto162(v) { const n = $("#mobile-visto"); n.textContent = !v ? "El celular todavía no ha entrado." : `El celular entró ${v.hace < 90 ? "ahora mismo" : v.hace < 5400 ? "hace " + Math.round(v.hace / 60) + " min" : "hace " + Math.round(v.hace / 3600) + " h"}, por ${v.via === "wifi" ? "la wifi" : "internet"}.`; n.className = "status" + (v ? " ok" : ""); }
+  socket.on("mobile_visto", visto162);
+  socket.on("settings_updated", () => socket.emit("mobile_info", {}, renderMobile));
+  const lista162 = (l) => $("#mobile-check").replaceChildren(...l.map((x) => { const n = document.createElement("li"); n.dataset.e = x.e; n.textContent = x.txt; return n; }));
+  $("#btn-mobile-check").addEventListener("click", (e) => { const b = e.currentTarget; b.disabled = true; lista162([{ e: "?", txt: "Revisando la red y el firewall. Puede tardar un minuto…" }]); socket.emit("relevo162", { a: "revisa" }, (r) => { b.disabled = false; lista162(r && r.ok ? r.lista.length ? r.lista : [{ e: "ok", txt: "De este lado todo está bien. Revisa que el celular esté en esta misma wifi y sin VPN." }] : [{ e: "mal", txt: (r && r.msg) || "No pude revisar." }]); }); });
+  $("#btn-mobile-fw").addEventListener("click", () => { if (!confirm("Windows te pedirá permiso de administrador. Jarvis quitará el bloqueo que tenga en el firewall y dejará entrar, solo por su puerto, a los aparatos conectados a tu misma red. ¿Seguir?")) return; toast("Acepta el aviso de Windows…", "info"); socket.emit("relevo162", { a: "firewall" }, (r) => toast((r && r.msg) || "No se pudo.", r && r.ok ? "ok" : "err")); });
 
   /* 7.4: tareas programadas y memoria */
   function renderTasks(res) {

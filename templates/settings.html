@@ -1798,8 +1798,8 @@
 
     </div>
     <div class="sgroup" id="g-panel-en-el-celular-misma-wifi">
-      <div class="group">Panel en el celular (misma wifi)</div>
-      <p class="pane-intro">Abre Jarvis en el navegador del celular, sin instalar nada: escanea el código, y verás el reactor, la conversación, tus temporizadores y botones rápidos. Solo funciona en tu red y con el código secreto; desde ahí no se apaga el equipo, ni se cierran programas, ni se escribe en ventanas, ni se borran datos. La primera vez, Windows puede preguntar si permites el acceso en redes privadas: acepta.</p>
+      <div class="group">Panel en el celular</div>
+      <p class="pane-intro">Abre Jarvis en el navegador del celular, sin instalar nada: escanea el código, y verás el reactor, la conversación, tus temporizadores y botones rápidos. Funciona en tu red y con el código secreto (la aplicación de Android también puede por internet, si lo enciendes abajo); desde ahí no se apaga el equipo, ni se cierran programas, ni se escribe en ventanas, ni se borran datos. La primera vez, Windows puede preguntar si permites el acceso en redes privadas: acepta.</p>
       <div class="field">
         <div class="ft"><label for="f-mobile">Activar el panel del celular</label></div>
         <label class="switch"><input type="checkbox" id="f-mobile" data-key="mobile_enabled"><span></span></label>
@@ -1815,6 +1815,13 @@
           <button class="btn btn-ghost" type="button" id="btn-mobile-copy">Copiar el enlace</button>
           <button class="btn btn-ghost" type="button" id="btn-mobile-new">Código nuevo</button>
         </div>
+        <p class="status" id="mobile-visto" role="status"></p>
+        <label class="sw162"><span><b>También por internet</b><small>Para cuando el celular y el PC no están en la misma wifi, o el módem los aísla. Viaja cifrado por ntfy.sh, que es gratis. Sirve para dar órdenes; ver la pantalla y sincronizar siguen necesitando la wifi. Al encenderlo, escanea otra vez el QR.</small></span><span class="switch"><input type="checkbox" id="f-mobile-net" data-key="mobile_net"><span></span></span></label>
+        <div class="row-btns">
+          <button class="btn btn-primary" type="button" id="btn-mobile-check">¿Por qué no conecta?</button>
+          <button class="btn btn-ghost" type="button" id="btn-mobile-fw">Permitir en el firewall</button>
+        </div>
+        <ul id="mobile-check" class="lista162"></ul>
       </div>
 
     </div>

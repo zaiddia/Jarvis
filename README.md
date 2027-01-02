@@ -157,6 +157,12 @@ Si existe un `.env` junto a `jarvis.py` o `jarvis.exe`, sus valores mandan sobre
 
 Pon `sirena.mp3` en `recursos` (o elige otro archivo en *Ajustes › Rutinas*). Sonará antes de que Jarvis lea cada recordatorio, también con la voz desactivada.
 
+## El celular se conecta a la primera (v12.162)
+
+- El QR lleva **todas las direcciones** del PC, y la app (2.4 o más nueva) prueba cada una, lo vuelve a buscar en la wifi si el módem le cambió la dirección y no se rinde a los tres segundos.
+- *Ajustes › Windows y celular*: **¿Por qué no conecta?** revisa la red, el firewall y el módem; **Permitir en el firewall** lo arregla con el permiso de Windows, solo para los aparatos de tu misma red.
+- **También por internet** (apagado de fábrica): da órdenes al PC sin estar en la misma wifi. Va cifrado de punta a punta por ntfy.sh, sin cuenta.
+
 ## Chats separados, mapa 3D, presentaciones animadas, personalidades, errores de Windows y varias cuentas (v12.161)
 
 - **Chats**: cada tema en su conversación, con su propio hilo. «Nueva conversación» ya no borra la anterior. Botón *Chats* (Ctrl+H) para buscar, fijar, renombrar o borrar; Ctrl+N abre uno nuevo. En cada chat se puede apagar lo que Jarvis sabe de ti, y el *chat privado* no guarda nada. Todo queda en tu equipo.

@@ -43,30 +43,50 @@ def sobre_abrir(s):
     return json.loads(AESGCM(_llave126()).decrypt(base64.b64decode(s["iv"]), base64.b64decode(s["ct"]), b"jarvis"))
 
 
-@J.mobile_app.route("/api/sobre", methods=["POST"])
-def mobile_sobre126():
-    ip = request.remote_addr or "?"
-    f = J.mobile["fails"].get(ip, (0, 0.0))
-    if f[0] >= 20 and time.time() - f[1] < 600:
-        abort(429)
-    if not J.settings["mobile_token"] or (request.content_length or 0) > MAX_SOBRE126:
-        abort(403)
+def sobre_recibe(s):
+    """Abre un sobre y mira que sea de hoy y no se repita. → (lo que pide, None) o (None, qué contestar)."""
     try:
-        d = sobre_abrir(request.get_json(silent=True) or {})
-        ruta, cuerpo, t, uno = str(d["ruta"]), d.get("cuerpo") or {}, float(d["t"]), str(d["id"])[:40]
+        d = sobre_abrir(s if isinstance(s, dict) else {})
+        d = {"ruta": str(d["ruta"]), "cuerpo": d.get("cuerpo") or {}, "t": float(d["t"]), "id": str(d["id"])[:40]}
     except Exception:                                   # noqa: BLE001  (no lo cerró este celular)
-        J.mobile["fails"][ip] = (f[0] + 1, time.time())
-        abort(403)
+        return None, 403
     now = time.time()
-    if abs(now - t) > 300:
-        return {"hora": now}, 409                       # el reloj del celular va distinto: se ajusta y repite
+    if abs(now - d["t"]) > 300:
+        return None, 409                                # el reloj del celular va distinto: se ajusta y repite
     with _sc_lock126:
         for k in [k for k, v in _vistos126.items() if now - v > 700]:
             _vistos126.pop(k)
-        if uno in _vistos126:
-            abort(409)
-        _vistos126[uno] = now
+        if d["id"] in _vistos126:
+            return None, 409
+        _vistos126[d["id"]] = now
+    return d, None
+
+
+def sobre_hace(d):
+    """Por dentro, las mismas rutas del panel de siempre."""
+    with J.mobile_app.test_client() as c:
+        h = {"X-Jarvis-Token": J.settings["mobile_token"]}
+        r = c.get(d["ruta"], headers=h) if d["ruta"] == "/api/estado" else c.post(d["ruta"], headers=h, json=d["cuerpo"])
+        return {"status": r.status_code, "cuerpo": r.get_json(silent=True)}
+
+
+@J.mobile_app.route("/api/sobre", methods=["POST"])
+def mobile_sobre126():
+    ip = request.remote_addr or "?"
+    if not J.settings["mobile_token"] or (request.content_length or 0) > MAX_SOBRE126:
+        abort(403)
+    d, err = sobre_recibe(request.get_json(silent=True))
+    if err == 403:                                      # 12.162: los intentos fallidos solo cierran la puerta al que no trae el código; antes dejaban por fuera al celular recién emparejado
+        f = J.mobile["fails"].get(ip, (0, 0.0))
+        if f[0] >= 20 and time.time() - f[1] < 600:
+            abort(429)
+        J.mobile["fails"][ip] = (f[0] + 1, time.time())
+        abort(403)
+    if err:
+        return {"hora": time.time()}, 409
     J.mobile["fails"].pop(ip, None)
+    J.re162_vio(ip, "wifi")
+    ruta, cuerpo = d["ruta"], d["cuerpo"]
     if ruta == "/api/sync":
         return sobre_cerrar(sc126_sync(cuerpo))
     if ruta == "/api/grabacion":                       # 12.128: lo que grabó el celular
@@ -75,10 +95,7 @@ def mobile_sobre126():
         return sobre_cerrar(J.pr143_recibe(cuerpo))
     if ruta not in ("/api/estado", "/api/orden", "/api/aprobar"):
         abort(404)
-    with J.mobile_app.test_client() as c:               # por dentro, las mismas rutas del panel de siempre
-        h = {"X-Jarvis-Token": J.settings["mobile_token"]}
-        r = c.get(ruta, headers=h) if ruta == "/api/estado" else c.post(ruta, headers=h, json=cuerpo)
-        return sobre_cerrar({"status": r.status_code, "cuerpo": r.get_json(silent=True)})
+    return sobre_cerrar(sobre_hace(d))
 
 
 # ============================================================================ LO QUE HAY EN EL PC, CON LA FORMA DEL CELULAR
@@ -247,4 +264,4 @@ def sincel126_start():
     sc126["path"] = os.path.join(J.CONFIG_DIR, "celular_sync.json")
 
 
-__all__ = ["sc126", "MAX_SOBRE126", "sobre_cerrar", "sobre_abrir", "mobile_sobre126", "sc126_mio", "sc126_sync", "sincel126_start"]
+__all__ = ["sc126", "MAX_SOBRE126", "sobre_cerrar", "sobre_abrir", "sobre_hace", "sobre_recibe", "mobile_sobre126", "sc126_mio", "sc126_sync", "sincel126_start"]

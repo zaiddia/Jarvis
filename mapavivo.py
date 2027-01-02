@@ -33,7 +33,7 @@ AREAS = [
      r"automatico|puente\d*|tele\d*|telesam|puntero\d*|velada\d*|ajedrez\d*|tarjetas|asistente\d*|plandia\d*|interrumpir|avisos126|autorevisa|revisa156|chist|convocatorias|convocatorias156|iniciativa|iniciativa138|foco|temas|atento137|mapa161|habitos|habitos129|vistos|vistos154|flujos|flujos154)$"),
     ("comunica", "Comunicación", r"^(correo|gmail|gcorreo|whatsapp|celular|avisos|conecta|colegas|compartir|reunion|aprobaciones|bandeja|atento|"
      r"compromisos|gservicios|alcance|copianube|sincel|sincel126|reunionpc|grabapc128|grabacel128|responder|responder129|unabandeja|bandeja154|timbre154|cuentasgoogle|cuentas161)$"),
-    ("pc", "Computador y seguridad", r"^(equipo.*|pcsalud|medicopc|visorwin|visor161|windows_shell|ventanaactiva|misapps|aplicaciones|atajos|actualizar|respaldo|"
+    ("pc", "Computador y seguridad", r"^(equipo.*|pcsalud|medicopc|visorwin|visor161|relevo162|windows_shell|ventanaactiva|misapps|aplicaciones|atajos|actualizar|respaldo|"
      r"copia|sincronizar|diagnostico|proteccion|candado|datos|empaquetar_version|descargar_modelo|consumo|servicios|integracion|autonomia|"
      r"skills|rapidez|selector|versiones|dominio|acomoda|acomoda139|vision139|manosvista|caraid|equipopc|copiloto|copiloto143|pcremoto|pcremoto143|perezoso|archivosid|ordenar|ordenar131|indice|indice132|cotidiano|cotidiano154|repaso|repaso154)$"),
     ("hud", "Pantalla (HUD y páginas)", r"^(web|hudplus|hudpro|panel|paneles|pildora|orbe\d*|orbeflot|orbenativo\d*|rostro|animado|pantalla|guiavisual|guia76|guiado|guiado137|capa137|ventanas.*|guia|"

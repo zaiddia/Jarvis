@@ -619,7 +619,7 @@ def lan_ip():
 
 
 def mobile_url():
-    return f"http://{J.lan_ip()}:{J.settings['mobile_port']}/?k={J.settings['mobile_token']}"
+    return J.re162_url()
 
 
 mobile_app = Flask("jarvis_movil", template_folder=J.get_resource_path("templates"), static_folder=None)
@@ -651,13 +651,11 @@ def mobile_index():
 @mobile_app.route("/api/estado")
 def mobile_state():
     J._mobile_ok()
-    try:
-        items = J.agenda("hoy", with_day=False)
-    except Exception:
-        items = []
+    items = J.re162_agenda()                         # 12.162: sin hacer esperar al celular
     return {"state": J.state, "timers": J._timers_snapshot(), "agenda": items[:8], "version": J.VERSION,
             "chat": list(J.chat_buffer)[-24:], "cards": list(J.recent_cards)[-4:], "name": J.settings["address_name"].strip(),
-            "approvals": [{"id": i["id"], "titulo": i["titulo"], "detalle": i["detalle"][:400]} for i in J.aprobaciones.pending()]}
+            "approvals": [{"id": i["id"], "titulo": i["titulo"], "detalle": i["detalle"][:400]} for i in J.aprobaciones.pending()],
+            "net": bool(J.settings["mobile_net"]), "ips": J.lan_ips()[:4]}
 
 
 @mobile_app.route("/api/orden", methods=["POST"])
@@ -678,6 +676,7 @@ def mobile_order():
 
 def mobile_apply():
     """Arranca, para o reinicia el panel del celular según los ajustes."""
+    J.re162_aplica()
     want = J.settings["mobile_enabled"] and bool(J.settings["mobile_token"])
     srv = J.mobile["server"]
     if srv and (not want or J.mobile["port"] != J.settings["mobile_port"]):
@@ -692,7 +691,9 @@ def mobile_apply():
             srv = make_server("0.0.0.0", J.settings["mobile_port"], J.mobile_app, threaded=True)
         except OSError as e:
             J.log_terminal(f"Panel del celular: no pude abrir el puerto {J.settings['mobile_port']} ({e}).", "AVISO")
+            J.mobile["error"] = f"Otro programa usa el puerto {J.settings['mobile_port']}. Cámbialo aquí arriba por otro, como 5056."
             return
+        J.mobile["error"] = ""
         J.mobile.update(server=srv, port=J.settings["mobile_port"])
         threading.Thread(target=srv.serve_forever, daemon=True, name="panel-celular").start()
         J.log_terminal(f"Panel del celular en {J.mobile_url().split('?')[0]} (con tu código secreto).", "SISTEMA")
@@ -706,7 +707,7 @@ def handle_mobile_info(data=None):
         J.save_settings_file()
         J.mobile_apply()
     info = {"enabled": J.settings["mobile_enabled"], "running": bool(J.mobile["server"]),
-            "url": J.mobile_url() if J.settings["mobile_token"] else ""}
+            "url": J.mobile_url() if J.settings["mobile_token"] else "", "error": J.mobile.get("error", ""), "visto": J.re162_visto()}
     if info["url"]:
         try:
             import qrcode

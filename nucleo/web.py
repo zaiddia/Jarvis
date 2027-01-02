@@ -123,7 +123,7 @@ def apply_settings(data):
         recuerdos.configure(J.CONFIG_DIR, J.settings["history_enabled"], J.settings["history_days"])
     if "windows_integration" in changed:
         threading.Thread(target=J.windows_apply, daemon=True).start()
-    if changed & {"mobile_enabled", "mobile_port"}:
+    if changed & {"mobile_enabled", "mobile_port", "mobile_net"}:
         if J.settings["mobile_enabled"] and not J.settings["mobile_token"]:
             J.settings["mobile_token"] = uuid.uuid4().hex[:24]
             J.save_settings_file()
