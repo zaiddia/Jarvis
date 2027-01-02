@@ -7,8 +7,8 @@ android {
         applicationId "co.zaiddia.jarvis"
         minSdk 26            // Android 8 o más nuevo
         targetSdk 35
-        versionCode 12
-        versionName "2.3.1"
+        versionCode 13
+        versionName "2.4"
         ndk { abiFilters "arm64-v8a", "armeabi-v7a", "x86_64" }
     }
     buildTypes { release { minifyEnabled false } }   // la firma se pone al compilar en GitHub

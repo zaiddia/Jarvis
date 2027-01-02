@@ -28,13 +28,14 @@
     }
     return nat("hablar", { texto: t });
   }
+  const ponPersona = (k) => { d().ajustes.persona = k; A.guardar(); ponTono(); Jv.caras.color(); };
   const ponTono = () => nat("tono", { tono: persona().tono, ritmo: persona().ritmo }).catch(() => {});
 
   // ---------------------------------------------------------------- el orbe
   /** Una esfera de puntos que respira y late con la voz. */
   function orbe(cv) {
     const x = cv.getContext("2d"), N = 420, P = []; for (let i = 0; i < N; i++) { const y = 1 - 2 * (i + .5) / N, r = Math.sqrt(1 - y * y), a = i * 2.39996; P.push([Math.cos(a) * r, y, Math.sin(a) * r, Math.random() * 6.28]); }
-    const o = { nivel: 0, estado: "oye", vivo: true }; let n = 0, t0 = 0; const COL = { oye: [79, 195, 247], habla: [255, 183, 77], espera: [154, 167, 186] }, c = COL.espera.slice();
+    const o = { nivel: 0, estado: "oye", vivo: true }; let n = 0, t0 = 0; const COL = { get oye() { return Jv.acento || [79, 195, 247]; }, habla: [255, 183, 77], espera: [154, 167, 186] }, c = COL.espera.slice();
     const calma = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     (function pinta(t) {
       if (!o.vivo) return; requestAnimationFrame(pinta); if (t - t0 < 28) return; t0 = t;
@@ -223,7 +224,7 @@
   function poderes() {
     if (!pod) return [E("p", "sua", "Cargando…")]; const sw = (t, q, ay) => { const i = E("input"); i.type = "checkbox"; i.id = "p-" + q; i.checked = !!pod[q]; i.addEventListener("change", async () => { err.textContent = ""; try { if (q === "salida") await Jv.copiloto.salida(i.checked); pod = await nat("despierto", { [q]: i.checked }); } catch (e) { err.textContent = e.message; } refresca2(); }); return [E("label", "sw", t, i), ay ? E("p", "sua", ay) : null]; }, err = E("p", "mal"); err.id = "p-err"; const refresca2 = () => { const m = err.textContent; A.$("#poderes").replaceChildren(...poderes()); A.$("#p-err").textContent = m; };
     const oido = pod.oidoListo ? sw("Responder cuando diga «Jarvis»", "oido", pod.oido && !pod.oye ? "Está en pausa: se activa al volver a abrir la app." : "Escucha sin internet: lo que oye no sale del celular. Gasta algo más de batería.") : [E("p", "sua", baja >= 0 ? `Bajando el oído: ${baja} %` : "Para que responda a «Jarvis» hay que bajar una vez el oído sin internet (unos 40 MB). También sirve para dictar sin conexión."), baja >= 0 ? null : E("div", "bs", B("Bajar el oído", async () => { baja = 0; refresca2(); try { await nat("oidoBajar"); pod = await nat("despierto", { oido: true }); err.textContent = ""; } catch (e) { err.textContent = e.message; } baja = -1; refresca2(); }, "p"))];
-    return [...sw("Burbuja sobre las demás aplicaciones", "burbuja", "Tócala y hablas con Jarvis sin salir de donde estás."), ...oido, ...sw("Leerme los mensajes cuando lleguen", "leer", "En voz alta. Oculta los códigos de verificación."), ...sw("Avisarme de la batería con voz", "bateria"), ...sw("Decirme quién llama y contestar hablando", "llamadas", "Teléfono y WhatsApp. Di «sí» o «no». Con «No molestar» permitido, baja el timbre mientras pregunta."), ...sw("Modo conductor al conectarme al carro", "conductor", pod.carro ? "Con el Bluetooth de " + pod.carro + ". Guarda solo dónde parqueas." : "Escoge primero tu carro, más abajo."), ...sw("Resumen al salir de casa en la mañana", "salida", "Clima, primera clase, pendientes y cuánto tardas. Necesita la ubicación en «Permitir todo el tiempo»."), err,
+    return [...sw("Burbuja sobre las demás aplicaciones", "burbuja", "Tócala y salen los atajos: hablar, escribir, foto, pantalla, carácter… Déjala presionada para el panel."), ...oido, ...sw("Leerme los mensajes cuando lleguen", "leer", "En voz alta. Oculta los códigos de verificación."), ...sw("Avisarme de la batería con voz", "bateria"), ...sw("Decirme quién llama y contestar hablando", "llamadas", "Teléfono y WhatsApp. Di «sí» o «no». Con «No molestar» permitido, baja el timbre mientras pregunta."), ...sw("Modo conductor al conectarme al carro", "conductor", pod.carro ? "Con el Bluetooth de " + pod.carro + ". Guarda solo dónde parqueas." : "Escoge primero tu carro, más abajo."), ...sw("Resumen al salir de casa en la mañana", "salida", "Clima, primera clase, pendientes y cuánto tardas. Necesita la ubicación en «Permitir todo el tiempo»."), err,
       E("h3", "", "Permisos"), E("div", "c", ...PIDE.map(([k, t, a]) => E("div", "f", E("span", "", t, a ? E("small", "", a) : null), pod[k] ? E("span", "ok", "Listo") : B("Permitir", async () => { err.textContent = ""; try { pod = await nat("poder", { cual: k }); } catch (e) { err.textContent = e.message; } refresca2(); })))),
       E("p", "sua", "Si Android dice que el ajuste está restringido: Ajustes del celular › Aplicaciones › Jarvis › los tres puntos › Permitir ajustes restringidos.")].filter((x) => x !== null);
   }
@@ -237,7 +238,7 @@
       E("h2", "", "Casa"), E("p", "sua", (d().casa || []).length ? d().casa.map((x) => x.nombre).join(", ") + "." : "Enchufes y luces CozyLife de tu wifi, sin nube."), E("div", "bs", B("Buscar aparatos", () => casa()))];
   }
   function ajustesVoz(sw) {
-    const a = d().ajustes, s = A.el("select"); Object.keys(PERSONAS).forEach((k) => { const o = E("option", "", PERSONAS[k].n); o.value = k; o.selected = k === a.persona; s.append(o); }); s.id = "persona"; s.addEventListener("change", () => { a.persona = s.value; A.guardar(); ponTono(); });
+    const a = d().ajustes, s = A.el("select"); Object.keys(PERSONAS).forEach((k) => { const o = E("option", "", PERSONAS[k].n); o.value = k; o.selected = k === a.persona; s.append(o); }); s.id = "persona"; s.addEventListener("change", () => { ponPersona(s.value); });
     const m = E("select"); [["", "La que tenga instalada"], ["spotify", "Spotify"], ["youtube music", "YouTube Music"]].forEach(([v, t]) => { const o = E("option", "", t); o.value = v; o.selected = v === a.musica; m.append(o); }); m.addEventListener("change", () => { a.musica = m.value; A.guardar(); });
     const op = (t, q, l) => { const x = E("select"); l.forEach(([v, n]) => { const o = E("option", "", n); o.value = v; o.selected = String(a[q]) === v; x.append(o); }); x.addEventListener("change", () => { a[q] = /^\d+$/.test(x.value) ? +x.value : x.value; A.guardar(); }); return E("label", "", t, x); };
     return [sw("Conversación de corrido al tocar el micrófono", "fluida"), E("p", "sua", "Con tu clave de Gemini: contesta al instante, la puedes interrumpir y hace varias cosas seguidas."), op("Descansa si no digo nada en", "descanso", [["15", "15 segundos"], ["25", "25 segundos"], ["60", "1 minuto"], ["180", "3 minutos"], ["0", "Nunca"]]), E("label", "", "Personalidad", s), op("Me tratas de", "trato", [["tu", "Tú"], ["usted", "Usted"]]), sw("Voz natural de Gemini al responder", "natural"), E("p", "sua", "Usa tu clave de Gemini y necesita internet. Si falla o se acaba la cuota, sigue con la voz del celular."), sw("Entender mi voz sin internet", "sinRed"), E("p", "sua", "Necesita el oído de «Poderes del teléfono». Sin conexión se usa solo."), E("label", "", "Música en", m)];
@@ -269,6 +270,6 @@
     ponTono(); calienta(); setTimeout(() => A.ctx().nat("apps").catch(() => {}), 1800); const c = A.$("#chip-vivo"); c.addEventListener("click", () => vivo().then((t) => t && A.decir(t, { mal: 1 })));
     const mira = () => document.hidden || mapa.f || viv.on || A.$("#dlg").open ? setTimeout(mira, 20000) : actualiza(false).catch(() => {}); setTimeout(mira, 9000);      // nunca en mitad de un viaje o de otra cosa
   }
-  Object.defineProperty(Jv, "nuevo", { value: { hacer, evento, atras, ajustes, ajustesVoz, ajustesMemoria, persona, hablemos, toca, calienta, hablar, inicio, PERSONAS, vivo: viv, abreMapa, get mapa() { return mapa.m; } } });
+  Object.defineProperty(Jv, "nuevo", { value: { hacer, evento, atras, ajustes, ajustesVoz, ajustesMemoria, persona, ponPersona, orbe, hablemos, toca, calienta, hablar, inicio, PERSONAS, vivo: viv, abreMapa, get mapa() { return mapa.m; } } });
   Object.defineProperty(Jv, "app", { set(v) { A = v; }, get() { return A; }, configurable: true });
 })();

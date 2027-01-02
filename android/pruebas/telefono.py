@@ -308,12 +308,29 @@ async def nuevas(p, bien):
     m = encima()
     bien("la burbuja está encima", len(m) == 1, m)
     if m:
-        adb("shell", "input", "tap", str((m[0][0] + m[0][2]) // 2), str((m[0][1] + m[0][3]) // 2))
+        cx, cy = (m[0][0] + m[0][2]) // 2, (m[0][1] + m[0][3]) // 2
+        adb("shell", "input", "tap", str(cx), str(cy))                          # un toque: los atajos
+        await asyncio.sleep(3)
+        captura("t8b-atajos")
+        x = encima()
+        bien("un toque abre los atajos", any((a[2] - a[0]) > 3 * (m[0][2] - m[0][0]) for a in x), x)
+        adb("shell", "input", "keyevent", "4")
+        adb("shell", "input", "tap", "20", "300")
+        await asyncio.sleep(2)
+        r = await p.js("Jv.nat('tarjeta', {pregunta: '¿Por qué el cielo es azul?', texto: 'Por la dispersión de la luz.'})")
+        await asyncio.sleep(2)
+        captura("t8c-tarjeta")
+        bien("contesta en una tarjeta", r is True and any((a[2] - a[0]) > 3 * (m[0][2] - m[0][0]) for a in encima()), (r, encima()))
+        adb("shell", "input", "tap", "20", "300")
+        await asyncio.sleep(2)
+        m = encima()
+        cx, cy = min(((a[2] - a[0], (a[0] + a[2]) // 2, (a[1] + a[3]) // 2) for a in m), default=(0, cx, cy))[1:]
+        adb("shell", "input", "swipe", str(cx), str(cy), str(cx), str(cy), "1200")      # presionada: el panel
     await asyncio.sleep(4)
     r = await p.js("document.body.classList.contains('panel')")
     print("aviso: ventanas", encima(), [x for x in adb("logcat", "-d", "-t", "400", check=False).splitlines() if "jarvis" in x.lower() and (" E " in x or " W " in x)][-12:])
     captura("t9-panel")
-    bien("la burbuja abre el panel", r is True, r)
+    bien("la burbuja presionada abre el panel", r is True, r)
     await p.js("Jv.nat('dejaDeEscuchar').then(() => Jv.nat('cierraPanel'))")
     r = await p.js("Jv.nat('pantalla').then((x) => x ? x.length : 0, (e) => e.message)")
     bien("mira la pantalla", isinstance(r, int) and r > 5000, r)

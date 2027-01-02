@@ -137,6 +137,9 @@ final class Puente {
             case "calienta": Red.calienta(d.getString("host")); return true;
             case "hablarTrozo": { String t = d.getString("texto"); boolean n = d.optBoolean("nuevo"), f = d.optBoolean("fin"); a.runOnUiThread(() -> voz.trozo(t, n, f)); return true; }
             case "pc": return Red.sobre(d, caja.secretos());
+            case "pcBusca": return Red.buscaPc(d.getInt("puerto"), caja.secretos());
+            case "chats": caja.escribir("chats.bin", d.getString("json")); return true;      // las conversaciones guardadas van aparte: no se reescriben con cada mensaje
+            case "chatsLee": return caja.leer("chats.bin");
             case "escuchar": exige(Manifest.permission.RECORD_AUDIO, "micrófono"); { boolean sr = d.optBoolean("sinRed"); a.runOnUiThread(() -> voz.escuchar(sr)); } return true;
             case "dejaDeEscuchar": a.runOnUiThread(voz::sueltaMicro); return true;
             case "hablar": { String t = d.getString("texto"); a.runOnUiThread(() -> voz.hablar(t)); return true; }
@@ -283,7 +286,7 @@ final class Puente {
         throw new IOException("No pude terminar de enviarla.");
     }
     private JSONObject parte(JSONObject d, JSONObject cuerpo) throws Exception {
-        JSONObject r = Red.sobre(new JSONObject().put("base", d.getString("base")).put("ruta", "/api/grabacion").put("cuerpo", cuerpo).put("espera", 60), caja.secretos());
+        JSONObject r = Red.sobre(new JSONObject().put("base", d.getString("base")).put("bases", d.optJSONArray("bases")).put("ruta", "/api/grabacion").put("cuerpo", cuerpo).put("espera", 60), caja.secretos());
         int st = r.getInt("status");
         if (st == 404) throw new IOException("Actualiza Jarvis en el PC a la 12.128 o más nueva.");
         if (st != 200) throw new IOException(st == 403 ? "El PC no reconoce el código: vuelve a escanear el QR." : "El PC respondió " + st + ".");
@@ -406,7 +409,7 @@ final class Puente {
         }
     }
 
-    private static String achicar(ContentResolver cr, Uri u) throws IOException {
+    static String achicar(ContentResolver cr, Uri u) throws IOException {
         Bitmap b;
         if (Build.VERSION.SDK_INT >= 28) b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(cr, u), (dec, inf, src) -> {
             dec.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);

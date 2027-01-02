@@ -36,7 +36,7 @@ public final class Despierto extends Service {
     static final String[] COSAS = {"burbuja", "oido", "bateria", "conductor", "llamadas", "salida"};
     private static boolean algo(Context c) { if (viaje || enVivo || Copiloto.conduce) return true; for (String q : COSAS) if (quiere(c, q)) return true; return false; }
     static boolean vivo() { return yo != null; }
-    static boolean oye() { return yo != null && conMic && !reposo; }
+    static boolean oye() { return yo != null && quiere(yo, "oido") && conMic && !reposo; }
 
     /** Vuelve a mirar qué está encendido y arranca, cambia o para. Con la app a la vista puede tomar el micrófono; desde el arranque del teléfono, no. */
     static void revisa(Context c) {
@@ -48,13 +48,14 @@ public final class Despierto extends Service {
     static void enVivo(Context c, boolean on) { enVivo = on; revisa(c); }
     static void enPantalla(boolean on) {
         pantalla = on;
+        if (on) Burbuja.vuelve();
         Despierto d = yo;
         if (d == null) return;
         if (on && ((!conMic && voz(d)) || (!conGps && Copiloto.conduce))) revisa(d);
         d.burbuja();
     }
-    /** Lo que necesita el micrófono: la palabra «Jarvis» y contestar hablando. */
-    private static boolean voz(Context c) { return quiere(c, "oido") || quiere(c, "llamadas") || Copiloto.conduce; }
+    /** Lo que necesita el micrófono: la palabra «Jarvis», contestar hablando y «Hablar» en la burbuja (Android solo lo presta si se pidió con la app a la vista). */
+    private static boolean voz(Context c) { return quiere(c, "burbuja") || quiere(c, "oido") || quiere(c, "llamadas") || Copiloto.conduce; }
     static void reposa(boolean on) { reposo = on; Despierto d = yo; if (d != null) d.aplica(); }
 
     @Override public IBinder onBind(Intent i) { return null; }

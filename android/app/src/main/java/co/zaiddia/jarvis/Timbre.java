@@ -41,7 +41,7 @@ import javax.crypto.spec.SecretKeySpec;
  *  El aviso llega por ntfy.sh dentro del mismo sobre cifrado que usan el PC y el celular; solo se obedecen «suena» y «para». */
 public final class Timbre extends Service {
     private static final String CALLA = "co.zaiddia.jarvis.CALLA", ESPERA = "timbre-espera", SUENA = "timbre", SITIO = "https://ntfy.sh/";
-    private static final int AVISO = 7002, ALERTA = 7003, TOPE_MS = 120_000;
+    private static final int AVISO = 7012, ALERTA = 7013, TOPE_MS = 120_000;
     private static volatile boolean vivo;
     private final Handler mano = new Handler(Looper.getMainLooper());
     private volatile HttpURLConnection linea;

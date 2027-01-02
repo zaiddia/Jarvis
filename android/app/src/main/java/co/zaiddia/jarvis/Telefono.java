@@ -41,6 +41,17 @@ final class Telefono {
             case "despierto": return despierto(a, p, d);
             case "reposo": a.runOnUiThread(() -> Despierto.reposa(d.optBoolean("on", true))); return true;
             case "atento": a.runOnUiThread(() -> Burbuja.atento(a, d.optBoolean("on"))); return true;
+            case "burbujaDatos": {                            // los caracteres y el color, para el menú de la burbuja
+                Despierto.sp(a).edit().putString("personas", d.getJSONArray("personas").toString()).putString("persona", d.getString("persona")).putInt("color", d.getInt("color")).apply();
+                a.runOnUiThread(Burbuja::repinta);
+                return true;
+            }
+            case "tarjeta": {                                 // contestar encima de la otra aplicación; false si Jarvis ya está a la vista
+                java.util.concurrent.CompletableFuture<Boolean> f = new java.util.concurrent.CompletableFuture<>();
+                a.runOnUiThread(() -> f.complete(Burbuja.muestra(a, d.optString("pregunta"), d.optString("texto"), d.optBoolean("siNo"))));
+                return f.get(5, java.util.concurrent.TimeUnit.SECONDS);
+            }
+            case "fotoRapida": return Foto.toma(a);
             case "abrePanel": a.runOnUiThread(() -> Burbuja.abrePanel(a)); return Settings.canDrawOverlays(a);
             case "cierraPanel": a.runOnUiThread(Burbuja::cierraPanel); return true;
             case "notis": return Lector.lista(a);

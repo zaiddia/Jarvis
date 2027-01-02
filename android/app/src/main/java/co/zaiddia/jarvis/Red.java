@@ -34,6 +34,12 @@ final class Red {
         return a == 10 || a == 127 || (a == 192 && b == 168) || (a == 172 && b >= 16 && b <= 31) || (a == 100 && b >= 64 && b <= 127);
     }
 
+    /** No se pudo ni abrir la conexión: nada llegó al otro lado, así que se puede intentar por otro camino sin repetir la orden. */
+    static final class SinLlegar extends IOException { SinLlegar(String m) { super(m); } }
+    @android.annotation.SuppressLint("StaticFieldLeak")      // es el contexto de la aplicación
+    static volatile android.content.Context app;
+    private static volatile Cerca.Sitio buena;              // por dónde contestó el PC la última vez
+
     interface Linea { void llega(String l); }
     private static final java.util.Map<String, HttpURLConnection> abiertas = new java.util.concurrent.ConcurrentHashMap<>();
     static JSONObject pedir(JSONObject d, JSONObject secretos) throws Exception { return pedir(d, secretos, null); }
@@ -56,7 +62,8 @@ final class Red {
         URL u = new URL(d.getString("url"));
         String host = u.getHost().toLowerCase(java.util.Locale.ROOT), pr = u.getProtocol();
         if (!pr.equals("https") && !(pr.equals("http") && privada(host))) throw new IOException("Esa dirección no es segura (http).");
-        HttpURLConnection c = (HttpURLConnection) u.openConnection();
+        android.net.Network red = d.opt("red") instanceof android.net.Network n ? n : null;
+        HttpURLConnection c = (HttpURLConnection) (red == null ? u.openConnection() : red.openConnection(u));
         String fl = l == null ? "" : d.optString("flujo");
         boolean bien = false;
         try {
@@ -77,6 +84,7 @@ final class Red {
                 byte[] b = body.getBytes(StandardCharsets.UTF_8);
                 c.setDoOutput(true);
                 c.setFixedLengthStreamingMode(b.length);
+                if (privada(host)) llega(c);
                 try (OutputStream o = c.getOutputStream()) { o.write(b); }
             }
             int st = c.getResponseCode();
@@ -102,6 +110,10 @@ final class Red {
         }
     }
 
+    private static void llega(HttpURLConnection c) throws IOException {
+        try { c.connect(); } catch (java.net.SocketTimeoutException | java.net.SocketException | java.net.UnknownHostException e) { throw new SinLlegar("No contesta en la wifi."); }
+    }
+
     /** Igual que pedir, pero si la clave se quedó sin cuota (o no sirve) y hay otra guardada, sigue con esa sin que se note. */
     static JSONObject conLlaves(JSONObject d, JSONObject secretos, Linea l) throws Exception {
         String clave = "", v = "";
@@ -117,13 +129,39 @@ final class Red {
 
     private static volatile long desfase;               // cuánto se adelanta el reloj del PC, en milisegundos
 
-    /** Una petición al PC dentro de un sobre cifrado (AES-GCM). La llave sale del código del QR, que no viaja. */
+    /**
+     * Una petición al PC dentro de un sobre cifrado (AES-GCM). La llave sale del código del QR, que no viaja. Prueba primero por donde contestó la
+     * última vez; si no llega, todas las direcciones que dio el QR a la vez, y por último internet (si el PC lo permite y es una orden).
+     */
     static JSONObject sobre(JSONObject d, JSONObject secretos) throws Exception {
         JSONObject s = secretos.optJSONObject("pc");
-        String base = d.getString("base");
         if (s == null) throw new IOException("Falta conectar el PC.");
-        if (!s.getString("h").equalsIgnoreCase(new URL(base).getHost())) throw new IOException("Ese código no es de ese PC.");
-        byte[] llave = MessageDigest.getInstance("SHA-256").digest(("jarvis-sobre-v1:" + s.getString("v")).getBytes(StandardCharsets.UTF_8));
+        URL base = new URL(d.getString("base"));
+        int puerto = base.getPort() < 0 ? base.getDefaultPort() : base.getPort();
+        java.util.LinkedHashSet<String> hs = new java.util.LinkedHashSet<>();
+        hs.add(base.getHost());
+        org.json.JSONArray mas = d.optJSONArray("bases");
+        for (int i = 0; mas != null && i < mas.length(); i++) hs.add(mas.getString(i));
+        hs.removeIf(h -> !privada(h) && !h.equalsIgnoreCase(s.optString("h")));      // el sobre solo sale hacia la red de la casa, o hacia la dirección del QR
+        if (hs.isEmpty()) throw new IOException("Ese código no es de ese PC.");
+        String v = s.getString("v"), ruta = d.getString("ruta");
+        Cerca.Sitio q = buena;
+        if (q == null || q.puerto() != puerto || !hs.contains(q.host())) q = null;
+        for (int vez = 0; vez < 2; vez++) {
+            if (q == null) q = Cerca.primera(app, new java.util.ArrayList<>(hs), puerto, 2500);
+            if (q == null) break;
+            try {
+                JSONObject r = porWifi(base.getProtocol(), q, v, d);
+                buena = q;
+                return r.put("host", q.host()).put("via", "wifi");
+            } catch (SinLlegar e) { buena = q = null; }
+        }
+        if (d.optBoolean("net") && (ruta.equals("/api/estado") || ruta.equals("/api/orden") || ruta.equals("/api/aprobar")))
+            return new JSONObject().put("status", 200).put("text", Relevo.pide(v, ruta, d.getJSONObject("cuerpo"), d.optInt("espera", 20)).toString()).put("via", "internet");
+        throw new IOException(d.optBoolean("net") ? "Eso solo funciona en la misma wifi que el PC." : "No contesta en la wifi.");
+    }
+    private static JSONObject porWifi(String pr, Cerca.Sitio q, String codigo, JSONObject d) throws Exception {
+        byte[] llave = MessageDigest.getInstance("SHA-256").digest(("jarvis-sobre-v1:" + codigo).getBytes(StandardCharsets.UTF_8));
         SecretKeySpec k = new SecretKeySpec(llave, "AES");
         for (int vez = 0; ; vez++) {
             JSONObject carta = new JSONObject().put("ruta", d.getString("ruta")).put("cuerpo", d.getJSONObject("cuerpo")).put("id", UUID.randomUUID().toString())
@@ -132,7 +170,7 @@ final class Red {
             c.init(Cipher.ENCRYPT_MODE, k);
             c.updateAAD(AAD);
             byte[] ct = c.doFinal(carta.toString().getBytes(StandardCharsets.UTF_8));
-            JSONObject r = pedir(new JSONObject().put("url", base + "/api/sobre").put("method", "POST").put("espera", d.optInt("espera", 8))
+            JSONObject r = pedir(new JSONObject().put("url", pr + "://" + q.host() + ":" + q.puerto() + "/api/sobre").put("method", "POST").put("espera", d.optInt("espera", 8)).put("red", q.red())
                     .put("headers", new JSONObject().put("Content-Type", "application/json"))
                     .put("body", new JSONObject().put("iv", b64(c.getIV())).put("ct", b64(ct)).toString()), new JSONObject());
             if (r.getInt("status") == 409 && vez == 0) {            // los relojes no coinciden: se ajusta y se repite una vez
@@ -145,6 +183,17 @@ final class Red {
             c.updateAAD(AAD);
             return r.put("text", new String(c.doFinal(Base64.decode(v.getString("ct"), Base64.NO_WRAP)), StandardCharsets.UTF_8));
         }
+    }
+    /** El módem le cambió la dirección al PC: se busca en la red y se reconoce porque es el único que abre el sobre. → la dirección, o "". */
+    static String buscaPc(int puerto, JSONObject secretos) throws Exception {
+        JSONObject s = secretos.optJSONObject("pc");
+        if (s == null) throw new IOException("Falta conectar el PC.");
+        for (Cerca.Sitio q : Cerca.busca(app, puerto)) {
+            try {
+                if (porWifi("http", q, s.getString("v"), new JSONObject().put("ruta", "/api/estado").put("cuerpo", new JSONObject()).put("espera", 8)).getInt("status") == 200) { buena = q; return q.host(); }
+            } catch (Exception e) { /* era otro aparato */ }
+        }
+        return "";
     }
     private static String b64(byte[] b) { return Base64.encodeToString(b, Base64.NO_WRAP); }
 

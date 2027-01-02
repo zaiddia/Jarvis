@@ -140,7 +140,7 @@ def correr(url_pc, token, carpeta, qr="", respuesta="144", al_sincronizar=None):
         foto("6-pc")
         if qr:                                            # leer el QR de verdad
             pg.evaluate("(q) => { window.fotoFalsa = q }", qr)
-            pg.click("text=Escanear el QR")
+            pg.click("text=De una foto")
         else:
             pg.fill("#pc-url", f"{url_pc}/?k={token}")
             pg.click("#v-pc >> text='Conectar'")

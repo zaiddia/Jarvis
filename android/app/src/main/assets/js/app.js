@@ -11,9 +11,9 @@
   Jv.vuelve = (i, r) => { const e = espera[i]; delete espera[i]; if (e) { if (r.error) e[1](new Error(r.error)); else e[0](r.v); } };
 
   let d = null, v = "hablar", claves = {}, info = {}, cola = Promise.resolve();
-  const NUEVO = () => ({ ajustes: { ia: "gemini", modelo: {}, voz: true, seguido: false, ini: "07:00", fin: "18:00", ciudad: "", nombre: "", usarPc: true, avisoFoto: false, persona: "clasico", natural: false, sinRed: false, musica: "", correo: "", mapa: {}, visto: "", fluida: true, descanso: 25, respaldo: true, orGratis: true, memoria: true, trato: "tu" }, memoria: [], resumenes: [], memT: 0, rutinas: [], alarmas: [], casa: [], notas: [], apuntes: [], gastos: [], hist: [], cursos: {}, cursoActivo: "", horario: [], chat: [], pc: { base: "", nombre: "" }, sync: { equipo: "", ver: "", t: 0, on: true, cuenta: null, choques: [] }, grab: [] });
+  const NUEVO = () => ({ ajustes: { ia: "gemini", modelo: {}, voz: true, seguido: false, ini: "07:00", fin: "18:00", ciudad: "", nombre: "", usarPc: true, avisoFoto: false, persona: "clasico", natural: false, sinRed: false, musica: "", correo: "", mapa: {}, visto: "", fluida: true, descanso: 25, respaldo: true, orGratis: true, memoria: true, trato: "tu", chatDias: 90, cristal: true }, memoria: [], resumenes: [], memT: 0, rutinas: [], alarmas: [], casa: [], notas: [], apuntes: [], gastos: [], hist: [], cursos: {}, cursoActivo: "", horario: [], chat: [], inf: Jv.chats.nuevo(), pc: { base: "", nombre: "", bases: [], net: false }, sync: { equipo: "", ver: "", t: 0, on: true, cuenta: null, choques: [] }, grab: [] });
   /* guardar cifra todo el archivo: se hace una vez por ráfaga y no frena la conversación */
-  let porGuardar = 0; const escribe = () => { clearTimeout(porGuardar); porGuardar = 0; const json = JSON.stringify(d); cola = cola.catch(() => {}).then(() => Jv.nat("guardar", { json })); return cola; };
+  let porGuardar = 0; const escribe = () => { clearTimeout(porGuardar); porGuardar = 0; const json = JSON.stringify(d.inf.priv ? Object.assign({}, d, { chat: [] }) : d); cola = cola.catch(() => {}).then(() => Jv.nat("guardar", { json })); return cola; };
   function guardar() { pideSync(); if (!porGuardar) porGuardar = setTimeout(escribe, 350); return Promise.resolve(); }
   const K = Jv.cerebro;
   const pc = { ok: false, visto: null, est: null, hasta: 0, t: 0 };
@@ -29,8 +29,12 @@
   function decir(t, x) {
     const m = Object.assign({ t: String(t), ts: Date.now() }, x || {}); if (!m.yo && !m.priv && K.tapar(d, m.t) !== m.t) m.priv = 1;
     $("#chat").append(burbuja(m)); $("#sug").replaceChildren();
-    const g = Object.assign({}, m); delete g.img; d.chat.push(g); d.chat = d.chat.slice(-80); guardar(); repaso();
-    $("#v-hablar").scrollTop = 1e9;
+    const g = Object.assign({}, m); delete g.img; d.chat.push(g); d.chat = d.chat.slice(-80); if (m.yo && !d.inf.titulo && !d.inf.priv && !m.oculto) d.inf.titulo = Jv.chats.titulo(K.tapar(d, m.t)); Jv.caras.portada(false); Jv.caras.rotulo(); guardar(); repaso();
+    Jv.caras.alDecir(m, lindo(m.t)); $("#v-hablar").scrollTop = 1e9;
+  }
+  /** La conversación de ahora, desde cero en la pantalla. */
+  function pintaChat() {
+    $("#chat").replaceChildren(...d.chat.filter((m) => !m.oculto).slice(-40).map(burbuja)); $("#sug").replaceChildren(); const vacia = !d.chat.some((m) => !m.oculto); Jv.caras.portada(vacia); if (vacia && !d.inf.priv) sugerencias(); $("#v-hablar").scrollTop = vacia ? 0 : 1e9;
   }
   const limpio = (t) => t.replace(/```[\s\S]*?```/g, " ").replace(/[*_#`>|]/g, "").replace(/https?:\/\/\S+/g, "un enlace").slice(0, 900);
   let habl = false, oye = false, turno = 0, porVoz = false;
@@ -111,7 +115,7 @@
   // ---------------------------------------------------------------- memoria: al terminar de conversar, guarda lo que valga la pena
   let relojMem = 0, repasando = false; function repaso() { clearTimeout(relojMem); relojMem = setTimeout(() => repasar(3), 80000); }
   async function repasar(min) {
-    if (!d || d.ajustes.memoria === false || repasando || !K.fila(d, claves, castigo, Date.now()).length) return; const l = d.chat.filter((m) => m.yo && !m.priv && (m.ts || 0) > d.memT && m.t.length > 8).map((m) => K.tapar(d, m.t)).filter((t) => !/\[estudiante\]/.test(t)).slice(-25); if (l.length < min) return;
+    if (!d || d.inf.priv || d.ajustes.memoria === false || repasando || !K.fila(d, claves, castigo, Date.now()).length) return; const l = d.chat.filter((m) => m.yo && !m.priv && (m.ts || 0) > d.memT && m.t.length > 8).map((m) => K.tapar(d, m.t)).filter((t) => !/\[estudiante\]/.test(t)).slice(-25); if (l.length < min) return;
     repasando = true; const t = Date.now(); try { const x = await ia([{ rol: "user", texto: K.preguntaMemoria(d, l) }], "Responde solo con el JSON que te piden.", 700); d.memT = t; K.aplicaMemoria(ctx(), x); } catch (e) { /* otro día */ } finally { repasando = false; }
   }
   async function probar(p) { const m = Jv.ia.escoger(p, await Jv.nat("http", Jv.ia.modelos(p))); if (!m) throw new Error("Esa cuenta no muestra modelos para conversar."); d.ajustes.modelo[p] = m; await guardar(); return m; }
@@ -132,7 +136,7 @@
   }
   /* lo que no tiene vuelta atrás espera un «sí», dicho o tocado */
   let conf = null; const SI = /^(?:jarvis )?(?:si|claro|dale|hagale|confirmo|hazlo|envialo|mandalo|borralo|borrala|ok|okey|listo|de una|correcto|por supuesto)(?: .{0,24})?$/, NO = /^(?:jarvis )?(?:no|cancela|dejalo|mejor no|espera|todavia no)\b/;
-  function pideSi(r) { conf = { si: r.si, t: Date.now() }; responde(r.confirma); const mio = conf, f = (b) => btn(b ? "Sí" : "No", () => { if (conf === mio) pedir(b ? "sí" : "no"); }, b ? "p" : ""); $("#sug").replaceChildren(f(true), f(false)); }
+  function pideSi(r) { conf = { si: r.si, t: Date.now() }; responde(r.confirma); Jv.caras.confirma(r.confirma); const mio = conf, f = (b) => btn(b ? "Sí" : "No", () => { if (conf === mio) pedir(b ? "sí" : "no"); }, b ? "p" : ""); $("#sug").replaceChildren(f(true), f(false)); }
   const confirmando = (t) => { const c = conf; if (!c) return null; conf = null; return Date.now() - c.t > 18e4 ? null : SI.test(t) && !/\bno\b/.test(t) ? c.si : NO.test(t) ? async () => "Entendido, no lo hago." : null; };
   /** Hace una orden dicha en palabras y devuelve lo que pasó, sin hablar (la usan las rutinas). */
   async function ejecuta(texto) {
@@ -148,6 +152,7 @@
     const enVivo = Jv.nuevo.vivo.on; if (enVivo && !conVoz) { irA("hablar"); decir(texto, { yo: 1 }); return Jv.nat("vivo", { haz: "texto", texto }).catch((e) => decir(e.message, { mal: 1 })); }      /* escribir también vale en la conversación en vivo */
     /* si lo interrumpes a mitad, queda anotado lo que ya hizo: así no lo repite */
     if (enCurso && enCurso.length) d.chat.push({ t: "(Ya quedó hecho: " + K.tapar(d, enCurso.join(" / ")) + ")", ts: Date.now(), ia: 1, oculto: 1 }); enCurso = null;
+    const ch = Jv.chats.dice(texto); if (ch) { $("#dlg").open && cierra(); return responde(await Jv.caras.orden(ch[0], ch[1])); }
     irA("hablar"); $("#dlg").open && cierra(); decir(texto, { yo: 1 }); pensando(true);
     try {
       const t = Jv.norm(texto);
@@ -232,8 +237,11 @@
 
   // ---------------------------------------------------------------- PC
   /* todo va dentro de un sobre cifrado (Red.java): el código del QR nunca viaja */
-  const sobre = (ruta, cuerpo, espera) => Jv.nat("pc", { base: d.pc.base, ruta, cuerpo: cuerpo || {}, espera: espera || 8 }).then((q) => {
-    if (q.status === 403) throw new Error("El PC no reconoce el código: vuelve a escanear el QR."); if (q.status === 404) throw new Error("Actualiza Jarvis en el PC a la 12.126 o más nueva.");
+  const donde = () => ({ base: d.pc.base, bases: d.pc.bases || [], net: !!d.pc.net }), host = (u) => (/^https?:\/\/([^:/]+)/.exec(u) || [])[1] || "";
+  const muda = (h) => { const b = d.pc.base.replace(/^(https?:\/\/)[^:/]+/, "$1" + h); if (b === d.pc.base) return; d.pc.bases = [...new Set([host(d.pc.base)].concat(d.pc.bases || []))].filter((x) => x !== h).slice(0, 5); d.pc.base = b; guardar(); };
+  const sobre = (ruta, cuerpo, espera) => Jv.nat("pc", Object.assign(donde(), { ruta, cuerpo: cuerpo || {}, espera: espera || 8 })).then((q) => {
+    if (q.host) muda(q.host); pc.via = q.via || "wifi"; if (q.status === 403) pc.malo = true;      /* con un código que ya no sirve no se insiste solo: así no se cierra la puerta */
+    if (q.status === 403) throw new Error("El PC no reconoce este código, porque allá se creó uno nuevo. Escanea otra vez el QR."); if (q.status === 404) throw new Error("Actualiza Jarvis en el PC a la 12.126 o más nueva.");
     if (q.status === 429) throw new Error("Demasiados intentos con otro código. Espera 10 minutos."); if (q.status !== 200) throw new Error("El PC respondió " + q.status + "."); return JSON.parse(q.text); });
   const hpc = (ruta, x) => sobre(ruta, (x || {}).body, (x || {}).espera).then((r) => { if (r.status !== 200) throw new Error("El PC respondió " + r.status + "."); return r.cuerpo; });
 
@@ -241,7 +249,7 @@
   let sinc = false, sincHuella = "", sincReloj = 0;
   function pideSync(ms) { if (!d || !d.pc.base || !d.sync.on) return; clearTimeout(sincReloj); sincReloj = setTimeout(() => { if (pc.ok && Jv.sincro.huella(d) !== sincHuella) sincroniza(); }, ms || 3000); }
   async function sincroniza(confirmar) {
-    if (sinc || !d.sync.on || !d.pc.base) return;
+    if (sinc || !d.sync.on || !d.pc.base || pc.via === "internet") return;
     sinc = true; let otra = false;
     try {
       if (!d.sync.equipo) d.sync.equipo = "cel-" + Jv.nuevoId() + Jv.nuevoId();
@@ -259,8 +267,13 @@
       const f = document.activeElement; if (!(f && /INPUT|TEXTAREA|SELECT/.test(f.tagName) && f.id !== "texto")) refresca();
     } catch (e) { d.sync.err = e.message; } finally { sinc = false; if (otra) sincroniza(confirmar); }
   }
-  async function verPc() {
-    try { const e = await hpc("/api/estado", { espera: 3 }); nuevosPc(e); if (d.sync.on && (!pc.ok || Date.now() - d.sync.t > 6e4)) setTimeout(sincroniza, 50); pc.ok = true; pc.est = e; pc.err = ""; } catch (e) { pc.ok = false; pc.est = null; pc.err = e.message; }
+  function verPc() { if (!pc.va) pc.va = mirarPc().finally(() => { pc.va = null; pc.t = Date.now(); }); return pc.va; }
+  async function mirarPc(otra) {
+    try { const e = await hpc("/api/estado", { espera: pc.via === "internet" ? 25 : 9 }); nuevosPc(e); pc.malo = false; const ip = (e.ips || []).filter((x) => x !== host(d.pc.base)); if (e.ips && (!!e.net !== !!d.pc.net || ip.some((x) => !(d.pc.bases || []).includes(x)))) { d.pc.net = !!e.net; d.pc.bases = [...new Set(ip.concat(d.pc.bases || []))].slice(0, 5); guardar(); } if (d.sync.on && (!pc.ok || Date.now() - d.sync.t > 6e4)) setTimeout(sincroniza, 50); pc.ok = true; pc.est = e; pc.err = ""; } catch (e) {
+      /* quizá el módem le cambió la dirección al PC: se busca en la red, de vez en cuando */
+      if (!otra && !pc.malo && Date.now() - (pc.busca || 0) > 18e4) { pc.busca = Date.now(); const h = await Jv.nat("pcBusca", { puerto: +(/:(\d+)$/.exec(d.pc.base) || [0, 80])[1] }).catch(() => ""); if (typeof h === "string" && h) { muda(h); return mirarPc(true); } }
+      pc.ok = false; pc.est = null; pc.err = e.message;
+    }
     chip(); if (v === "pc") vistaPc(); return pc.ok;
   }
   function nuevosPc(e) {                               // lo que Jarvis dijo después (trabajos que tardan)
@@ -269,17 +282,18 @@
     pc.visto = new Set(ks);
   }
   async function ordenPc(t) {
-    if (!await verPc()) throw new Error("No encuentro tu PC. Debe estar encendido, con Jarvis abierto y en la misma wifi.");
+    if (!await verPc()) throw new Error(pc.malo ? pc.err : "No encuentro tu PC. Debe estar encendido, con Jarvis abierto" + (d.pc.net ? " y con internet." : " y en la misma wifi."));
     const r = await hpc("/api/orden", { body: { texto: t }, espera: 120 });
     pc.ultimo = r.text; pc.hasta = Date.now() + 3e5; return r.text || "Hecho.";
   }
-  function chip() { const c = $("#chip"); c.className = "chip" + (pc.ok ? " on" : ""); c.textContent = pc.ok ? "PC conectado" : d.pc.base ? "PC apagado" : "Solo celular"; }
+  function chip() { const c = $("#chip"); c.className = "chip" + (pc.ok ? " on" : ""); c.textContent = pc.ok ? pc.via === "internet" ? "PC por internet" : "PC conectado" : d.pc.base ? "PC apagado" : "Solo celular"; }
   async function conectar(txt) {
     const m = /^\s*(https?):\/\/([\w.\-]+)(?::(\d+))?\/?\?(?:.*&)?k=([\w\-]{8,})/.exec(txt || "");
     if (!m) throw new Error("Ese no es el código del panel del celular de Jarvis.");
-    d.pc.base = `${m[1]}://${m[2]}${m[3] ? ":" + m[3] : ""}`; d.sync.ver = ""; sincHuella = ""; await Jv.nat("secreto", { nombre: "pc", valor: m[4], host: m[2] }); await guardar();
-    if (!await verPc()) throw new Error("Guardé el código, pero el PC no contesta: " + pc.err);
+    d.pc.base = `${m[1]}://${m[2]}${m[3] ? ":" + m[3] : ""}`; const q = new URLSearchParams(txt.trim().split("?")[1]); d.pc.bases = (q.get("ips") || "").split(",").filter((x) => /^[\d.]{7,15}$/.test(x)).slice(0, 5); d.pc.net = q.get("net") === "1"; pc.malo = false; pc.busca = 0; pc.via = ""; if (pc.va) await pc.va; d.sync.ver = ""; sincHuella = ""; await Jv.nat("secreto", { nombre: "pc", valor: m[4], host: m[2] }); await guardar();
+    if (!await verPc()) throw new Error("Guardé el código, pero el PC no contesta. " + NOCON);
   }
+  const NOCON = "Revisa tres cosas: que los dos estén en la misma wifi, no en la de invitados; que el celular no tenga una VPN; y en el PC, en Ajustes › Windows y celular, toca «¿Por qué no conecta?».";
   function leeQr(img) {
     return new Promise((ok, no) => { const go = () => { const i = new Image(); i.onload = () => { for (const w of [1000, 600, 1600]) { const k = Math.min(1, w / i.width), c = el("canvas"); c.width = i.width * k; c.height = i.height * k; const x = c.getContext("2d"); x.drawImage(i, 0, 0, c.width, c.height);
       const q = window.jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height); if (q) return ok(q.data); } no(new Error("No vi el código QR en la foto. Acércate y que salga completo.")); }; i.onerror = () => no(new Error("No pude abrir la foto.")); i.src = img; };
@@ -293,12 +307,14 @@
       const [l, i] = campo("O pega aquí la dirección que sale debajo del QR", "text", "", { id: "pc-url", autocapitalize: "off", spellcheck: false }), msg = el("p", "mal"); msg.id = "pc-msg";
       const intenta = async (f) => { msg.textContent = "Conectando…"; try { const t = await f(); if (!t) { msg.textContent = ""; return; } await conectar(t); vistaPc(); } catch (e) { msg.textContent = e.message; } };
       x.replaceChildren(el("h2", "", "Conecta tu computador"), el("p", "", "Así este celular usa las habilidades de Jarvis que necesitan Windows, con tus cursos y tu memoria de allá."),
-        el("div", "c", el("p", "", "1. En el PC abre Jarvis › Ajustes › Windows y celular."), el("p", "", "2. Enciende el panel del celular. Aparece un código QR."), el("p", "", "3. Con los dos en la misma wifi, tócalo aquí:")),
-        el("div", "bs", btn("Escanear el QR", () => intenta(async () => { const f = await Jv.nat("foto", { camara: true }); return f && leeQr(f); }), "p")), l, el("div", "bs", btn("Conectar", () => intenta(async () => i.value))), msg);
+        el("div", "c", el("p", "", "1. En el PC abre Jarvis › Ajustes › Windows y celular."), el("p", "", "2. Enciende el panel del celular. Aparece un código QR."), el("p", "", "3. Apúntale con esta cámara. Lo mejor es que los dos estén en la misma wifi.")),
+        el("div", "bs", btn("Escanear el QR", () => intenta(() => Jv.caras.lector()), "p"), btn("De una foto", () => intenta(async () => { const f = await Jv.nat("foto", { camara: false }); return f && leeQr(f); }))), l, el("div", "bs", btn("Conectar", () => intenta(async () => i.value))), msg);
       return;
     }
-    const e = pc.est, y = [el("h2", "", pc.ok ? "Conectado a tu PC" : "Tu PC no contesta"), el("p", "sua", pc.ok ? `Jarvis ${e.version}, en ${d.pc.base.replace(/^https?:\/\//, "")}.` : (pc.err || "") + " Revisa que esté encendido, con Jarvis abierto y en la misma wifi.")];
-    if (pc.ok) y.push(el("div", "bs", btn("Ver mi PC", () => Jv.mipc.abre({ sobre, el, btn }), "p")), el("p", "sua", "Mira su pantalla y manéjala. Frente al PC, dile antes a Jarvis: «activa mi PC en el celular»."));
+    const e = pc.est, y = [el("h2", "", pc.ok ? "Conectado a tu PC" : "Tu PC no contesta"), el("p", "sua", pc.ok ? `Jarvis ${e.version}, ${pc.via === "internet" ? "por internet" : "en " + d.pc.base.replace(/^https?:\/\//, "")}.` : pc.malo ? pc.err : "Revisa que esté encendido y con Jarvis abierto. " + NOCON)];
+    if (pc.malo) y.push(el("div", "bs", btn("Escanear el QR", async () => { try { const t = await Jv.caras.lector(); if (t) await conectar(t); } catch (z) { pc.err = z.message; } vistaPc(); }, "p")));
+    if (pc.ok && pc.via === "internet") y.push(el("p", "sua", "No están en la misma wifi, así que sirven las órdenes. Para ver la pantalla y sincronizar, conéctate a la wifi del PC. Es gratis, con un cupo diario.."));
+    if (pc.ok && pc.via !== "internet") y.push(el("div", "bs", btn("Ver mi PC", () => Jv.mipc.abre({ sobre, el, btn }), "p")), el("p", "sua", "Mira su pantalla y manéjala. Frente al PC, dile antes a Jarvis: «activa mi PC en el celular»."));
     if (pc.ok && (e.approvals || []).length) { y.push(el("h2", "", "Espera tu permiso")); e.approvals.forEach((a) => { const go = (ok) => () => hpc("/api/aprobar", { body: { id: a.id, ok } }).then(verPc, (z) => decir(z.message, { mal: 1 }));
       y.push(el("div", "c", el("strong", "", a.titulo), el("p", "sua", a.detalle || ""), el("div", "bs", btn("Aprobar", go(true), "p"), btn("Rechazar", go(false))))); }); }
     const sy = d.sync, on = el("input"); on.type = "checkbox"; on.checked = sy.on; on.addEventListener("change", () => { sy.on = on.checked; guardar(); if (sy.on) sincroniza(); });
@@ -313,7 +329,7 @@
       if ((e.agenda || []).length) y.push(el("h2", "", "Hoy en el PC"), el("div", "c", ...e.agenda.map((a) => el("div", "f", el("span", "", String(a))))));
       y.push(el("p", "sua", "Escribe o di cualquier orden de Jarvis. Si quieres que la haga el PC, termina con «en el PC». Apagar, borrar y pulsar botones de programas no se permiten desde el celular."));
     }
-    y.push(el("div", "bs", btn("Revisar conexión", async () => { if (await verPc()) sincroniza(); }), pc.ok ? btn("Parada de emergencia", () => pedir("parada de emergencia"), "mal") : null, btn("Desconectar", () => pregunta("¿Quitar este PC del celular?", "Quitar", async () => { d.pc.base = ""; pc.ok = false; pc.est = null; await Jv.nat("secreto", { nombre: "pc", valor: "", host: "" }); await guardar(); chip(); vistaPc(); }))));
+    y.push(el("div", "bs", btn("Revisar conexión", async (z) => { z.target.disabled = true; z.target.textContent = "Buscando tu PC…"; pc.busca = 0; if (await verPc()) sincroniza(); }), pc.ok ? btn("Parada de emergencia", () => pedir("parada de emergencia"), "mal") : null, btn("Desconectar", () => pregunta("¿Quitar este PC del celular?", "Quitar", async () => { d.pc.base = ""; d.pc.bases = []; d.pc.net = false; pc.malo = false; pc.ok = false; pc.est = null; await Jv.nat("secreto", { nombre: "pc", valor: "", host: "" }); await guardar(); chip(); vistaPc(); }))));
     const sc = x.scrollTop; x.replaceChildren(...y); x.scrollTop = sc;
   }
 
@@ -353,7 +369,7 @@
     for (const g of d.grab.filter((x) => x.estado === "espera" || x.estado === "pc")) {
       gr.subiendo = g.id;
       try {
-        if (g.estado === "espera") { g.err = ""; refresca(); await Jv.nat("subirGrabacion", { id: g.id, nombre: g.nombre, modo: g.modo, base: d.pc.base }); g.estado = "pc"; g.pct = 0; }
+        if (g.estado === "espera") { g.err = ""; refresca(); await Jv.nat("subirGrabacion", { id: g.id, nombre: g.nombre, modo: g.modo, base: d.pc.base, bases: d.pc.bases || [] }); g.estado = "pc"; g.pct = 0; }
         const r = await sobre("/api/grabacion", { id: g.id, accion: "estado" }, 15);
         if (r.estado === "lista") { g.estado = "lista"; g.texto = r.texto; g.archivo = r.archivo; await Jv.nat("borrarGrabacion", { id: g.id }); decir(`Lista «${g.nombre}». Está en Hoy › Grabaciones y en tu PC: ${g.archivo}.`, { pc: 1 }); }
         else if (r.estado === "falló") { g.estado = "celular"; g.err = r.texto; }
@@ -451,7 +467,7 @@
       msg.className = "sua"; msg.textContent = "Probando…"; const m = a.ia === "openrouter" && a.orGratis !== false ? "openrouter/free" : await probar(a.ia); Jv.ia.leer(a.ia, await Jv.nat("http", Object.assign({ espera: 90 }, Jv.ia.armar(a.ia, m, "Responde en español.", [{ rol: "user", texto: "Responde solo: listo" }], 200)))); delete castigo[a.ia]; msg.textContent = `Funciona, con ${m === "openrouter/free" ? "los modelos gratis de OpenRouter" : m}.`; } catch (e) { msg.className = "mal"; msg.textContent = e.message; } };
     const llv = el("div"), pintaLlaves = async () => { if (a.ia !== "gemini") return; let l = []; try { l = await Jv.nat("llaves", {}); } catch (e) { return; } if (!Array.isArray(l) || !l.length) { llv.replaceChildren(); return; }
       llv.replaceChildren(el("div", "c", ...l.map((x, n) => el("div", "f", el("span", "", `Clave ${n + 1}, termina en ${x.fin}`, el("small", "", x.descansa ? "Descansando: sin cuota o rechazada" : x.usa ? "En uso" : "Lista de relevo")), btn("Quitar", () => pregunta(`¿Quitar la clave que termina en ${x.fin}?`, "Quitar", async () => { const q = await Jv.nat("llaves", { haz: "quitar", n }); if (!q.length) delete claves.clave_gemini; vistaAjustes(); }))))), el("p", "sua", "Pega otra para agregarla. Cuando una se queda sin cuota, sigue la próxima; si se acaban todas, pasa a otra IA. Google cuenta la cuota por proyecto: dos claves del mismo proyecto comparten la misma.")); }; pintaLlaves();
-    const sw = (t, q) => { const i = el("input"); i.type = "checkbox"; i.checked = a[q]; i.addEventListener("change", () => { a[q] = i.checked; guardar(); }); return el("label", "sw", t, i); };
+    const sw = (t, q, f) => { const i = el("input"); i.type = "checkbox"; i.checked = a[q]; i.addEventListener("change", () => { a[q] = i.checked; guardar(); if (f) f(); }); return el("label", "sw", t, i); };
     const tx = (t, q, tipo) => { const [l, i] = campo(t, tipo || "text", a[q]); i.addEventListener("change", () => { if (tipo !== "time" || i.value) a[q] = i.value.trim(); guardar(); }); return l; };
     x.replaceChildren(el("h2", "", "Inteligencia artificial"), el("p", "sua", "Para conversar y ver fotos. La clave queda cifrada en este celular y solo se envía a esa IA."), el("label", "", "Proveedor", s), p.ojo ? el("p", "mal", p.ojo) : "", llv, lk,
       el("div", "bs", btn("Guardar y probar", prueba, "p"), btn("Conseguir clave", () => Jv.nat("abrirUrl", { url: p.url })), claves["clave_" + a.ia] && a.ia !== "gemini" ? btn("Quitar clave", async () => { await Jv.nat("secreto", { nombre: "clave_" + a.ia, valor: "", host: "" }); delete claves["clave_" + a.ia]; vistaAjustes(); }) : null), msg, a.ia === "openrouter" ? sw("Usar solo modelos gratis", "orGratis") : "", sw("Si una IA falla, seguir con otra que tenga clave", "respaldo"),
@@ -460,8 +476,9 @@
       ...Jv.nuevo.ajustes(),
       el("h2", "", "Tu jornada"), el("div", "dos", tx("Empieza", "ini", "time"), tx("Termina", "fin", "time")), el("h2", "", "Tú"), tx("Cómo te llamo", "nombre"), tx("Ciudad para el clima", "ciudad"),
       el("h2", "", "PC"), sw("Mandar al PC lo que el celular no sepa hacer", "usarPc"),
+      el("h2", "", "Apariencia"), sw("Efectos de cristal", "cristal", () => Jv.caras.color()), el("p", "sua", "Apágalos si tu celular se pone lento. El color cambia con la personalidad."), el("h2", "", "Conversaciones"), el("div", "bs", btn("Ver y escoger cuánto duran", () => Jv.caras.ver())),
       el("h2", "", "Tus datos"), el("p", "sua", "Si desinstalas la app se borran. La copia sale sin cifrar y trae las notas de tus estudiantes: guárdala en un lugar seguro. Las claves no van en la copia."),
-      el("div", "bs", btn("Guardar una copia", async () => { try { decirAula(await Jv.nat("descargar", { nombre: `Jarvis copia ${Jv.iso(new Date())}.json`, tipo: "application/json", texto: JSON.stringify(Object.assign({}, d, { chat: [], pc: { base: "" }, sync: {} })) })); } catch (e) { decirAula(e.message); } }),
+      el("div", "bs", btn("Guardar una copia", async () => { try { decirAula(await Jv.nat("descargar", { nombre: `Jarvis copia ${Jv.iso(new Date())}.json`, tipo: "application/json", texto: JSON.stringify(Object.assign({}, d, { chat: [], inf: Jv.chats.nuevo(), pc: { base: "" }, sync: {} })) })); } catch (e) { decirAula(e.message); } }),
         btn("Recuperar una copia", async () => { try { const t = await Jv.nat("leerArchivo"); if (!t) return; const j = JSON.parse(t); if (!j || !j.ajustes || !Array.isArray(j.notas) || typeof j.cursos !== "object") throw new Error("Ese archivo no es una copia de Jarvis.");
           pregunta("¿Reemplazar lo que hay en el celular por esa copia?", "Reemplazar", async () => { const pb = d.pc, eq = d.sync; d = mezcla(j); d.pc = pb; d.sync = Object.assign({}, eq, { ver: "", t: 0 }); sincHuella = ""; await guardar(); for (const n of d.notas) if (!n.hecho && n.hora) await Jv.nat("recordar", { id: n.id, texto: n.texto, t: Jv.deIso(n.fecha, n.hora).getTime() }).catch(() => {}); for (const a of d.alarmas.concat(d.rutinas.filter((r) => r.h).map((r) => ({ id: r.id, h: r.h, dias: r.dias, texto: r.nombre, tipo: "rutina" })))) await Jv.nat("alarmaPropia", a).catch(() => {}); vistaAjustes(); }); } catch (e) { decirAula(e instanceof SyntaxError ? "Ese archivo no es una copia de Jarvis." : e.message); } })),
       el("p", "sua", `Jarvis para Android ${info.version}.`));
@@ -472,9 +489,9 @@
   const VISTAS = { hoy: vistaHoy, aula: vistaAula, pc: vistaPc, ajustes: vistaAjustes };
   function refresca() { if (v !== "hablar") VISTAS[v](); }
   function irA(q) { v = q; document.querySelectorAll(".vista").forEach((s) => { s.hidden = s.id !== "v-" + q; }); document.querySelectorAll("#nav button").forEach((b) => b.dataset.v === q ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
-    $("#titulo").textContent = { hablar: "Jarvis", hoy: "Hoy", aula: "Aula", pc: "Computador", ajustes: "Ajustes" }[q]; refresca(); if (q === "hablar") $("#v-hablar").scrollTop = 1e9; if (q === "pc" && d.pc.base) verPc(); }
+    $("#titulo").textContent = { hablar: "Jarvis", hoy: "Hoy", aula: "Aula", pc: "Computador", ajustes: "Ajustes" }[q]; document.body.dataset.v = q; if (q === "hablar") Jv.caras.rotulo(); refresca(); if (q === "hablar") $("#v-hablar").scrollTop = 1e9; if (q === "pc" && d.pc.base) verPc(); }
   document.querySelectorAll("#nav button").forEach((b) => b.addEventListener("click", () => irA(b.dataset.v)));
-  $("#chip").addEventListener("click", () => irA("pc")); $("#rec").addEventListener("click", () => irA("hoy"));
+  $("#chats").addEventListener("click", () => Jv.caras.ver()); $("#chip").addEventListener("click", () => irA("pc")); $("#rec").addEventListener("click", () => irA("hoy"));
   $("#texto").addEventListener("input", (e) => { $("#enviar").hidden = !e.target.value; $("#mic").hidden = !!e.target.value; if (!e.target.value) quitaAyuda(); });
   $("#barra").addEventListener("submit", (e) => { e.preventDefault(); quitaAyuda(); const i = $("#texto"), t = i.value; i.value = ""; $("#enviar").hidden = true; $("#mic").hidden = false; i.blur(); pedir(t); });
   $("#foto").addEventListener("click", () => foto());
@@ -485,6 +502,7 @@
   Jv.evento = (n, x) => {
     if (!d) return;
     if (Jv.copiloto.evento(n, x) || Jv.nuevo.evento(n, x)) return;
+    if (n === "atajo") { Jv.caras.atajo(x); return; } if (n === "orden") { Jv.caras.tarjeta(x); pedir(x); return; }
     if (n === "parcial") $("#texto").placeholder = x || "Te escucho…";
     else if (n === "oido") { finOir(); if (x) pedir(x, true); }
     else if (n === "noOido") { finOir(); if (x) decir(x, { mal: 1 }); else $("#texto").placeholder = "No te oí. Toca y repite"; }
@@ -500,19 +518,19 @@
     if (x.rutina) Jv.nuevo.evento("rutina", x.rutina);
     if (x.texto) { irA("hablar"); $("#texto").value = x.texto; $("#enviar").hidden = false; $("#mic").hidden = true; $("#ayresp").hidden = false; }   // compartido desde otra app: tú decides si lo envías
   }
-  setInterval(() => { if (d && d.pc.base && !document.hidden && (v === "pc" || Date.now() < pc.hasta) && Date.now() - pc.t > 3500) { pc.t = Date.now(); verPc(); } }, 1000);
+  setInterval(() => { if (d && d.pc.base && !document.hidden && (v === "pc" || Date.now() < pc.hasta) && !pc.malo && Date.now() - pc.t > (pc.ok ? pc.via === "internet" ? 12e4 : 3500 : 15000)) { pc.t = Date.now(); verPc(); } }, 1000);
   setInterval(() => { if (!d) return; if (gr.on) pintaGrab(); if (d.pc.base && !document.hidden && !gr.subiendo && d.grab.some((g) => g.estado === "espera" || g.estado === "pc") && Date.now() - (gr.t || 0) > 8000) { gr.t = Date.now(); (pc.ok ? Promise.resolve(true) : verPc()).then((ok) => { if (ok) enviarGrab(); }); } }, 1000);
-  document.addEventListener("visibilitychange", () => { if (d && document.hidden) { if (porGuardar) escribe(); clearTimeout(relojMem); repasar(4); } if (d && !document.hidden) { Jv.nuevo.calienta(); verGrab(); if (d.pc.base) verPc(); refresca(); } });
+  document.addEventListener("visibilitychange", () => { if (d && document.hidden) { if (porGuardar) escribe(); clearTimeout(relojMem); repasar(4); } if (d && !document.hidden) { Jv.nuevo.calienta(); Jv.caras.descanso(); verGrab(); if (d.pc.base) verPc(); refresca(); } });
 
   (async () => {
     Jv.nat("timbre", {}).then((t) => { timbre = t; }, () => {});
     info = await Jv.nat("info"); info.secretos.forEach((k) => { claves[k] = true; });
     d = info.datos ? mezcla(JSON.parse(info.datos)) : NUEVO();
-    d.chat.filter((m) => !m.oculto).slice(-30).forEach((m) => $("#chat").append(burbuja(m)));
-    if (!d.chat.length) { $("#chat").append(burbuja({ t: "Hola. Toca el micrófono y dime qué necesitas." })); sugerencias(); } else { $("#v-hablar").scrollTop = 1e9; }
+    if (d.chat.length && !d.inf.titulo) { const u = d.chat.find((m) => m.yo && !m.priv); if (u) d.inf.titulo = Jv.chats.titulo(K.tapar(d, u.t)); }
+    Jv.caras.color(); await Jv.caras.inicio(); pintaChat(); irA("hablar");
     if (info.aviso) decir(info.aviso, { mal: 1 });
     chip(); Jv.nuevo.inicio(); await verGrab(); if (d.pc.base) verPc(); lanzado(info.lanzado); document.body.dataset.listo = "1";
   })();
-  Jv.app = { $, el, btn, campo, dialogo, cierra, pregunta, herramienta, castigo, repasar, burbuja, lindo, pintaMic: () => pinta(), callado: () => { habl = false; pinta(); }, decir, responde, callar, ia, pensando, irA, guardar, pedir, ejecuta, escuchar, responderA, ctx, habla, enlace, d: () => d, claves: () => claves, info: () => info, conVoz: (b) => { porVoz = b; }, hablando: () => habl, oyendo: () => oye, SIS, chat: () => d.chat };
+  Jv.app = { $, el, btn, campo, dialogo, cierra, pregunta, herramienta, castigo, repasar, burbuja, lindo, pintaMic: () => pinta(), callado: () => { habl = false; pinta(); }, decir, responde, callar, ia, pensando, irA, guardar, pedir, ejecuta, escuchar, responderA, ctx, habla, enlace, d: () => d, claves: () => claves, info: () => info, conVoz: (b) => { porVoz = b; }, hablando: () => habl, oyendo: () => oye, SIS, chat: () => d.chat, pintaChat, calla: () => { finOir(); Jv.nat("dejaDeEscuchar"); } };
   Jv._prueba = { ejecuta, gr, enviarGrab, pedir, d: () => d, irA, sincroniza };
 })();

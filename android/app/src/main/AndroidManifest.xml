@@ -67,6 +67,7 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Burbuja del asistente y avisos de batería, encendidos por el usuario." />
         </service>
         <activity android:name=".Captura" android:exported="false" android:theme="@style/Transparente" android:taskAffinity="co.zaiddia.jarvis.captura" android:excludeFromRecents="true" android:launchMode="singleTask" />
+        <activity android:name=".Foto" android:exported="false" android:theme="@style/Transparente" android:taskAffinity="co.zaiddia.jarvis.foto" android:excludeFromRecents="true" android:launchMode="singleTask" android:configChanges="orientation|screenSize|keyboardHidden" />
         <service android:name=".Captura$Toma" android:exported="false" android:foregroundServiceType="mediaProjection" />
         <activity android:name=".Despertador" android:exported="false" android:taskAffinity="co.zaiddia.jarvis.alarma" android:excludeFromRecents="true" android:launchMode="singleInstance" android:showWhenLocked="true" android:turnScreenOn="true" />
         <service android:name=".Lector" android:exported="true" android:label="Jarvis" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">

@@ -49,9 +49,10 @@ final class Motor extends ContextWrapper {
     @SuppressLint("SetJavaScriptEnabled")
     private Motor(Context app) {
         super(app);
+        Red.app = app;
         base = new MutableContextWrapper(app);
         web = new WebView(base);
-        web.setBackgroundColor(Color.rgb(8, 11, 17));
+        web.setBackgroundColor(Color.rgb(7, 10, 20));
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setAllowFileAccess(false);

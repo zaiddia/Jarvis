@@ -8,9 +8,10 @@
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<header><h1 id="titulo">Jarvis</h1><span class="der"><button type="button" id="chip-vivo" class="chip ac">En vivo</button><button type="button" id="rec" class="chip" hidden aria-label="Grabando: ver la grabación"></button><button type="button" id="chip" class="chip">Solo celular</button></span></header>
+<header><button type="button" id="chats" class="ico" aria-label="Conversaciones"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h13"/></svg></button><h1 id="titulo">Jarvis</h1><span class="der"><button type="button" id="chip-vivo" class="chip ac">En vivo</button><button type="button" id="rec" class="chip" hidden aria-label="Grabando: ver la grabación"></button><button type="button" id="chip" class="chip">Solo celular</button></span></header>
 <main>
   <section id="v-hablar" class="vista">
+    <div id="inicio" hidden></div>
     <div id="chat" role="log" aria-live="polite"></div>
     <div id="sug"></div>
   </section>
@@ -34,10 +35,11 @@
   <button type="button" data-v="ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Ajustes</button>
 </nav>
 <dialog id="dlg"></dialog>
-<script src="js/texto.js"></script><script src="js/plan.js"></script><script src="js/aula.js"></script><script src="js/ia.js"></script><script src="js/explica.js"></script><script src="js/ordenes.js"></script><script src="js/gps.js"></script><script src="js/mundo.js"></script><script src="js/base.js"></script><script src="js/docs.js"></script><script src="js/ordenes2.js"></script><script src="js/ordenes3.js"></script><script src="js/cerebro.js"></script><script src="js/sincro.js"></script><script src="js/responder.js"></script>
+<script src="js/texto.js"></script><script src="js/chats.js"></script><script src="js/plan.js"></script><script src="js/aula.js"></script><script src="js/ia.js"></script><script src="js/explica.js"></script><script src="js/ordenes.js"></script><script src="js/gps.js"></script><script src="js/mundo.js"></script><script src="js/base.js"></script><script src="js/docs.js"></script><script src="js/ordenes2.js"></script><script src="js/ordenes3.js"></script><script src="js/cerebro.js"></script><script src="js/sincro.js"></script><script src="js/responder.js"></script>
 <script src="js/mipc.js"></script>
 <script src="js/nuevo.js"></script>
 <script src="js/copiloto.js"></script>
+<script src="js/caras.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
