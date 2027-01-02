@@ -36,15 +36,15 @@ final class Voz {
     /** Con internet usa la voz de Google; sin internet (o si se pide), el oído propio, si ya se bajó. */
     void escuchar(boolean sinRed) {
         Oido.pausa("voz");
-        if (Oido.listo(a) && (sinRed || !SpeechRecognizer.isRecognitionAvailable(a))) { propio(); return; }
-        if (!SpeechRecognizer.isRecognitionAvailable(a)) {
+        if (Oido.listo(a) && (sinRed || !Reconoce.hay(a))) { propio(); return; }
+        if (!Reconoce.hay(a)) {
             Oido.sigue("voz");
             oye.evento("noOido", "Este celular no tiene reconocimiento de voz. Instala o actualiza la app de Google.");
             return;
         }
         dejarDeEscuchar();
         Oido.pausa("voz");
-        sr = SpeechRecognizer.createSpeechRecognizer(a);
+        sr = Reconoce.crea(a);
         sr.setRecognitionListener(new RecognitionListener() {
             @Override public void onPartialResults(Bundle b) { String s = primero(b); if (!s.isEmpty()) oye.evento("parcial", s); }
             @Override public void onResults(Bundle b) { String s = primero(b); Oido.sigue("voz"); Oido.sigue("llamada"); oye.evento("oido", s); }

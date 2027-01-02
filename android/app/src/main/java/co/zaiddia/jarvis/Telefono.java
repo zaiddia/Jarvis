@@ -52,6 +52,14 @@ final class Telefono {
                 return f.get(5, java.util.concurrent.TimeUnit.SECONDS);
             }
             case "fotoRapida": return Foto.toma(a);
+            case "manos": return Manos.hace(a, d);
+            case "tecladoDa": Teclado.da(d.getString("id"), d.optString("texto"), d.optString("error")); return true;
+            case "ventana": new Caja(a).escribir("ventana.bin", d.toString()); Ventana.pinta(a); return true;
+            case "ventanaPon": {
+                android.appwidget.AppWidgetManager w = a.getSystemService(android.appwidget.AppWidgetManager.class);
+                if (w == null || !w.isRequestPinAppWidgetSupported() || !w.requestPinAppWidget(new ComponentName(a, Ventana.class), null, null)) throw new IOException("Deja presionada la pantalla de inicio, toca Widgets y busca Jarvis.");
+                return true;
+            }
             case "abrePanel": a.runOnUiThread(() -> Burbuja.abrePanel(a)); return Settings.canDrawOverlays(a);
             case "cierraPanel": a.runOnUiThread(Burbuja::cierraPanel); return true;
             case "notis": return Lector.lista(a);
@@ -172,7 +180,7 @@ final class Telefono {
         return new JSONObject().put("encima", Settings.canDrawOverlays(a)).put("notis", Lector.permitido(a)).put("brillo", Settings.System.canWrite(a))
                 .put("bloqueo", a.getSystemService(DevicePolicyManager.class).isAdminActive(new ComponentName(a, Admin.class))).put("nomolestar", a.getSystemService(NotificationManager.class).isNotificationPolicyAccessGranted())
                 .put("libre", a.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(a.getPackageName())).put("completa", Build.VERSION.SDK_INT < 34 || a.getSystemService(NotificationManager.class).canUseFullScreenIntent())
-                .put("oidoListo", Oido.listo(a)).put("oidoBajando", Oido.bajando()).put("oye", Despierto.oye()).put("reposo", Despierto.reposo)
+                .put("teclado", Teclado.encendido(a)).put("manos", Manos.listas()).put("widget", Ventana.hay(a)).put("oidoListo", Oido.listo(a)).put("oidoBajando", Oido.bajando()).put("oye", Despierto.oye()).put("reposo", Despierto.reposo)
                 .put("burbuja", Despierto.quiere(a, "burbuja")).put("oido", Despierto.quiere(a, "oido")).put("bateria", Despierto.quiere(a, "bateria")).put("leer", Despierto.quiere(a, "leer")).put("conductor", Despierto.quiere(a, "conductor")).put("llamadas", Despierto.quiere(a, "llamadas")).put("salida", Despierto.quiere(a, "salida")).put("carro", Despierto.sp(a).getString("carro", "")).put("conduce", Copiloto.conduce).put("siempre", Lugares.puede(a));
     }
     /** La pantalla de Android donde la persona da (o quita) cada poder. */
@@ -186,6 +194,8 @@ final class Telefono {
             case "nomolestar" -> new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS);
             case "libre" -> new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, yo);
             case "completa" -> new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, yo);
+            case "teclado" -> new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS);
+            case "manos" -> new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
             case "app" -> new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, yo);
             default -> throw new IOException("No conozco ese permiso.");
         };

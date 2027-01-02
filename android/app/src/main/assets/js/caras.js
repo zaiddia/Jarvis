@@ -87,5 +87,6 @@
       const c = E("canvas"), x = c.getContext("2d", { willReadFrequently: true }); (function mira() { if (fin) return; if (v.videoWidth) { const k = 720 / Math.max(v.videoWidth, v.videoHeight); c.width = v.videoWidth * k; c.height = v.videoHeight * k; x.drawImage(v, 0, 0, c.width, c.height); const q = window.jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height); if (q && q.data) return para(q.data); } setTimeout(mira, 140); })();
     });
   }
-  Jv.caras = { inicio, descanso, ver, orden, rotulo, portada, color, atajo, tarjeta, alDecir, confirma, lector, nueva, get guardados() { return guardados; } };
+  async function repone(l) { guardados = l.filter((c) => c && c.id && Array.isArray(c.msgs)); leidos = true; vence(); await escribe(); }
+  Jv.caras = { repone, inicio, descanso, ver, orden, rotulo, portada, color, atajo, tarjeta, alDecir, confirma, lector, nueva, get guardados() { return guardados; } };
 })();

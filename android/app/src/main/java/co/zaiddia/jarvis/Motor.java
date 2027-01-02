@@ -112,7 +112,7 @@ final class Motor extends ContextWrapper {
     }
     /** Sin pantalla y sin «siempre despierto», se cierra del todo. */
     void siSobra() {
-        if (act != null || Despierto.vivo()) return;
+        if (act != null || uno != this || Despierto.vivo() || Asistente.abierto() || Teclado.espera()) return;
         puente.cerrar();
         WebView w = web;
         web = null;
@@ -124,11 +124,19 @@ final class Motor extends ContextWrapper {
     void runOnUiThread(Runnable r) { if (Looper.myLooper() == Looper.getMainLooper()) r.run(); else mano.post(r); }
     void luego(Runnable r, long ms) { mano.postDelayed(r, ms); }
     void js(String s) { runOnUiThread(() -> { if (web != null) web.evaluateJavascript(s.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029"), null); }); }
+    /** Un evento que espera a que la página termine de abrir (cuando Jarvis estaba cerrado). */
+    void eventoListo(String n, String d, int veces) {
+        runOnUiThread(() -> {
+            if (web == null) return;
+            web.evaluateJavascript("!!(window.Jv&&Jv.app&&document.body.dataset.listo)", r -> { if ("true".equals(r)) evento(n, d); else if (veces > 0) luego(() -> eventoListo(n, d, veces - 1), 250); });
+        });
+    }
     void evento(String n, String d) { js("window.Jv&&Jv.evento&&Jv.evento(" + JSONObject.quote(n) + "," + JSONObject.quote(d) + ")"); }
 
     @Override public void startActivity(Intent i) {
         MainActivity a = pantalla();
         if (a != null) { a.startActivity(i); return; }
+        if (Asistente.abierto()) { runOnUiThread(() -> { if (!Asistente.lanza(i)) super.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }); return; }
         super.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         runOnUiThread(Burbuja::cierraPanel);              // lo que se abrió queda a la vista
     }

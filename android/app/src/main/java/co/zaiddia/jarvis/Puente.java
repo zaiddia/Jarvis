@@ -140,6 +140,8 @@ final class Puente {
             case "pcBusca": return Red.buscaPc(d.getInt("puerto"), caja.secretos());
             case "chats": caja.escribir("chats.bin", d.getString("json")); return true;      // las conversaciones guardadas van aparte: no se reescriben con cada mensaje
             case "chatsLee": return caja.leer("chats.bin");
+            case "copiaSube": return copiaSube(d);
+            case "copiaBaja": return copiaBaja(d);
             case "escuchar": exige(Manifest.permission.RECORD_AUDIO, "micrófono"); { boolean sr = d.optBoolean("sinRed"); a.runOnUiThread(() -> voz.escuchar(sr)); } return true;
             case "dejaDeEscuchar": a.runOnUiThread(voz::sueltaMicro); return true;
             case "hablar": { String t = d.getString("texto"); a.runOnUiThread(() -> voz.hablar(t)); return true; }
@@ -285,6 +287,41 @@ final class Puente {
         }
         throw new IOException("No pude terminar de enviarla.");
     }
+    /** La copia de seguridad: comprimida y por partes, dentro del sobre cifrado de siempre. */
+    private JSONObject copia(JSONObject d, JSONObject cuerpo) throws Exception {
+        JSONObject r = Red.sobre(new JSONObject().put("base", d.getString("base")).put("bases", d.optJSONArray("bases")).put("ruta", "/api/copia").put("cuerpo", cuerpo).put("espera", 60), caja.secretos());
+        int st = r.getInt("status");
+        if (st == 404) throw new IOException("Actualiza Jarvis en el PC a la 12.163 o más nueva.");
+        if (st != 200) throw new IOException(st == 403 ? "El PC no reconoce el código: vuelve a escanear el QR." : "El PC respondió " + st + ".");
+        JSONObject v = new JSONObject(r.getString("text"));
+        if (!v.optBoolean("ok")) throw new IOException(v.optString("motivo", "El PC no pudo con la copia."));
+        return v;
+    }
+    private JSONObject copiaSube(JSONObject d) throws Exception {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        try (java.util.zip.GZIPOutputStream z = new java.util.zip.GZIPOutputStream(o)) { z.write(d.getString("json").getBytes(StandardCharsets.UTF_8)); }
+        byte[] b = o.toByteArray();
+        int va = 0;
+        for (int k = 0; k < 120; k++) {
+            int n = Math.min(1_200_000, b.length - va);
+            JSONObject r = copia(d, new JSONObject().put("accion", "guarda").put("equipo", d.getString("equipo")).put("modelo", Build.MODEL).put("total", b.length).put("desde", va).put("datos", Base64.encodeToString(b, va, n, Base64.NO_WRAP)));
+            if (r.optBoolean("lista")) return r;
+            va = Math.max(0, Math.min(b.length - 1, r.getInt("bytes")));
+        }
+        throw new IOException("No pude terminar de guardar la copia.");
+    }
+    private String copiaBaja(JSONObject d) throws Exception {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        for (int total = 1; o.size() < total; ) {
+            JSONObject r = copia(d, new JSONObject().put("accion", "baja").put("id", d.getString("id")).put("desde", o.size()));
+            total = r.getInt("total");
+            byte[] x = Base64.decode(r.getString("datos"), Base64.NO_WRAP);
+            if (x.length == 0 || total > 60_000_000) throw new IOException("La copia llegó incompleta.");
+            o.write(x);
+        }
+        try (InputStream z = new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(o.toByteArray()))) { return new String(Red.todo(z, 200_000_000), StandardCharsets.UTF_8); }
+    }
+
     private JSONObject parte(JSONObject d, JSONObject cuerpo) throws Exception {
         JSONObject r = Red.sobre(new JSONObject().put("base", d.getString("base")).put("bases", d.optJSONArray("bases")).put("ruta", "/api/grabacion").put("cuerpo", cuerpo).put("espera", 60), caja.secretos());
         int st = r.getInt("status");

@@ -83,3 +83,13 @@
   Jv.MENU.push("guarda este lugar como <nombre>", "cuando llegue a <lugar> recuérdame <qué>", "mis recordatorios por lugar", "aquí dejé el carro", "¿dónde dejé el carro?", "activa el modo conductor", "avísale a <persona> que voy en camino", "resumen para salir", "abre los ojos", "intérprete de <idioma>", "descarga el mapa de <ciudad>");
   Object.assign(Jv, { sitio, favorito, resumen, quienEs, lugarTxt: con });
 })(typeof window !== "undefined" ? window : globalThis);
+/* 2.5: calificar con la cámara y manejar otras aplicaciones. */
+(function (G) {
+  "use strict";
+  const Jv = G.Jv, di = (rx, fn) => Jv.antes(Jv.R(rx), fn);
+  di("(?:califica(?:r)?|revisa(?:r)?|lee(?:r)?|escanea(?:r)?)(?: con la camara)? (?:las |los |unas |unos )?(?:hojas(?: de (?:respuestas?|burbujas))?|examenes|evaluaciones|quices|quizzes|pruebas)(?: (?:con la camara|de .+))?", async () => ({ hacer: "calificar" }));
+  di("(?:quiero |vamos a |ayudame a )?(?:calificar con la camara|calificar(?: (?:las hojas|los examenes))?)", async () => ({ hacer: "calificar" }));
+  di("(?:crea|haz|hazme|prepara|nueva)(?:me)? (?:una |la |unas |las )?(?:evaluacion|hojas? de respuestas?|evaluacion con hojas?)(?: (?:con|de) (?:hojas?|respuestas?|burbujas).*)?", async () => ({ hacer: "evaluacion" }));
+  di("(?:maneja|usa|entra (?:a|en)|metete (?:a|en)) (?:la app (?:de )?|la aplicacion (?:de )?)?(.+?) (?:y|para|:) (.+)", async (c, m, g) => /^(?:mi|el|la|los|tu) (?:pc|computador|voz|camara|celular)\b/.test(m[1]) ? null : Jv.encargo ? Jv.encargo(g(1), g(2)) : null);
+  Jv.MENU.push("califica los exámenes con la cámara", "nueva evaluación", "usa <aplicación> para <tarea>");
+})(typeof window !== "undefined" ? window : globalThis);

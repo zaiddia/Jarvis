@@ -11,10 +11,10 @@
   Jv.vuelve = (i, r) => { const e = espera[i]; delete espera[i]; if (e) { if (r.error) e[1](new Error(r.error)); else e[0](r.v); } };
 
   let d = null, v = "hablar", claves = {}, info = {}, cola = Promise.resolve();
-  const NUEVO = () => ({ ajustes: { ia: "gemini", modelo: {}, voz: true, seguido: false, ini: "07:00", fin: "18:00", ciudad: "", nombre: "", usarPc: true, avisoFoto: false, persona: "clasico", natural: false, sinRed: false, musica: "", correo: "", mapa: {}, visto: "", fluida: true, descanso: 25, respaldo: true, orGratis: true, memoria: true, trato: "tu", chatDias: 90, cristal: true }, memoria: [], resumenes: [], memT: 0, rutinas: [], alarmas: [], casa: [], notas: [], apuntes: [], gastos: [], hist: [], cursos: {}, cursoActivo: "", horario: [], chat: [], inf: Jv.chats.nuevo(), pc: { base: "", nombre: "", bases: [], net: false }, sync: { equipo: "", ver: "", t: 0, on: true, cuenta: null, choques: [] }, grab: [] });
+  const NUEVO = () => ({ ajustes: { ia: "gemini", modelo: {}, voz: true, seguido: false, ini: "07:00", fin: "18:00", ciudad: "", nombre: "", usarPc: true, avisoFoto: false, persona: "clasico", natural: false, sinRed: false, musica: "", correo: "", mapa: {}, visto: "", fluida: true, descanso: 25, respaldo: true, orGratis: true, memoria: true, trato: "tu", chatDias: 90, cristal: true }, memoria: [], resumenes: [], memT: 0, rutinas: [], alarmas: [], casa: [], notas: [], apuntes: [], gastos: [], hist: [], cursos: {}, cursoActivo: "", horario: [], chat: [], inf: Jv.chats.nuevo(), pc: { base: "", nombre: "", bases: [], net: false }, sync: { equipo: "", ver: "", t: 0, on: true, cuenta: null, choques: [] }, grab: [], examenes: {}, quitadas: [], copia: { on: true, t: 0, err: "" } });
   /* guardar cifra todo el archivo: se hace una vez por ráfaga y no frena la conversación */
   let porGuardar = 0; const escribe = () => { clearTimeout(porGuardar); porGuardar = 0; const json = JSON.stringify(d.inf.priv ? Object.assign({}, d, { chat: [] }) : d); cola = cola.catch(() => {}).then(() => Jv.nat("guardar", { json })); return cola; };
-  function guardar() { pideSync(); if (!porGuardar) porGuardar = setTimeout(escribe, 350); return Promise.resolve(); }
+  function guardar() { pideSync(); Jv.calif.ventana(); if (!porGuardar) porGuardar = setTimeout(escribe, 350); return Promise.resolve(); }
   const K = Jv.cerebro;
   const pc = { ok: false, visto: null, est: null, hasta: 0, t: 0 };
 
@@ -269,7 +269,7 @@
   }
   function verPc() { if (!pc.va) pc.va = mirarPc().finally(() => { pc.va = null; pc.t = Date.now(); }); return pc.va; }
   async function mirarPc(otra) {
-    try { const e = await hpc("/api/estado", { espera: pc.via === "internet" ? 25 : 9 }); nuevosPc(e); pc.malo = false; const ip = (e.ips || []).filter((x) => x !== host(d.pc.base)); if (e.ips && (!!e.net !== !!d.pc.net || ip.some((x) => !(d.pc.bases || []).includes(x)))) { d.pc.net = !!e.net; d.pc.bases = [...new Set(ip.concat(d.pc.bases || []))].slice(0, 5); guardar(); } if (d.sync.on && (!pc.ok || Date.now() - d.sync.t > 6e4)) setTimeout(sincroniza, 50); pc.ok = true; pc.est = e; pc.err = ""; } catch (e) {
+    try { const e = await hpc("/api/estado", { espera: pc.via === "internet" ? 25 : 9 }); nuevosPc(e); pc.malo = false; const ip = (e.ips || []).filter((x) => x !== host(d.pc.base)); if (e.ips && (!!e.net !== !!d.pc.net || ip.some((x) => !(d.pc.bases || []).includes(x)))) { d.pc.net = !!e.net; d.pc.bases = [...new Set(ip.concat(d.pc.bases || []))].slice(0, 5); guardar(); } if (d.sync.on && (!pc.ok || Date.now() - d.sync.t > 6e4)) setTimeout(sincroniza, 50); if (!pc.ok) setTimeout(() => Jv.calif.conPc().catch(() => {}).then(() => { if (v === "aula" && !$("#dlg").open) vistaAula(); Jv.calif.sola(); }), 2500); pc.ok = true; pc.est = e; pc.err = ""; } catch (e) {
       /* quizá el módem le cambió la dirección al PC: se busca en la red, de vez en cuando */
       if (!otra && !pc.malo && Date.now() - (pc.busca || 0) > 18e4) { pc.busca = Date.now(); const h = await Jv.nat("pcBusca", { puerto: +(/:(\d+)$/.exec(d.pc.base) || [0, 80])[1] }).catch(() => ""); if (typeof h === "string" && h) { muda(h); return mirarPc(true); } }
       pc.ok = false; pc.est = null; pc.err = e.message;
@@ -324,6 +324,7 @@
     y.push(el("h2", "", "Cursos y pendientes"), el("label", "sw", "Mantenerlos iguales en el celular y el PC", on));
     if (sy.on) y.push(el("p", sy.err ? "mal" : "sua", sy.err || (sy.t ? `Iguales desde las ${new Date(sy.t).toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" })}: ${sy.cuenta.cursos} cursos, ${sy.cuenta.notas} notas, ${sy.cuenta.pendientes} pendientes.` : "Todavía no se han igualado.")));
     if (sy.on && sy.choques.length) y.push(el("div", "c", el("strong", "", "Cambió en los dos lados y quedó lo del PC"), ...sy.choques.map((t) => el("p", "sua", t))));
+    if (pc.ok && pc.via !== "internet") y.push(...Jv.calif.enPc());
     if (pc.ok) {
       y.push(el("h2", "", "Órdenes rápidas"), el("div", "bs", ...["¿qué tengo hoy?", "pausa la música", "silencio", "bloquea el equipo", "¿cómo van mis misiones?"].map((t) => btn(t[0] === "¿" ? "¿" + t[1].toUpperCase() + t.slice(2) : t[0].toUpperCase() + t.slice(1), () => pedir(t + " en el PC")))));
       if ((e.agenda || []).length) y.push(el("h2", "", "Hoy en el PC"), el("div", "c", ...e.agenda.map((a) => el("div", "f", el("span", "", String(a))))));
@@ -440,6 +441,7 @@
         const pm = () => { const p = Jv.aula.prom(d, k, n); return p === null ? "Sin notas" : "Promedio " + Jv.aula.f1(p); }, pr = el("small", "", pm()); return el("div", "f", el("div", "g", n, pr), i); })));
       y.push(el("div", "bs", btn("Guardar en Excel (CSV)", async () => { try { decirAula(await Jv.nat("descargar", { nombre: `Notas ${k} ${hoy}.csv`, tipo: "text/csv", texto: Jv.aula.csv(d, k) })); } catch (e) { decirAula(e.message); } }), btn("Editar curso", () => editar(k))));
     }
+    if (cs.length || Object.keys(d.examenes).length) y.push(...Jv.calif.seccion());
     y.push(el("h2", "", "Horario"), d.horario.length ? el("div", "c", ...d.horario.slice().sort((a, b) => a.dia - b.dia || (a.ini < b.ini ? -1 : 1)).map((h) => el("div", "f", el("span", "", `${h.curso}${h.materia ? " · " + h.materia : ""}`, el("small", "", `${Jv.DIAS_T[h.dia]}, ${Jv.hora12(h.ini)} a ${Jv.hora12(h.fin)}`)), btn("Quitar", () => { d.horario = d.horario.filter((z) => z !== h); guardar(); vistaAula(); })))) : el("p", "sua", "Agrega tus clases y el plan del día las respetará."), el("div", "bs", btn("Agregar clase", clase)));
     const sc = x.scrollTop; x.replaceChildren(...y); x.scrollTop = sc;
   }
@@ -472,7 +474,7 @@
     x.replaceChildren(el("h2", "", "Inteligencia artificial"), el("p", "sua", "Para conversar y ver fotos. La clave queda cifrada en este celular y solo se envía a esa IA."), el("label", "", "Proveedor", s), p.ojo ? el("p", "mal", p.ojo) : "", llv, lk,
       el("div", "bs", btn("Guardar y probar", prueba, "p"), btn("Conseguir clave", () => Jv.nat("abrirUrl", { url: p.url })), claves["clave_" + a.ia] && a.ia !== "gemini" ? btn("Quitar clave", async () => { await Jv.nat("secreto", { nombre: "clave_" + a.ia, valor: "", host: "" }); delete claves["clave_" + a.ia]; vistaAjustes(); }) : null), msg, a.ia === "openrouter" ? sw("Usar solo modelos gratis", "orGratis") : "", sw("Si una IA falla, seguir con otra que tenga clave", "respaldo"),
       ...Jv.nuevo.ajustesMemoria(sw),
-      el("h2", "", "Voz"), sw("Responder en voz alta cuando hablo", "voz"), sw("Seguir escuchando después de responder", "seguido"), ...Jv.nuevo.ajustesVoz(sw), el("p", "sua", "Para llamarlo dejando presionado el botón de inicio, escoge Jarvis como asistente del celular."), el("div", "bs", btn("Escoger asistente", () => Jv.nat("asistente").catch((e) => { msg.textContent = e.message; }))),
+      el("h2", "", "Voz"), sw("Responder en voz alta cuando hablo", "voz"), sw("Seguir escuchando después de responder", "seguido"), ...Jv.nuevo.ajustesVoz(sw), el("p", "sua", "Con el botón de inicio presionado, Jarvis sale encima de lo que estés viendo. Escógelo en «Aplicación de asistente digital»; si ya lo tenías y abre la app completa, escógelo otra vez."), el("div", "bs", btn("Escoger asistente", () => Jv.nat("asistente").catch((e) => { msg.textContent = e.message; }))),
       ...Jv.nuevo.ajustes(),
       el("h2", "", "Tu jornada"), el("div", "dos", tx("Empieza", "ini", "time"), tx("Termina", "fin", "time")), el("h2", "", "Tú"), tx("Cómo te llamo", "nombre"), tx("Ciudad para el clima", "ciudad"),
       el("h2", "", "PC"), sw("Mandar al PC lo que el celular no sepa hacer", "usarPc"),
@@ -480,10 +482,17 @@
       el("h2", "", "Tus datos"), el("p", "sua", "Si desinstalas la app se borran. La copia sale sin cifrar y trae las notas de tus estudiantes: guárdala en un lugar seguro. Las claves no van en la copia."),
       el("div", "bs", btn("Guardar una copia", async () => { try { decirAula(await Jv.nat("descargar", { nombre: `Jarvis copia ${Jv.iso(new Date())}.json`, tipo: "application/json", texto: JSON.stringify(Object.assign({}, d, { chat: [], inf: Jv.chats.nuevo(), pc: { base: "" }, sync: {} })) })); } catch (e) { decirAula(e.message); } }),
         btn("Recuperar una copia", async () => { try { const t = await Jv.nat("leerArchivo"); if (!t) return; const j = JSON.parse(t); if (!j || !j.ajustes || !Array.isArray(j.notas) || typeof j.cursos !== "object") throw new Error("Ese archivo no es una copia de Jarvis.");
-          pregunta("¿Reemplazar lo que hay en el celular por esa copia?", "Reemplazar", async () => { const pb = d.pc, eq = d.sync; d = mezcla(j); d.pc = pb; d.sync = Object.assign({}, eq, { ver: "", t: 0 }); sincHuella = ""; await guardar(); for (const n of d.notas) if (!n.hecho && n.hora) await Jv.nat("recordar", { id: n.id, texto: n.texto, t: Jv.deIso(n.fecha, n.hora).getTime() }).catch(() => {}); for (const a of d.alarmas.concat(d.rutinas.filter((r) => r.h).map((r) => ({ id: r.id, h: r.h, dias: r.dias, texto: r.nombre, tipo: "rutina" })))) await Jv.nat("alarmaPropia", a).catch(() => {}); vistaAjustes(); }); } catch (e) { decirAula(e instanceof SyntaxError ? "Ese archivo no es una copia de Jarvis." : e.message); } })),
+          pregunta("¿Reemplazar lo que hay en el celular por esa copia?", "Reemplazar", async () => { await repone(j); vistaAjustes(); }); } catch (e) { decirAula(e instanceof SyntaxError ? "Ese archivo no es una copia de Jarvis." : e.message); } })),
       el("p", "sua", `Jarvis para Android ${info.version}.`));
   }
-  function mezcla(j) { const n = NUEVO(); Object.keys(n).forEach((k) => { if (j[k] !== undefined && j[k] !== null && Array.isArray(j[k]) === Array.isArray(n[k]) && typeof j[k] === typeof n[k]) n[k] = k === "ajustes" || k === "sync" ? Object.assign(n[k], j[k]) : j[k]; }); if (!Jv.ia.P[n.ajustes.ia]) n.ajustes.ia = "gemini"; return n; }
+  /** Pone una copia en lugar de lo que hay: la conexión con el PC de ahora se conserva. */
+  async function repone(j, chats) {
+    const pb = d.pc, eq = d.sync; d = mezcla(j); d.pc = pb; d.sync = Object.assign({}, eq, { ver: "", t: 0 }); sincHuella = ""; if (chats) await Jv.caras.repone(chats); await guardar();
+    for (const n of d.notas) if (!n.hecho && n.hora) await Jv.nat("recordar", { id: n.id, texto: n.texto, t: Jv.deIso(n.fecha, n.hora).getTime() }).catch(() => {});
+    for (const a of d.alarmas.concat(d.rutinas.filter((r) => r.h).map((r) => ({ id: r.id, h: r.h, dias: r.dias, texto: r.nombre, tipo: "rutina" })))) await Jv.nat("alarmaPropia", a).catch(() => {});
+    Jv.caras.color(); pintaChat(); if (pc.ok) sincroniza();
+  }
+  function mezcla(j) { const n = NUEVO(); Object.keys(n).forEach((k) => { if (j[k] !== undefined && j[k] !== null && Array.isArray(j[k]) === Array.isArray(n[k]) && typeof j[k] === typeof n[k]) n[k] = k === "ajustes" || k === "sync" || k === "copia" ? Object.assign(n[k], j[k]) : j[k]; }); if (!Jv.ia.P[n.ajustes.ia]) n.ajustes.ia = "gemini"; return n; }
 
   // ---------------------------------------------------------------- navegación y eventos
   const VISTAS = { hoy: vistaHoy, aula: vistaAula, pc: vistaPc, ajustes: vistaAjustes };
@@ -502,6 +511,7 @@
   Jv.evento = (n, x) => {
     if (!d) return;
     if (Jv.copiloto.evento(n, x) || Jv.nuevo.evento(n, x)) return;
+    if (n === "teclado") { Jv.calif.teclado(x); return; } if (n === "manos") { Jv.calif.evento(x); return; }
     if (n === "atajo") { Jv.caras.atajo(x); return; } if (n === "orden") { Jv.caras.tarjeta(x); pedir(x); return; }
     if (n === "parcial") $("#texto").placeholder = x || "Te escucho…";
     else if (n === "oido") { finOir(); if (x) pedir(x, true); }
@@ -515,6 +525,7 @@
     if (!x) return;
     if (x.hablar) { irA("hablar"); Jv.nuevo.hablemos(); }
     if (x.ver === "mapa" && !Jv.nuevo.mapa) Jv.nuevo.hacer({ hacer: "mapa" }).catch(() => {});
+    if (x.panel) Jv.evento("panel", "1"); if (x.ver === "hoy") irA("hoy"); if (x.ver === "calificar") { irA("aula"); Jv.calif.camara().catch((e) => decirAula(e.message)); }
     if (x.rutina) Jv.nuevo.evento("rutina", x.rutina);
     if (x.texto) { irA("hablar"); $("#texto").value = x.texto; $("#enviar").hidden = false; $("#mic").hidden = true; $("#ayresp").hidden = false; }   // compartido desde otra app: tú decides si lo envías
   }
@@ -531,6 +542,6 @@
     if (info.aviso) decir(info.aviso, { mal: 1 });
     chip(); Jv.nuevo.inicio(); await verGrab(); if (d.pc.base) verPc(); lanzado(info.lanzado); document.body.dataset.listo = "1";
   })();
-  Jv.app = { $, el, btn, campo, dialogo, cierra, pregunta, herramienta, castigo, repasar, burbuja, lindo, pintaMic: () => pinta(), callado: () => { habl = false; pinta(); }, decir, responde, callar, ia, pensando, irA, guardar, pedir, ejecuta, escuchar, responderA, ctx, habla, enlace, d: () => d, claves: () => claves, info: () => info, conVoz: (b) => { porVoz = b; }, hablando: () => habl, oyendo: () => oye, SIS, chat: () => d.chat, pintaChat, calla: () => { finOir(); Jv.nat("dejaDeEscuchar"); } };
+  Jv.app = { $, el, btn, campo, dialogo, cierra, pregunta, herramienta, castigo, repasar, burbuja, lindo, pintaMic: () => pinta(), callado: () => { habl = false; pinta(); }, decir, responde, callar, ia, pensando, irA, guardar, pedir, ejecuta, escuchar, responderA, ctx, habla, enlace, d: () => d, claves: () => claves, info: () => info, conVoz: (b) => { porVoz = b; }, hablando: () => habl, oyendo: () => oye, SIS, chat: () => d.chat, pintaChat, pc, sobre, repone, vista: () => v, calla: () => { finOir(); Jv.nat("dejaDeEscuchar"); } };
   Jv._prueba = { ejecuta, gr, enviarGrab, pedir, d: () => d, irA, sincroniza };
 })();

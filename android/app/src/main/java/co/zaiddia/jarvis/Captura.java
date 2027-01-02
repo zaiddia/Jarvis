@@ -35,6 +35,8 @@ public final class Captura extends Activity {
 
     /** Desde un hilo de trabajo. → la imagen como data:image/jpeg, o null si se canceló. */
     static String toma(Motor m) throws Exception {
+        String ya = Asistente.captura();
+        if (ya != null) return ya;
         CompletableFuture<String> f = new CompletableFuture<>();
         espera = f;
         m.runOnUiThread(() -> { Burbuja.cierraPanel(); Burbuja.esconde(true); m.startActivity(new Intent(m, Captura.class)); });

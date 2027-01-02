@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="hablar">Hablar</string>
+    <string name="calificar">Calificar con la cámara</string>
+    <string name="ventana">Tu próxima clase, los pendientes, hablar y calificar.</string>
+    <string name="espanol">Español</string>
+    <string name="manos">Para manejar otras aplicaciones cuando se lo pidas a Jarvis. Lee los textos y botones de la aplicación que nombraste y los envía a tu IA para saber dónde tocar. Solo funciona mientras hace un encargo tuyo, con un aviso a la vista para pararlo. No lee claves ni entra a bancos, pagos ni ajustes, y te pregunta antes de enviar, comprar o borrar.</string>
     <color name="fondo">#070A14</color>
     <color name="icono_fondo">#0B2A3A</color>
     <style name="Jarvis" parent="android:Theme.Material.NoActionBar">
